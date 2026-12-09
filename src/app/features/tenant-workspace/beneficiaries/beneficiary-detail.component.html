@@ -1,0 +1,405 @@
+<div class="page-stack">
+  <a class="back" routerLink="/tenant-workspace/modules/M08">‹ Registre des bénéficiaires</a>
+
+  @if (error() && panel() !== 'edit') {
+    <p class="notice-box is-error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="notice-box is-success" role="status">{{ success() }}</p>
+  }
+
+  @if (loading()) {
+    <section class="surface empty-hint"><p>Chargement de la fiche…</p></section>
+  } @else if (beneficiary(); as person) {
+    <!-- Identité ------------------------------------------------------------------------------ -->
+    <section class="surface hero">
+      <span class="avatar big" [attr.data-gender]="person.gender">
+        {{ initialsOf(person.fullName) }}
+      </span>
+      <div class="hero-main">
+        <div class="hero-title">
+          <h1>{{ person.fullName ?? 'Identité protégée' }}</h1>
+          <span class="tag" [attr.data-status]="person.status">
+            {{ statuses[person.status] }}
+          </span>
+        </div>
+        <dl class="facts">
+          <div>
+            <dt>Sexe</dt>
+            <dd>{{ person.gender ? genders[person.gender] : '—' }}</dd>
+          </div>
+          <div>
+            <dt>Âge</dt>
+            <dd>{{ age() !== null ? age() + ' ans' : '—' }}</dd>
+          </div>
+          <div>
+            <dt>Village</dt>
+            <dd>{{ village() || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Téléphone</dt>
+            <dd>{{ person.phone || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Pièce d’identité</dt>
+            <dd>{{ person.nationalIdRef || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Vulnérabilité</dt>
+            <dd>
+              @if (person.sensitiveRestricted) {
+                <em class="muted">Réservée aux rôles habilités</em>
+              } @else if (person.vulnerabilityCategory) {
+                {{ vulnerabilities[person.vulnerabilityCategory] }}
+                @if (person.vulnerabilityNotes) {
+                  <small>— {{ person.vulnerabilityNotes }}</small>
+                }
+              } @else {
+                —
+              }
+            </dd>
+          </div>
+        </dl>
+        @if (person.status === 'MERGED' && person.mergedIntoId) {
+          <p class="notice-box is-info">
+            Cette fiche était un doublon.
+            <a [routerLink]="['/tenant-workspace/modules/M08', person.mergedIntoId]">
+              Voir la fiche conservée
+            </a>
+          </p>
+        }
+      </div>
+      @if (person.status !== 'MERGED') {
+        <div class="hero-actions">
+          @if (canEdit()) {
+            <button nz-button (click)="open('edit')">Modifier</button>
+          }
+          @if (canChangeStatus()) {
+            <button nz-button (click)="statusReason.reset(); open('status')">
+              {{ person.status === 'ACTIVE' ? 'Désactiver' : 'Réactiver' }}
+            </button>
+          }
+        </div>
+      }
+      @if (panel() === 'status') {
+        <div class="inline-panel">
+          <label>
+            {{ person.status === 'ACTIVE' ? 'Pourquoi désactiver cette fiche ?' : 'Motif' }}
+            <input
+              nz-input
+              placeholder="ex. a quitté la zone, décès, erreur de saisie…"
+              [formControl]="statusReason"
+            />
+          </label>
+          <div class="form-actions">
+            <button nz-button (click)="panel.set(null)">Annuler</button>
+            <button nz-button nzType="primary" [nzLoading]="busy()" (click)="toggleStatus()">
+              Confirmer
+            </button>
+          </div>
+        </div>
+      }
+    </section>
+
+    <div class="columns">
+      <!-- Projets ------------------------------------------------------------------------------ -->
+      <section class="surface block">
+        <header class="surface-head">
+          <h2>Projets</h2>
+          @if (canEnroll() && enrollableProjects().length && person.status === 'ACTIVE') {
+            <button nz-button nzSize="small" (click)="openEnroll()">+ Inscrire</button>
+          }
+        </header>
+
+        @if (panel() === 'enroll') {
+          <form class="inline-panel" [formGroup]="enrollForm" (ngSubmit)="enroll()">
+            <label>
+              Projet
+              <select formControlName="projectId">
+                @for (project of enrollableProjects(); track project.id) {
+                  <option [value]="project.id">{{ project.code }} · {{ project.name }}</option>
+                }
+              </select>
+            </label>
+            <div class="pair">
+              <label>
+                Bénéficiaire
+                <select formControlName="directIndirect">
+                  <option value="DIRECT">Direct</option>
+                  <option value="INDIRECT">Indirect</option>
+                </select>
+              </label>
+              <label>
+                Rôle
+                <select formControlName="beneficiaryType">
+                  <option value="">Non précisé</option>
+                  @for (code of typeCodes; track code) {
+                    <option [value]="code">{{ beneficiaryTypes[code] }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+            <label>
+              Remarque
+              <input nz-input formControlName="notes" />
+            </label>
+            <div class="form-actions">
+              <button nz-button type="button" (click)="panel.set(null)">Annuler</button>
+              <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+                Inscrire
+              </button>
+            </div>
+          </form>
+        }
+
+        @if (enrollments().length) {
+          <ul class="enrollments">
+            @for (enrollment of enrollments(); track enrollment.id) {
+              <li [class.exited]="enrollment.status !== 'ACTIVE'">
+                <div>
+                  <strong>{{ projectName(enrollment.projectId) }}</strong>
+                  <small>
+                    {{ directIndirect[enrollment.directIndirect] }}
+                    @if (enrollment.beneficiaryType) {
+                      · {{ beneficiaryTypes[enrollment.beneficiaryType] }}
+                    }
+                    · inscrit le {{ enrollment.registeredAt.slice(0, 10) }}
+                    @if (enrollment.exitDate) {
+                      · sorti le {{ enrollment.exitDate }}
+                    }
+                  </small>
+                </div>
+                <span class="tag" [attr.data-status]="enrollment.status">
+                  {{ enrollmentStatuses[enrollment.status] }}
+                </span>
+                @if (enrollment.status === 'ACTIVE' && canEnroll()) {
+                  <button type="button" class="link" (click)="openExit(enrollment)">Sortie</button>
+                }
+                @if (isExit(panel(), enrollment)) {
+                  <form
+                    class="inline-panel wide"
+                    [formGroup]="exitForm"
+                    (ngSubmit)="exit(enrollment)"
+                  >
+                    <div class="pair">
+                      <label>
+                        Date de sortie
+                        <input nz-input type="date" formControlName="exitDate" />
+                      </label>
+                      <label>
+                        Motif
+                        <input nz-input formControlName="notes" placeholder="ex. fin du cycle" />
+                      </label>
+                    </div>
+                    <div class="form-actions">
+                      <button nz-button type="button" (click)="panel.set(null)">Annuler</button>
+                      <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+                        Enregistrer la sortie
+                      </button>
+                    </div>
+                  </form>
+                }
+              </li>
+            }
+          </ul>
+        } @else if (panel() !== 'enroll') {
+          <p class="empty">Inscrit dans aucun projet pour l’instant.</p>
+        }
+      </section>
+
+      <!-- Historique --------------------------------------------------------------------------- -->
+      @if (canSeeHistory()) {
+        <section class="surface block">
+          <header class="surface-head"><h2>Historique</h2></header>
+          @if (events().length) {
+            <ol class="timeline">
+              @for (event of events().slice(0, 12); track event.id) {
+                <li>
+                  <strong>{{ eventLabel(event.action) }}</strong>
+                  <small>{{ event.occurredAt.slice(0, 10) }}</small>
+                </li>
+              }
+            </ol>
+          } @else {
+            <p class="empty">Aucun évènement enregistré.</p>
+          }
+        </section>
+      }
+    </div>
+
+    <!-- Interventions -------------------------------------------------------------------------- -->
+    <section class="surface surface--flush block">
+      <header class="surface-head padded">
+        <h2>
+          Appuis reçus
+          <small>
+            {{ totals().validated }} validé(s)
+            @if (totals().pending) {
+              · {{ totals().pending }} à valider
+            }
+            @if (totals().drafts) {
+              · {{ totals().drafts }} à compléter
+            }
+          </small>
+        </h2>
+        @if (canRecord() && activeEnrollments().length && person.status === 'ACTIVE') {
+          <button nz-button nzType="primary" nzSize="small" (click)="openIntervention()">
+            + Enregistrer une intervention
+          </button>
+        }
+      </header>
+
+      @if (panel() === 'intervention') {
+        <form class="inline-panel padded" [formGroup]="interventionForm">
+          <div class="pair">
+            <label>
+              Projet
+              <select formControlName="projectId">
+                @for (enrollment of activeEnrollments(); track enrollment.id) {
+                  <option [value]="enrollment.projectId">
+                    {{ projectName(enrollment.projectId) }}
+                  </option>
+                }
+              </select>
+            </label>
+            <label>
+              Activité concernée
+              <select formControlName="activityId">
+                <option value="">Non rattachée</option>
+                @for (activity of activities(); track activity.id) {
+                  <option [value]="activity.id">{{ activity.name }}</option>
+                }
+              </select>
+            </label>
+          </div>
+          <div class="pair">
+            <label>
+              Type d’appui <em>*</em>
+              <input
+                nz-input
+                list="intervention-types"
+                formControlName="type"
+                placeholder="ex. Distribution de vivres"
+              />
+              <datalist id="intervention-types">
+                @for (type of interventionTypes; track type) {
+                  <option [value]="type"></option>
+                }
+              </datalist>
+            </label>
+            <label>
+              Date <em>*</em>
+              <input nz-input type="date" formControlName="occurredAt" />
+            </label>
+          </div>
+          <div class="pair">
+            <label>
+              Quantité
+              <input nz-input type="number" min="0" formControlName="quantity" />
+            </label>
+            <label>
+              Unité
+              <input nz-input formControlName="unit" placeholder="ex. kg, FCFA, kit" />
+            </label>
+            <label>
+              Bénéficiaire
+              <select formControlName="directIndirect">
+                <option value="DIRECT">Direct</option>
+                <option value="INDIRECT">Indirect</option>
+              </select>
+            </label>
+          </div>
+          @if (interventionForm.controls.projectId.value) {
+            <binov-evidence-field
+              label="Preuves (bon de remise signé, photo, liste d’émargement…)"
+              relatedType="INTERVENTION"
+              [projectId]="interventionForm.controls.projectId.value"
+              [(ids)]="evidence"
+            />
+          }
+          <div class="form-actions">
+            <button nz-button type="button" (click)="panel.set(null)">Annuler</button>
+            <button nz-button type="button" [disabled]="busy()" (click)="record(false)">
+              Garder en brouillon
+            </button>
+            @if (canSubmit()) {
+              <button
+                nz-button
+                nzType="primary"
+                type="button"
+                [nzLoading]="busy()"
+                (click)="record(true)"
+              >
+                Enregistrer et envoyer à valider
+              </button>
+            }
+          </div>
+        </form>
+      }
+
+      @if (interventions().length) {
+        <ul class="interventions">
+          @for (item of interventions(); track item.id) {
+            <li [attr.data-status]="item.status">
+              <div class="when">
+                <strong
+                  >{{ item.occurredAt.slice(8, 10) }}/{{ item.occurredAt.slice(5, 7) }}</strong
+                >
+                <small>{{ item.occurredAt.slice(0, 4) }}</small>
+              </div>
+              <div class="what">
+                <strong>{{ item.type }}</strong>
+                <small>
+                  {{ projectName(item.projectId) }}
+                  @if (item.quantity !== null) {
+                    · {{ item.quantity }} {{ item.unit }}
+                  }
+                </small>
+                @if (item.rejectionReason) {
+                  <p class="reason">Rejet : {{ item.rejectionReason }}</p>
+                }
+                <binov-evidence-list [ids]="item.evidenceDocumentIds" />
+              </div>
+              <span class="tag" [attr.data-status]="item.status">
+                {{ interventionStatuses[item.status] }}
+              </span>
+              <div class="row-actions">
+                @if ((item.status === 'DRAFT' || item.status === 'REJECTED') && canSubmit()) {
+                  <button nz-button nzSize="small" [disabled]="busy()" (click)="submit(item)">
+                    Soumettre
+                  </button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      } @else if (panel() !== 'intervention') {
+        <p class="empty padded">
+          @if (!activeEnrollments().length) {
+            Inscrivez d’abord la personne dans un projet pour enregistrer ce qu’elle reçoit.
+          } @else {
+            Aucune intervention enregistrée pour l’instant.
+          }
+        </p>
+      }
+    </section>
+  }
+</div>
+
+<!-- Modification ------------------------------------------------------------------------------- -->
+@if (panel() === 'edit' && beneficiary(); as person) {
+  <div class="backdrop" (click)="panel.set(null)"></div>
+  <aside class="drawer" role="dialog" aria-label="Modifier la fiche">
+    <header class="drawer-head">
+      <strong>Modifier la fiche</strong>
+      <button type="button" class="close" aria-label="Fermer" (click)="panel.set(null)">×</button>
+    </header>
+    <div class="drawer-body">
+      <binov-beneficiary-form
+        [beneficiary]="person"
+        (saved)="onEdited($event)"
+        (cancelled)="panel.set(null)"
+      />
+    </div>
+  </aside>
+}

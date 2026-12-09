@@ -106,7 +106,7 @@ function toBody(input: ProgressInput) {
     unit: input.unit.trim() || null,
     reportedAt: input.reportedAt,
     comment: input.comment.trim() || null,
-    evidenceDocumentIds: [],
+    evidenceDocumentIds: input.evidenceDocumentIds,
   };
 }
 

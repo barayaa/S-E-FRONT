@@ -1,14 +1,15 @@
 import type { Routes } from '@angular/router';
-import { provideNotConnected } from '../data-source.providers';
-import { tenantUnsavedGuard } from '../administration/tenant-access.guard';
-import { BENEFICIARIES_REPOSITORY } from './beneficiaries.repository';
-import { BeneficiariesStore } from './beneficiaries.store';
+
 export const BENEFICIARIES_ROUTES: Routes = [
   {
     path: '',
-    providers: [provideNotConnected(BENEFICIARIES_REPOSITORY, 'Bénéficiaires'), BeneficiariesStore],
-    canDeactivate: [tenantUnsavedGuard],
+    pathMatch: 'full',
     loadComponent: () =>
-      import('./beneficiaries.component').then((module) => module.BeneficiariesComponent),
+      import('./beneficiaries-page.component').then((module) => module.BeneficiariesPageComponent),
+  },
+  {
+    path: ':beneficiaryId',
+    loadComponent: () =>
+      import('./beneficiary-detail.component').then((module) => module.BeneficiaryDetailComponent),
   },
 ];

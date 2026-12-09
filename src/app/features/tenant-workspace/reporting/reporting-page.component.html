@@ -1,0 +1,55 @@
+<div class="page-stack">
+  <binov-page-header
+    title="Analyse et reporting"
+    description="Chiffres consolidés sur vos projets, et rapports validés puis publiés pour les partenaires."
+  />
+
+  <nav class="pill-tabs" aria-label="Vues">
+    <button type="button" [class.active]="view() === 'analysis'" (click)="view.set('analysis')">
+      Analyse
+    </button>
+    @if (canReadReports()) {
+      <button type="button" [class.active]="view() === 'reports'" (click)="view.set('reports')">
+        Rapports
+      </button>
+    }
+  </nav>
+
+  @if (view() === 'analysis') {
+    <section class="surface filters" aria-label="Périmètre de l’analyse">
+      <label>
+        Périmètre
+        <select (change)="chooseProject($event)">
+          <option value="all" [selected]="scope() === 'all' || !project()">
+            Tous mes projets ({{ context.projects().length }})
+          </option>
+          @for (item of context.projects(); track item.id) {
+            <option
+              [value]="item.id"
+              [selected]="scope() === 'project' && item.id === project()?.id"
+            >
+              {{ item.code }} · {{ item.name }}
+            </option>
+          }
+        </select>
+      </label>
+      <label>
+        Du
+        <input type="date" [value]="from()" (change)="setPeriod('from', $event)" />
+      </label>
+      <label>
+        Au
+        <input type="date" [value]="to()" (change)="setPeriod('to', $event)" />
+      </label>
+      @if (from() || to()) {
+        <button type="button" class="reset" (click)="clearPeriod()">Toute la durée</button>
+      }
+    </section>
+
+    <binov-analysis [filter]="filter()" />
+  } @else {
+    <section class="surface reports-surface">
+      <binov-reports [projectId]="project()?.id ?? null" />
+    </section>
+  }
+</div>

@@ -1,0 +1,499 @@
+<div class="page-stack">
+  <a class="back" routerLink="/tenant-workspace/modules/M09">← Registre des risques</a>
+
+  @if (error() && !panel()) {
+    <p class="notice-box is-error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="notice-box is-success" role="status">{{ success() }}</p>
+  }
+
+  @if (data(); as current) {
+    <!-- En-tête -------------------------------------------------------------------------------- -->
+    <section class="surface hero" [attr.data-severity]="current.risk.severity">
+      <div class="hero-main">
+        <div class="tags">
+          @if (current.risk.code) {
+            <span class="code">{{ current.risk.code }}</span>
+          }
+          <span class="status-pill" [attr.data-status]="current.risk.status">
+            {{ statuses[current.risk.status] }}
+          </span>
+          @if (current.risk.category) {
+            <span class="tag">{{ current.risk.category }}</span>
+          }
+        </div>
+        <h1>{{ current.risk.title }}</h1>
+        @if (current.risk.description) {
+          <p class="description">{{ current.risk.description }}</p>
+        }
+
+        <dl class="facts">
+          <div>
+            <dt>Responsable</dt>
+            <dd [class.missing]="!current.risk.ownerId">{{ person(current.risk.ownerId) }}</dd>
+          </div>
+          <div>
+            <dt>Identifié le</dt>
+            <dd>
+              {{ current.risk.identifiedAt ?? current.risk.createdAt | date: 'dd/MM/yyyy' }}
+            </dd>
+          </div>
+          @if (current.risk.reviewedAt) {
+            <div>
+              <dt>Dernière revue</dt>
+              <dd>{{ current.risk.reviewedAt | date: 'dd/MM/yyyy' }}</dd>
+            </div>
+          }
+          @if (current.risk.origin) {
+            <div>
+              <dt>Source</dt>
+              <dd>{{ current.risk.origin }}</dd>
+            </div>
+          }
+          @if (current.risk.activityId) {
+            <div>
+              <dt>Activité concernée</dt>
+              <dd>{{ activityName(current.risk.activityId) }}</dd>
+            </div>
+          }
+          @if (linkedCorrective(); as action) {
+            <div>
+              <dt>Action corrective</dt>
+              <dd>{{ action.actionDescription }}</dd>
+            </div>
+          }
+        </dl>
+      </div>
+
+      <div class="hero-scores">
+        <div class="big-score" [attr.data-severity]="current.risk.severity">
+          <span>Exposition actuelle</span>
+          <strong>{{ current.risk.criticality }}</strong>
+          <small>
+            {{ severities[current.risk.severity] }} · P{{ current.risk.probability }} × I{{
+              current.risk.impact
+            }}
+          </small>
+        </div>
+        @if (current.risk.residualCriticality !== null) {
+          <div
+            class="big-score residual"
+            [attr.data-severity]="severityOf(current.risk.residualCriticality)"
+          >
+            <span>Après mesures</span>
+            <strong>{{ current.risk.residualCriticality }}</strong>
+            <small>{{ severities[severityOf(current.risk.residualCriticality)] }}</small>
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- Cycle de vie et prochaine étape ------------------------------------------------------- -->
+    <section class="surface lifecycle-card">
+      <ol class="stepper">
+        @for (step of steps; track step; let index = $index) {
+          <li [class.done]="index < stepIndex()" [class.current]="index === stepIndex()">
+            <span>{{ index < stepIndex() ? '✓' : index + 1 }}</span>
+            {{ statuses[step] }}
+          </li>
+        }
+      </ol>
+      <p class="guidance">{{ guidance() }}</p>
+      <div class="actions">
+        @if (current.risk.status === 'OPEN' && canUpdate()) {
+          <button nz-button nzType="primary" (click)="open('monitor')">
+            Placer sous surveillance
+          </button>
+        }
+        @if (active() && canAssess()) {
+          <button nz-button (click)="open('assess')">Réévaluer</button>
+        }
+        @if (current.risk.status !== 'CLOSED' && canResidual()) {
+          <button nz-button (click)="open('residual')">Évaluer le résiduel</button>
+        }
+        @if (canUpdate() && current.risk.status !== 'CLOSED') {
+          <button nz-button (click)="open('link')">Lier une action corrective</button>
+          <button nz-button (click)="open('edit')">Modifier</button>
+        }
+        @if (canClose()) {
+          @if (current.risk.status === 'CLOSED') {
+            <button nz-button (click)="open('reopen')">Rouvrir</button>
+          } @else {
+            <button nz-button nzDanger (click)="open('close')">Clôturer</button>
+          }
+        }
+      </div>
+    </section>
+
+    <div class="detail-layout">
+      <!-- Mesures d'atténuation ---------------------------------------------------------------- -->
+      <section class="surface">
+        <header class="surface-head">
+          <div>
+            <span class="surface-tag">Atténuation</span>
+            <h2>Mesures prévues</h2>
+            @if (mitigationProgress() !== null) {
+              <p>Avancement moyen : {{ mitigationProgress() }} %</p>
+            }
+          </div>
+          @if (canMitigate() && current.risk.status !== 'CLOSED') {
+            <button nz-button nzType="primary" (click)="open('mitigation')">
+              Ajouter une mesure
+            </button>
+          }
+        </header>
+
+        @if (current.mitigations.length) {
+          <ul class="mitigations">
+            @for (mitigation of current.mitigations; track mitigation.id) {
+              <li [attr.data-status]="mitigation.status">
+                <div class="mitigation-head">
+                  <strong>{{ mitigation.description }}</strong>
+                  <span class="m-status" [attr.data-status]="mitigation.status">
+                    {{ mitigationStatuses[mitigation.status] }}
+                  </span>
+                  @if (mitigation.verifiedAt) {
+                    <span class="verified">✓ Vérifiée</span>
+                  }
+                </div>
+                <div class="m-bar">
+                  <span class="progress"><i [style.width.%]="mitigation.progress"></i></span>
+                  <small>{{ mitigation.progress }} %</small>
+                </div>
+                <small class="meta">
+                  {{ person(mitigation.ownerId) }}
+                  @if (mitigation.dueDate) {
+                    · échéance {{ mitigation.dueDate | date: 'dd/MM/yyyy' }}
+                  }
+                  @if (mitigation.budget !== null) {
+                    · budget {{ mitigation.budget | number: '1.0-0' : 'fr' }}
+                  }
+                </small>
+                @if (!mitigation.verifiedAt && mitigation.status !== 'CANCELLED') {
+                  <div class="m-actions">
+                    @if (canMitigate() && mitigation.status !== 'DONE') {
+                      <button nz-button nzSize="small" (click)="openProgress(mitigation)">
+                        Faire un point
+                      </button>
+                    }
+                    @if (canVerify() && mitigation.status !== 'PLANNED') {
+                      <button
+                        nz-button
+                        nzSize="small"
+                        nzType="primary"
+                        [disabled]="busy()"
+                        (click)="verify(mitigation)"
+                      >
+                        Vérifier l’efficacité
+                      </button>
+                    }
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="empty-hint">
+            Aucune mesure. Que peut-on faire pour réduire la probabilité ou l’impact ?
+          </p>
+        }
+      </section>
+
+      <div class="side">
+        <!-- Évaluations ------------------------------------------------------------------------ -->
+        <section class="surface">
+          <span class="surface-tag">Évaluations</span>
+          @if (current.assessments.length) {
+            <ol class="assessments">
+              @for (assessment of current.assessments; track $index) {
+                <li>
+                  <span
+                    class="mini-score"
+                    [attr.data-severity]="severityOf(assessment.criticality)"
+                  >
+                    {{ assessment.criticality }}
+                  </span>
+                  <div>
+                    <strong>
+                      {{ assessmentTypes[assessment.type] }}
+                      @if (trend(assessment); as delta) {
+                        <span class="delta" [class.up]="delta > 0">
+                          {{ delta > 0 ? '▲ +' + delta : '▼ ' + delta }}
+                        </span>
+                      }
+                    </strong>
+                    <small>
+                      P{{ assessment.probability }} × I{{ assessment.impact }}
+                      @if (assessment.assessedAt) {
+                        · {{ assessment.assessedAt | date: 'dd/MM/yyyy' }}
+                      }
+                    </small>
+                    @if (assessment.comment) {
+                      <p>{{ assessment.comment }}</p>
+                    }
+                    @if (assessment.nextReviewAt) {
+                      <small class="next">
+                        Prochaine revue le {{ assessment.nextReviewAt | date: 'dd/MM/yyyy' }}
+                      </small>
+                    }
+                  </div>
+                </li>
+              }
+            </ol>
+          } @else {
+            <p class="empty-hint">Seule l’évaluation initiale existe.</p>
+          }
+        </section>
+
+        <!-- Historique ------------------------------------------------------------------------- -->
+        @if (canHistory()) {
+          <section class="surface">
+            <span class="surface-tag">Historique</span>
+            @if (current.history.length) {
+              <ol class="events">
+                @for (event of current.history; track event.id) {
+                  <li>
+                    <strong>{{ eventLabels[event.action] ?? event.action }}</strong>
+                    <small>
+                      {{ event.occurredAt | date: 'dd/MM/yyyy à HH:mm' }} ·
+                      {{ person(event.actorId) }}
+                    </small>
+                  </li>
+                }
+              </ol>
+            } @else {
+              <p class="empty-hint">Aucun événement.</p>
+            }
+          </section>
+        }
+      </div>
+    </div>
+  } @else if (loading()) {
+    <p class="surface empty-hint">Chargement du risque…</p>
+  }
+</div>
+
+<!-- Panneau d'action ----------------------------------------------------------------------------- -->
+@if (panel(); as current) {
+  <div class="backdrop" (click)="closePanel()"></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="risk-panel-title">
+    <header class="drawer-head">
+      <strong id="risk-panel-title">{{ panelTitle(current) }}</strong>
+      <button type="button" class="close" aria-label="Fermer" (click)="closePanel()">×</button>
+    </header>
+
+    <form class="drawer-body risk-form" (ngSubmit)="confirm()">
+      @if (error()) {
+        <p class="notice-box is-error" role="alert">{{ error() }}</p>
+      }
+
+      @switch (current.kind) {
+        @case ('edit') {
+          <fieldset [formGroup]="editForm">
+            <label>
+              Intitulé <em>*</em>
+              <input nz-input formControlName="title" />
+            </label>
+            <div class="two">
+              <label>
+                Catégorie
+                <select formControlName="category">
+                  <option value="">Non classée</option>
+                  @for (category of categories; track category) {
+                    <option [value]="category">{{ category }}</option>
+                  }
+                </select>
+              </label>
+              <label>
+                Code
+                <input nz-input formControlName="code" />
+              </label>
+            </div>
+            <label>
+              Description et conséquences
+              <textarea nz-input rows="3" formControlName="description"></textarea>
+            </label>
+            <label>
+              Source de l’information
+              <input nz-input formControlName="origin" />
+            </label>
+            <label>
+              Responsable
+              <select formControlName="ownerId">
+                <option value="">Non désigné</option>
+                @for (member of project().team; track member.userId) {
+                  <option [value]="member.userId">
+                    {{ member.firstName }} {{ member.lastName }}
+                  </option>
+                }
+              </select>
+            </label>
+            <label>
+              Activité concernée
+              <select formControlName="activityId">
+                <option value="">Aucune</option>
+                @for (activity of project().activities; track activity.id) {
+                  <option [value]="activity.id">{{ activity.name }}</option>
+                }
+              </select>
+            </label>
+          </fieldset>
+        }
+
+        @case ('assess') {
+          <p class="hint">
+            La situation a changé ? Notez de nouveau le risque ; l’écart avec l’évaluation
+            précédente sera conservé.
+          </p>
+          <binov-risk-score-picker [(probability)]="probability" [(impact)]="impact" />
+          <fieldset [formGroup]="textForm">
+            <label>
+              Ce qui a changé
+              <textarea nz-input rows="3" formControlName="text"></textarea>
+            </label>
+            <label>
+              Prochaine revue
+              <input nz-input type="date" formControlName="nextReviewAt" />
+            </label>
+          </fieldset>
+        }
+
+        @case ('residual') {
+          <p class="hint">
+            Le risque résiduel est celui qui subsiste une fois les mesures appliquées.
+          </p>
+          <binov-risk-score-picker [(probability)]="probability" [(impact)]="impact" />
+          <fieldset [formGroup]="textForm">
+            <label>
+              Commentaire
+              <textarea nz-input rows="3" formControlName="text"></textarea>
+            </label>
+          </fieldset>
+        }
+
+        @case ('monitor') {
+          <p class="hint">
+            Le risque passera « sous surveillance » : des mesures sont engagées et leur effet est
+            suivi. Il deviendra « atténué » quand une mesure aura été vérifiée.
+          </p>
+        }
+
+        @case ('close') {
+          <fieldset [formGroup]="textForm">
+            <label>
+              Pourquoi clôturer ce risque ? <em>*</em>
+              <textarea
+                nz-input
+                rows="4"
+                formControlName="text"
+                placeholder="ex. La saison des pluies est passée, l’accès aux sites est rétabli."
+              ></textarea>
+            </label>
+          </fieldset>
+        }
+
+        @case ('reopen') {
+          <fieldset [formGroup]="textForm">
+            <label>
+              Pourquoi rouvrir ce risque ? <em>*</em>
+              <textarea nz-input rows="4" formControlName="text"></textarea>
+            </label>
+          </fieldset>
+        }
+
+        @case ('link') {
+          <fieldset [formGroup]="textForm">
+            @if (project().corrective.length) {
+              <label>
+                Action corrective du projet
+                <select formControlName="correctiveActionId">
+                  <option value="">Choisir…</option>
+                  @for (action of project().corrective; track action.id) {
+                    <option [value]="action.id">{{ action.reason }}</option>
+                  }
+                </select>
+              </label>
+            } @else {
+              <p class="hint">
+                Aucune action corrective dans ce projet. Ouvrez-en une depuis l’écran Exécution.
+              </p>
+            }
+          </fieldset>
+        }
+
+        @case ('mitigation') {
+          <fieldset [formGroup]="mitigationForm">
+            <label>
+              Mesure <em>*</em>
+              <textarea
+                nz-input
+                rows="3"
+                formControlName="description"
+                placeholder="ex. Faire escorter les convois par la gendarmerie"
+              ></textarea>
+            </label>
+            <label>
+              Responsable
+              <select formControlName="ownerId">
+                <option value="">À désigner</option>
+                @for (member of project().team; track member.userId) {
+                  <option [value]="member.userId">
+                    {{ member.firstName }} {{ member.lastName }}
+                  </option>
+                }
+              </select>
+            </label>
+            <div class="two">
+              <label>
+                Échéance
+                <input nz-input type="date" formControlName="dueDate" />
+              </label>
+              <label>
+                Budget prévu
+                <input nz-input type="number" min="0" formControlName="budget" />
+              </label>
+            </div>
+          </fieldset>
+        }
+
+        @case ('mitigation-progress') {
+          <p class="hint">{{ current.mitigation.description }}</p>
+          <fieldset [formGroup]="progressForm">
+            <label>
+              État
+              <select formControlName="status">
+                <option value="IN_PROGRESS">En cours</option>
+                <option value="DONE">Réalisée</option>
+                <option value="CANCELLED">Abandonnée</option>
+              </select>
+            </label>
+            @if (progressForm.controls.status.value === 'IN_PROGRESS') {
+              <label>
+                Avancement : {{ progressForm.controls.progress.value }} %
+                <input type="range" min="0" max="100" step="5" formControlName="progress" />
+              </label>
+            }
+            <label>
+              Commentaire
+              <textarea nz-input rows="3" formControlName="comment"></textarea>
+            </label>
+          </fieldset>
+        }
+      }
+
+      <div class="form-actions sticky-actions">
+        <button nz-button type="button" (click)="closePanel()">Annuler</button>
+        <button
+          nz-button
+          nzType="primary"
+          type="submit"
+          [nzDanger]="current.kind === 'close'"
+          [nzLoading]="busy()"
+        >
+          Confirmer
+        </button>
+      </div>
+    </form>
+  </aside>
+}

@@ -1,0 +1,335 @@
+<div class="page-stack">
+  <binov-page-header
+    title="Risques"
+    description="Ce qui menace l’atteinte des résultats, son niveau d’exposition et les mesures prises."
+  >
+    @if (canCreate() && project()) {
+      <button nz-button nzType="primary" (click)="openCreate()">
+        <binov-icon name="plus" /> Signaler un risque
+      </button>
+    }
+  </binov-page-header>
+
+  <!-- Choix du projet ------------------------------------------------------------------- -->
+  <section class="surface picker">
+    <label for="risk-project">Projet</label>
+    <select id="risk-project" [value]="project()?.id ?? ''" (change)="chooseProject($event)">
+      <option value="" [selected]="!project()">Choisir un projet</option>
+      @for (item of context.projects(); track item.id) {
+        <option [value]="item.id" [selected]="item.id === project()?.id">
+          {{ item.code }} · {{ item.name }}
+        </option>
+      }
+    </select>
+  </section>
+
+  @if (error() && !creating()) {
+    <p class="notice-box is-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (!project()) {
+    <section class="surface empty-state">
+      <span class="empty-icon"><binov-icon name="alert" /></span>
+      <h2>Choisissez un projet</h2>
+      <p>Le registre des risques se tient projet par projet.</p>
+    </section>
+  } @else {
+    <!-- Chiffres clés --------------------------------------------------------------------- -->
+    <section class="stat-strip" aria-label="Exposition aux risques">
+      <div class="surface stat accent-blue">
+        <span>Risques à suivre</span>
+        <strong>{{ summary().active }}</strong>
+        <small>{{ summary().handled }} atténué(s) ou clôturé(s)</small>
+      </div>
+      <button
+        type="button"
+        class="surface stat accent-red"
+        [class.selected]="severityFilter() === 'CRITICAL'"
+        (click)="pickSeverity('CRITICAL')"
+      >
+        <span>Critiques</span>
+        <strong>{{ summary().critical }}</strong>
+        <small>score supérieur à 15</small>
+      </button>
+      <button
+        type="button"
+        class="surface stat accent-orange"
+        [class.selected]="severityFilter() === 'HIGH'"
+        (click)="pickSeverity('HIGH')"
+      >
+        <span>Élevés</span>
+        <strong>{{ summary().high }}</strong>
+        <small>score de 10 à 15</small>
+      </button>
+      <button
+        type="button"
+        class="surface stat accent-teal"
+        [class.selected]="statusFilter() === 'UNDER_MONITORING'"
+        (click)="
+          statusFilter.set(statusFilter() === 'UNDER_MONITORING' ? 'active' : 'UNDER_MONITORING')
+        "
+      >
+        <span>Sous surveillance</span>
+        <strong>{{ summary().monitoring }}</strong>
+        <small>mesures en cours</small>
+      </button>
+      <div class="surface stat" [class.accent-amber]="summary().unowned">
+        <span>Sans responsable</span>
+        <strong>{{ summary().unowned }}</strong>
+        <small>à confier à quelqu’un</small>
+      </div>
+    </section>
+
+    <div class="risk-layout">
+      <!-- Matrice de criticité -------------------------------------------------------------- -->
+      <section class="surface matrix-card">
+        <header class="surface-head">
+          <div>
+            <span class="surface-tag">Matrice</span>
+            <h2>Probabilité × impact</h2>
+            <p>Risques à suivre. Cliquez sur une case pour filtrer la liste.</p>
+          </div>
+        </header>
+
+        <div class="matrix" role="grid" aria-label="Matrice de criticité">
+          <span class="axis-y">Probabilité</span>
+          @for (row of matrix(); track $index; let rowIndex = $index) {
+            <span class="row-label" [title]="probabilityLabel(rowIndex)">
+              {{ 5 - rowIndex }}
+            </span>
+            @for (cell of row; track cell.impact) {
+              <button
+                type="button"
+                class="cell"
+                role="gridcell"
+                [attr.data-severity]="cell.severity"
+                [class.has]="cell.count"
+                [class.picked]="isPicked(cell)"
+                [attr.aria-label]="
+                  'Probabilité ' +
+                  cell.probability +
+                  ', impact ' +
+                  cell.impact +
+                  ' : ' +
+                  cell.count +
+                  ' risque(s)'
+                "
+                (click)="pickCell(cell)"
+              >
+                @if (cell.count) {
+                  <strong>{{ cell.count }}</strong>
+                }
+              </button>
+            }
+          }
+          <span></span>
+          @for (impact of colsOrder; track impact) {
+            <span class="col-label" [title]="impactLabels[impact - 1]">{{ impact }}</span>
+          }
+          <span class="axis-x">Impact</span>
+        </div>
+
+        <ul class="legend">
+          @for (code of severityCodes; track code) {
+            <li [attr.data-severity]="code">{{ severities[code] }}</li>
+          }
+        </ul>
+      </section>
+
+      <!-- Registre --------------------------------------------------------------------------- -->
+      <section class="surface surface--flush register">
+        <div class="list-toolbar">
+          <div class="chips" role="group" aria-label="Filtrer par statut">
+            @for (item of statusFilters; track item.code) {
+              <button
+                type="button"
+                [class.active]="statusFilter() === item.code"
+                (click)="statusFilter.set(item.code)"
+              >
+                {{ item.label }} <span>{{ statusCounts()[item.code] ?? 0 }}</span>
+              </button>
+            }
+          </div>
+          <div class="toolbar-right">
+            @if (usedCategories().length) {
+              <select
+                aria-label="Filtrer par catégorie"
+                [value]="categoryFilter()"
+                (change)="categoryFilter.set($any($event.target).value)"
+              >
+                <option value="">Toutes catégories</option>
+                @for (category of usedCategories(); track category) {
+                  <option [value]="category" [selected]="category === categoryFilter()">
+                    {{ category }}
+                  </option>
+                }
+              </select>
+            }
+            <input
+              nz-input
+              aria-label="Rechercher un risque"
+              placeholder="Rechercher…"
+              [formControl]="search"
+            />
+          </div>
+        </div>
+
+        @if (cellFilter(); as cell) {
+          <p class="active-filter">
+            Case probabilité {{ cell.probability }} × impact {{ cell.impact }}
+            <button type="button" (click)="cellFilter.set(null)">Retirer</button>
+          </p>
+        }
+
+        @if (rows().length) {
+          <ul class="risk-list">
+            @for (risk of rows(); track risk.id) {
+              <li>
+                <a class="risk-row" [routerLink]="[risk.id]" [attr.data-status]="risk.status">
+                  <span class="score" [attr.data-severity]="risk.severity">
+                    <strong>{{ risk.criticality }}</strong>
+                    <small>{{ severities[risk.severity] }}</small>
+                  </span>
+                  <span class="main">
+                    <span class="title-line">
+                      @if (risk.code) {
+                        <span class="code">{{ risk.code }}</span>
+                      }
+                      <strong>{{ risk.title }}</strong>
+                    </span>
+                    <span class="meta">
+                      @if (risk.category) {
+                        <span>{{ risk.category }}</span>
+                      }
+                      <span>P{{ risk.probability }} × I{{ risk.impact }}</span>
+                      @if (risk.residualCriticality !== null) {
+                        <span class="residual">résiduel {{ risk.residualCriticality }}</span>
+                      }
+                    </span>
+                  </span>
+                  <span class="owner" [class.missing]="!risk.ownerId">
+                    {{ risk.ownerId ? person(risk.ownerId) : 'Sans responsable' }}
+                  </span>
+                  <span class="status-pill" [attr.data-status]="risk.status">
+                    {{ statuses[risk.status] }}
+                  </span>
+                  <span class="chevron" aria-hidden="true">›</span>
+                </a>
+              </li>
+            }
+          </ul>
+        } @else if (loading()) {
+          <p class="empty-hint">Chargement du registre…</p>
+        } @else if (filtering() && risks().length) {
+          <div class="empty-hint">
+            <p>Aucun risque ne correspond à ces filtres.</p>
+            <button nz-button nzSize="small" (click)="resetFilters()">Effacer les filtres</button>
+          </div>
+        } @else {
+          <div class="empty-state inner">
+            <span class="empty-icon"><binov-icon name="alert" /></span>
+            <h2>Aucun risque enregistré</h2>
+            <p>
+              Insécurité, retards de financement, saison des pluies… Recensez ce qui pourrait
+              empêcher le projet d’atteindre ses résultats.
+            </p>
+            @if (canCreate()) {
+              <button nz-button nzType="primary" (click)="openCreate()">
+                Signaler le premier risque
+              </button>
+            }
+          </div>
+        }
+      </section>
+    </div>
+  }
+</div>
+
+<!-- Signalement d'un risque ------------------------------------------------------------------ -->
+@if (creating()) {
+  <div class="backdrop" (click)="closeCreate()"></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="risk-create-title">
+    <header class="drawer-head">
+      <strong id="risk-create-title">Signaler un risque</strong>
+      <button type="button" class="close" aria-label="Fermer" (click)="closeCreate()">×</button>
+    </header>
+
+    <form class="drawer-body risk-form" [formGroup]="form" (ngSubmit)="create()">
+      @if (error()) {
+        <p class="notice-box is-error" role="alert">{{ error() }}</p>
+      }
+
+      <fieldset>
+        <legend>Le risque</legend>
+        <label>
+          Intitulé <em>*</em>
+          <input
+            nz-input
+            formControlName="title"
+            placeholder="ex. Insécurité sur l’axe Tillabéri – Ouallam"
+          />
+        </label>
+        <div class="two">
+          <label>
+            Catégorie
+            <select formControlName="category">
+              <option value="">Non classée</option>
+              @for (category of categories; track category) {
+                <option [value]="category">{{ category }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            Code
+            <input nz-input formControlName="code" placeholder="ex. R-01" />
+          </label>
+        </div>
+        <label>
+          Description et conséquences
+          <textarea
+            nz-input
+            rows="3"
+            formControlName="description"
+            placeholder="Ce qui pourrait arriver et ce que cela changerait pour le projet"
+          ></textarea>
+        </label>
+        <label>
+          Source de l’information
+          <input
+            nz-input
+            formControlName="origin"
+            placeholder="ex. Rapport de mission, alerte du partenaire local"
+          />
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Évaluation initiale</legend>
+        <binov-risk-score-picker [(probability)]="probability" [(impact)]="impact" />
+      </fieldset>
+
+      <fieldset>
+        <legend>Suivi</legend>
+        <label>
+          Responsable du risque
+          <select formControlName="ownerId">
+            <option value="">À désigner</option>
+            @for (member of team(); track member.userId) {
+              <option [value]="member.userId">
+                {{ member.firstName }} {{ member.lastName }}
+                {{ member.roleLabel ? '· ' + member.roleLabel : '' }}
+              </option>
+            }
+          </select>
+        </label>
+      </fieldset>
+
+      <div class="form-actions sticky-actions">
+        <button nz-button type="button" (click)="closeCreate()">Annuler</button>
+        <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+          Enregistrer le risque
+        </button>
+      </div>
+    </form>
+  </aside>
+}

@@ -1,0 +1,196 @@
+<div class="page-stack">
+  <a class="back" routerLink="/tenant-workspace/modules/M04">‹ Collecte de données</a>
+
+  @if (loading()) {
+    <section class="surface empty-hint"><p>Chargement…</p></section>
+  } @else if (form(); as current) {
+    <!-- En-tête et circuit ----------------------------------------------------------------- -->
+    <section class="surface submission-head">
+      <div>
+        <span class="code">{{ current.code }}</span>
+        <h1>{{ current.title }}</h1>
+        <p>
+          @if (submission(); as item) {
+            <span class="tag" [attr.data-status]="item.status">{{ statuses[item.status] }}</span>
+            Saisie par {{ person(item.createdBy) }}
+            @if (item.collectionDate) {
+              · collectée le {{ item.collectionDate.split('-').reverse().join('/') }}
+            }
+            · version {{ item.latestVersionNumber }}
+          } @else {
+            Nouvelle saisie · {{ answeredCount() }} / {{ questions().length }} réponse(s)
+          }
+        </p>
+      </div>
+      <ol class="steps" aria-label="Circuit de validation">
+        @for (step of steps; track step.status; let index = $index) {
+          <li
+            [class.reached]="index <= stepIndex() && !returned()"
+            [class.current]="index === stepIndex() && !returned()"
+          >
+            <span>{{ index + 1 }}</span>
+            {{ step.label }}
+          </li>
+        }
+      </ol>
+    </section>
+
+    @if (error()) {
+      <p class="notice-box is-error" role="alert">{{ error() }}</p>
+    }
+    @if (success()) {
+      <p class="notice-box is-success" role="status">{{ success() }}</p>
+    }
+
+    @if (done()) {
+      <section class="surface done">
+        <strong>✓ Collecte envoyée</strong>
+        <p>Le superviseur va la vérifier. Vous pouvez enchaîner avec la suivante.</p>
+        <div class="form-actions">
+          <button nz-button (click)="backToList()">Retour à la liste</button>
+          <button nz-button nzType="primary" (click)="startAnother()">Nouvelle saisie</button>
+        </div>
+      </section>
+    } @else {
+      @if (returned() && lastReturn(); as event) {
+        <section class="surface returned">
+          <strong>
+            {{ event.action === 'REJECT' ? 'Collecte rejetée' : 'Correction demandée' }} par
+            {{ person(event.actorId) }}
+          </strong>
+          <p>« {{ event.reason }} »</p>
+          @if (editable()) {
+            <small>Corrigez les réponses puis soumettez à nouveau.</small>
+          }
+        </section>
+      }
+
+      <div class="layout">
+        <!-- Réponses ---------------------------------------------------------------------------- -->
+        <section class="surface answers">
+          @if (editable()) {
+            <div class="meta-row">
+              <label>
+                Date de collecte
+                <input nz-input type="date" [formControl]="collectionDate" [readonly]="!isNew()" />
+              </label>
+              <label>
+                Répondant (facultatif)
+                <input
+                  nz-input
+                  placeholder="ex. code ménage, nom du village…"
+                  [formControl]="respondentRef"
+                  [readonly]="!isNew()"
+                />
+              </label>
+            </div>
+          } @else if (submission()?.respondentRef) {
+            <p class="respondent">Répondant : {{ submission()?.respondentRef }}</p>
+          }
+
+          <binov-form-renderer
+            [questions]="questions()"
+            [readonly]="!editable()"
+            [highlight]="highlight()"
+            [submissionId]="submission()?.id ?? null"
+            [prepare]="ensureDraft"
+            [(answers)]="answers"
+          />
+
+          @if (editable()) {
+            <div class="form-actions sticky">
+              <button nz-button [disabled]="busy()" (click)="saveDraft()">
+                Enregistrer le brouillon
+              </button>
+              @if (canSubmit()) {
+                <button nz-button nzType="primary" [nzLoading]="busy()" (click)="submit()">
+                  Soumettre
+                </button>
+              }
+            </div>
+          }
+        </section>
+
+        <!-- Décision et historique ------------------------------------------------------------ -->
+        <aside class="side">
+          @if (canVerify() || canValidate() || canReturn()) {
+            <section class="surface decide">
+              <h2>Votre décision</h2>
+              @if (decision()) {
+                <label>
+                  {{
+                    decision() === 'reject'
+                      ? 'Pourquoi rejeter cette collecte ?'
+                      : 'Que doit corriger l’agent ?'
+                  }}
+                  <textarea nz-input rows="3" [formControl]="reason"></textarea>
+                </label>
+                <div class="form-actions">
+                  <button nz-button (click)="decision.set(null)">Retour</button>
+                  <button
+                    nz-button
+                    [nzDanger]="decision() === 'reject'"
+                    nzType="primary"
+                    [nzLoading]="busy()"
+                    (click)="confirmReturn()"
+                  >
+                    {{ decision() === 'reject' ? 'Rejeter' : 'Renvoyer à l’agent' }}
+                  </button>
+                </div>
+              } @else {
+                <p>
+                  @if (canVerify()) {
+                    Contrôlez la cohérence des réponses avant de transmettre au suivi-évaluation.
+                  } @else {
+                    Cette collecte a été vérifiée. Sa validation la fera compter dans les analyses.
+                  }
+                </p>
+                <div class="decide-actions">
+                  @if (canVerify()) {
+                    <button nz-button nzType="primary" [nzLoading]="busy()" (click)="verify()">
+                      ✓ Vérifiée, transmettre
+                    </button>
+                  }
+                  @if (canValidate()) {
+                    <button nz-button nzType="primary" [nzLoading]="busy()" (click)="validate()">
+                      ✓ Valider
+                    </button>
+                  }
+                  @if (canReturn()) {
+                    <button nz-button (click)="openDecision('correction')">
+                      Renvoyer pour correction
+                    </button>
+                    <button nz-button nzDanger (click)="openDecision('reject')">Rejeter</button>
+                  }
+                </div>
+              }
+            </section>
+          } @else if (submission()?.status === 'VALIDEE_SUPERVISEUR' && mine()) {
+            <p class="notice-box is-info">
+              Vous avez saisi cette collecte : une autre personne doit la valider.
+            </p>
+          }
+
+          @if (history().length) {
+            <section class="surface timeline-box">
+              <h2>Historique</h2>
+              <ol class="timeline">
+                @for (event of history(); track $index) {
+                  <li [attr.data-action]="event.action">
+                    <strong>{{ eventLabel(event) }}</strong>
+                    <small>{{ person(event.actorId) }} · {{ event.at.slice(0, 10) }}</small>
+                    @if (event.reason) {
+                      <p>« {{ event.reason }} »</p>
+                    }
+                  </li>
+                }
+              </ol>
+            </section>
+          }
+        </aside>
+      </div>
+    }
+  } @else if (error()) {
+    <p class="notice-box is-error" role="alert">{{ error() }}</p>
+  }
+</div>

@@ -1,0 +1,162 @@
+@if (error()) {
+  <p class="notice-box is-error" role="alert">{{ error() }}</p>
+}
+
+<!-- Chiffres clés ------------------------------------------------------------------------- -->
+<section class="tiles" aria-label="Chiffres clés">
+  @if (loading() && !tiles().length) {
+    <div class="surface stat"><span>Chargement…</span></div>
+  }
+  @for (tile of tiles(); track tile.label) {
+    <div class="surface stat tile" [class]="'accent-' + tile.tone">
+      <span>{{ tile.label }}</span>
+      <strong>{{ tile.value }}</strong>
+      @if (tile.rate !== null) {
+        <div class="meter" aria-hidden="true">
+          <i [style.width.%]="tile.rate > 100 ? 100 : tile.rate"></i>
+        </div>
+      }
+      <small>
+        @if (tile.rate !== null) {
+          {{ tile.rate }} % ·
+        }
+        {{ tile.caption }}
+      </small>
+    </div>
+  }
+</section>
+
+<div class="analysis-grid">
+  <!-- Répartition --------------------------------------------------------------------------- -->
+  <section class="surface panel">
+    <header class="panel-head">
+      <h2>Répartition</h2>
+      <select
+        aria-label="Axe de répartition"
+        [value]="dimension()"
+        (change)="chooseDimension($any($event.target).value)"
+      >
+        @for (code of dimensionCodes; track code) {
+          <option [value]="code">{{ dimensions[code] }}</option>
+        }
+      </select>
+    </header>
+    @if (bars().length) {
+      <ul class="bars">
+        @for (bar of bars(); track bar.key) {
+          <li>
+            <span class="bar-label" [title]="bar.label">{{ bar.label }}</span>
+            <span class="bar-track"><i [style.width.%]="bar.share"></i></span>
+            <span class="bar-value">
+              {{ barValue(bar) }}
+              <small>{{ formatNumber(bar.share) }} %</small>
+            </span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="muted">Aucune donnée pour cet axe dans le périmètre choisi.</p>
+    }
+  </section>
+
+  <!-- Dynamique ------------------------------------------------------------------------------ -->
+  @if (canTrend()) {
+    <section class="surface panel">
+      @if (trend(); as view) {
+        <binov-trend-chart [view]="view" />
+      } @else {
+        <header class="panel-head"><h2>Dynamique de réalisation</h2></header>
+        <p class="muted">
+          Pas encore de réalisations validées sur la période : la courbe apparaîtra avec les
+          premières activités terminées ou interventions validées.
+        </p>
+      }
+    </section>
+  }
+</div>
+
+<!-- Indicateurs ------------------------------------------------------------------------------- -->
+@if (canIndicators()) {
+  <section class="surface panel">
+    <header class="panel-head">
+      <div>
+        <h2>Atteinte des indicateurs</h2>
+        <p class="muted">
+          {{ indicatorSummary().measured }} mesuré(s) sur {{ indicatorSummary().total }} ·
+          <span class="good">{{ indicatorSummary().onTrack }} en bonne voie (≥ 80 %)</span> ·
+          <span class="late">{{ indicatorSummary().behind }} en retard (&lt; 50 %)</span>
+        </p>
+      </div>
+      <div class="chips" role="group" aria-label="Trier">
+        <button
+          type="button"
+          [class.on]="indicatorSort() === 'weakest'"
+          (click)="indicatorSort.set('weakest')"
+        >
+          Les plus en retard
+        </button>
+        <button
+          type="button"
+          [class.on]="indicatorSort() === 'strongest'"
+          (click)="indicatorSort.set('strongest')"
+        >
+          Les plus avancés
+        </button>
+        <button
+          type="button"
+          [class.on]="indicatorSort() === 'code'"
+          (click)="indicatorSort.set('code')"
+        >
+          Par code
+        </button>
+      </div>
+    </header>
+
+    @if (sortedIndicators().length) {
+      <div class="table-wrap">
+        <table class="indicators">
+          <thead>
+            <tr>
+              <th>Indicateur</th>
+              <th>Niveau</th>
+              <th class="num">Cible</th>
+              <th class="num">Réalisé</th>
+              <th class="rate-col">Atteinte</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of sortedIndicators(); track row.id) {
+              <tr>
+                <td>
+                  <strong>{{ row.code }}</strong>
+                  {{ row.title }}
+                </td>
+                <td>{{ levelLabel(row.level) }}</td>
+                <td class="num">{{ formatNumber(row.target, 2) }} {{ row.unit ?? '' }}</td>
+                <td class="num">{{ formatNumber(row.realised, 2) }}</td>
+                <td>
+                  <div class="rate" [attr.data-level]="level(row.rate)">
+                    <span class="rate-track"
+                      ><i [style.width.%]="(row.rate ?? 0) > 100 ? 100 : (row.rate ?? 0)"></i
+                    ></span>
+                    <b>{{ row.rate === null ? 'Non mesuré' : formatNumber(row.rate) + ' %' }}</b>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="muted">Aucun indicateur dans le périmètre choisi.</p>
+    }
+  </section>
+}
+
+@if (canExport()) {
+  <div class="export-line">
+    <button nz-button [nzLoading]="exporting()" (click)="exportCsv()">
+      ⬇ Exporter les chiffres (CSV)
+    </button>
+  </div>
+}

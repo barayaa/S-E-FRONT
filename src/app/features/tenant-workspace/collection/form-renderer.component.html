@@ -1,0 +1,156 @@
+@if (error()) {
+  <p class="notice-box is-error" role="alert">{{ error() }}</p>
+}
+
+@for (section of sections(); track $index) {
+  <section class="section">
+    @if (section.name) {
+      <h3>{{ section.name }}</h3>
+    }
+
+    @for (question of section.questions; track question.questionId; let index = $index) {
+      <div
+        class="question"
+        [class.missing]="highlight().includes(question.questionId)"
+        [class.conditional]="!!question.showIf"
+      >
+        <div class="label">
+          {{ question.label }}
+          @if (question.required && !readonly()) {
+            <em aria-label="obligatoire">*</em>
+          }
+        </div>
+        @if (question.helpText && !readonly()) {
+          <small class="help">{{ question.helpText }}</small>
+        }
+
+        @if (readonly()) {
+          <!-- Lecture ------------------------------------------------------------------------ -->
+          @if (
+            (question.type === 'PHOTO' || question.type === 'FILE') && isFileAnswer(value(question))
+          ) {
+            <button type="button" class="file-chip" (click)="open(question)">
+              📎 {{ formatAnswer(question, value(question)) }}
+            </button>
+          } @else {
+            <p class="answer" [class.empty]="formatAnswer(question, value(question)) === '—'">
+              {{ formatAnswer(question, value(question)) }}
+            </p>
+          }
+        } @else {
+          <!-- Saisie ------------------------------------------------------------------------- -->
+          @switch (question.type) {
+            @case ('TEXT') {
+              <textarea
+                rows="2"
+                [value]="text(question)"
+                (input)="setText(question, $event)"
+              ></textarea>
+            }
+            @case ('NUMBER') {
+              <input
+                type="number"
+                inputmode="decimal"
+                [value]="text(question)"
+                (input)="setText(question, $event)"
+              />
+            }
+            @case ('DATE') {
+              <input type="date" [value]="text(question)" (input)="setText(question, $event)" />
+            }
+            @case ('BOOLEAN') {
+              <div class="options">
+                <button
+                  type="button"
+                  [class.on]="value(question) === true"
+                  (click)="setBoolean(question, true)"
+                >
+                  Oui
+                </button>
+                <button
+                  type="button"
+                  [class.on]="value(question) === false"
+                  (click)="setBoolean(question, false)"
+                >
+                  Non
+                </button>
+              </div>
+            }
+            @case ('GPS') {
+              <div class="gps">
+                <input
+                  type="number"
+                  step="any"
+                  placeholder="Latitude"
+                  aria-label="Latitude"
+                  [value]="gps(question, 'latitude')"
+                  (change)="setGps(question, 'latitude', $event)"
+                />
+                <input
+                  type="number"
+                  step="any"
+                  placeholder="Longitude"
+                  aria-label="Longitude"
+                  [value]="gps(question, 'longitude')"
+                  (change)="setGps(question, 'longitude', $event)"
+                />
+                <button type="button" class="ghost" (click)="locate(question)">
+                  {{ locating() === question.questionId ? 'Localisation…' : '⌖ Ma position' }}
+                </button>
+              </div>
+            }
+            @case ('PHOTO') {
+              <ng-container *ngTemplateOutlet="fileInput; context: { $implicit: question }" />
+            }
+            @case ('FILE') {
+              <ng-container *ngTemplateOutlet="fileInput; context: { $implicit: question }" />
+            }
+            @default {
+              <div class="options" [class.multi]="question.type === 'MULTI_CHOICE'">
+                @for (option of question.options; track option) {
+                  <button
+                    type="button"
+                    [class.on]="isChecked(question, option)"
+                    (click)="pick(question, option)"
+                  >
+                    {{ option }}
+                  </button>
+                }
+              </div>
+            }
+          }
+        }
+      </div>
+    }
+  </section>
+} @empty {
+  <p class="empty">Aucune question pour l’instant.</p>
+}
+
+<ng-template #fileInput let-question>
+  @if (isFileAnswer(value(question))) {
+    <div class="file-row">
+      <button type="button" class="file-chip" (click)="open(question)">
+        📎 {{ formatAnswer(question, value(question)) }}
+      </button>
+      <button type="button" class="ghost" (click)="clear(question)">Remplacer</button>
+    </div>
+  } @else {
+    <label class="drop">
+      <input
+        type="file"
+        hidden
+        [accept]="question.type === 'PHOTO' ? 'image/*' : '.pdf,.csv,.txt,.xlsx,.xls,.docx,image/*'"
+        [attr.capture]="question.type === 'PHOTO' ? 'environment' : null"
+        (change)="upload(question, $event)"
+      />
+      {{
+        uploading() === question.questionId
+          ? 'Envoi en cours…'
+          : question.type === 'PHOTO'
+            ? '📷 Prendre ou choisir une photo'
+            : '📎 Joindre un fichier'
+      }}
+    </label>
+  }
+</ng-template>

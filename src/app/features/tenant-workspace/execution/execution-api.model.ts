@@ -88,6 +88,7 @@ export interface Progress {
   readonly createdAt: string;
   readonly submittedAt: string | null;
   readonly decisionComment: string | null;
+  readonly evidenceDocumentIds: readonly string[] | null;
 }
 
 export interface ProgressInput {
@@ -95,6 +96,7 @@ export interface ProgressInput {
   readonly unit: string;
   readonly reportedAt: string;
   readonly comment: string;
+  readonly evidenceDocumentIds: readonly string[];
 }
 
 export interface TimelineMilestone {

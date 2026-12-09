@@ -1,0 +1,380 @@
+<div class="toolbar">
+  <div class="chips" role="group" aria-label="Filtrer les recommandations">
+    @for (item of filters; track item.code) {
+      <button
+        type="button"
+        [class.on]="filter() === item.code"
+        [class.alert]="item.code === 'overdue' && counts()['overdue'] > 0"
+        (click)="filter.set(item.code)"
+      >
+        {{ item.label }} · {{ counts()[item.code] }}
+      </button>
+    }
+  </div>
+  @if (canCreate()) {
+    <button nz-button nzType="primary" nzSize="small" (click)="openCreate()">
+      + Recommandation
+    </button>
+  }
+</div>
+
+@if (error() && !selected() && !creating()) {
+  <p class="notice-box is-error" role="alert">{{ error() }}</p>
+}
+
+@if (loading()) {
+  <p class="muted">Chargement…</p>
+} @else if (rows().length) {
+  <div class="reco-grid">
+    @for (item of rows(); track item.id) {
+      <button
+        type="button"
+        class="reco-card"
+        [attr.data-priority]="item.priority"
+        [class.late]="item.overdue && item.status !== 'CLOSED'"
+        (click)="open(item)"
+      >
+        <header>
+          <span class="priority" [attr.data-priority]="item.priority">
+            {{ priorities[item.priority] }}
+          </span>
+          <span class="tag" [attr.data-status]="item.status">{{ statuses[item.status] }}</span>
+        </header>
+        <strong>{{ item.title }}</strong>
+        @if (item.criterion) {
+          <small class="criterion">{{ criteria[item.criterion].label }}</small>
+        }
+        <div class="progress" aria-hidden="true">
+          <i [style.width.%]="item.progressPercent"></i>
+        </div>
+        <footer>
+          <span>{{ person(item.ownerId) }}</span>
+          <span [class.late-text]="item.overdue">
+            @if (item.dueDate) {
+              {{ item.overdue ? 'En retard · ' : ''
+              }}{{ item.dueDate.split('-').reverse().join('/') }}
+            } @else {
+              Sans échéance
+            }
+          </span>
+        </footer>
+      </button>
+    }
+  </div>
+} @else {
+  <div class="empty-hint">
+    <strong>Aucune recommandation ici</strong>
+    <p>
+      @if (canCreate()) {
+        Formulez les recommandations à partir des constats, puis suivez leur mise en œuvre.
+      } @else {
+        Les recommandations apparaissent quand une évaluation en formule.
+      }
+    </p>
+  </div>
+}
+
+<!-- Nouvelle recommandation ----------------------------------------------------------------- -->
+@if (creating()) {
+  <div class="backdrop" (click)="creating.set(false)"></div>
+  <aside class="drawer" role="dialog" aria-label="Nouvelle recommandation">
+    <header class="drawer-head">
+      <strong>Nouvelle recommandation</strong>
+      <button type="button" class="close" aria-label="Fermer" (click)="creating.set(false)">
+        ×
+      </button>
+    </header>
+    <form class="drawer-body panel-form" [formGroup]="createForm" (ngSubmit)="create()">
+      @if (error()) {
+        <p class="notice-box is-error" role="alert">{{ error() }}</p>
+      }
+      @if (createForm.controls.findingId.value) {
+        <p class="from-finding">
+          <small>À partir du constat</small>
+          « {{ findingText(createForm.controls.findingId.value) }} »
+        </p>
+      }
+      <label>
+        Recommandation <em>*</em>
+        <input
+          nz-input
+          formControlName="title"
+          placeholder="ex. Renforcer le suivi des distributions par les comités villageois"
+        />
+      </label>
+      <label>
+        Action concrète proposée
+        <textarea
+          nz-input
+          rows="3"
+          formControlName="proposedAction"
+          placeholder="Qui fait quoi, comment, avec quels moyens…"
+        ></textarea>
+      </label>
+      <fieldset class="pills">
+        <legend>Priorité</legend>
+        @for (code of priorityCodes; track code) {
+          <label [attr.data-priority]="code">
+            <input type="radio" formControlName="priority" [value]="code" />
+            {{ priorities[code] }}
+          </label>
+        }
+      </fieldset>
+      <div class="pair">
+        <label>
+          Critère concerné
+          <select formControlName="criterion">
+            <option value="">Aucun en particulier</option>
+            @for (code of criterionCodes; track code) {
+              <option [value]="code">{{ criteria[code].label }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Constat d’origine
+          <select formControlName="findingId">
+            <option value="">Aucun</option>
+            @for (finding of findings(); track finding.id) {
+              <option [value]="finding.id">{{ finding.findingText }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      <div class="pair">
+        <label>
+          Responsable de la mise en œuvre
+          <select formControlName="ownerId">
+            <option value="">À désigner</option>
+            @for (member of team(); track member.userId) {
+              <option [value]="member.userId">
+                {{ member.firstName }} {{ member.lastName }} · {{ member.roleLabel }}
+              </option>
+            }
+          </select>
+        </label>
+        <label>
+          Échéance
+          <input nz-input type="date" formControlName="dueDate" />
+        </label>
+      </div>
+      <binov-evidence-field
+        label="Pièces à l’appui"
+        relatedType="RECOMMENDATION"
+        [projectId]="projectId()"
+        [(ids)]="evidence"
+      />
+      <div class="form-actions">
+        <button nz-button type="button" (click)="creating.set(false)">Annuler</button>
+        <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">Enregistrer</button>
+      </div>
+    </form>
+  </aside>
+}
+
+<!-- Fiche de suivi ---------------------------------------------------------------------------- -->
+@if (selected(); as item) {
+  <div class="backdrop" (click)="selected.set(null)"></div>
+  <aside class="drawer" role="dialog" aria-label="Suivi de la recommandation">
+    <header class="drawer-head">
+      <strong>Recommandation</strong>
+      <button type="button" class="close" aria-label="Fermer" (click)="selected.set(null)">
+        ×
+      </button>
+    </header>
+    <div class="drawer-body">
+      <h3 class="title">{{ item.title }}</h3>
+
+      @if (item.status === 'CANCELLED') {
+        <p class="notice-box is-info">Annulée : {{ item.cancelledReason }}</p>
+      } @else {
+        <ol class="stepper">
+          @for (status of steps; track status; let index = $index) {
+            <li [class.reached]="reached(item, index)" [class.current]="item.status === status">
+              <span>{{ index + 1 }}</span>
+              {{ statuses[status] }}
+            </li>
+          }
+        </ol>
+      }
+
+      <dl class="facts">
+        <div>
+          <dt>Priorité</dt>
+          <dd>{{ priorities[item.priority] }}</dd>
+        </div>
+        <div>
+          <dt>Responsable</dt>
+          <dd>{{ person(item.ownerId) }}</dd>
+        </div>
+        <div>
+          <dt>Échéance</dt>
+          <dd [class.late-text]="item.overdue">
+            {{ item.dueDate ? item.dueDate.split('-').reverse().join('/') : '—' }}
+          </dd>
+        </div>
+        <div>
+          <dt>Avancement</dt>
+          <dd>{{ item.progressPercent }} %</dd>
+        </div>
+        @if (item.proposedAction) {
+          <div class="wide">
+            <dt>Action proposée</dt>
+            <dd>{{ item.proposedAction }}</dd>
+          </div>
+        }
+        @if (item.findingId && findingText(item.findingId)) {
+          <div class="wide">
+            <dt>Constat d’origine</dt>
+            <dd>{{ findingText(item.findingId) }}</dd>
+          </div>
+        }
+        @if (!evaluationId()) {
+          <div class="wide">
+            <dt>Évaluation</dt>
+            <dd>
+              <a [routerLink]="['/tenant-workspace/modules/M07', item.evaluationId]">
+                Ouvrir l’évaluation
+              </a>
+            </dd>
+          </div>
+        }
+        @if (item.verificationComment) {
+          <div class="wide">
+            <dt>Vérification</dt>
+            <dd>{{ item.verificationComment }}</dd>
+          </div>
+        }
+        @if (item.closureComment) {
+          <div class="wide">
+            <dt>Clôture</dt>
+            <dd>{{ item.closureComment }}</dd>
+          </div>
+        }
+      </dl>
+      <binov-evidence-list [ids]="item.evidenceDocumentIds" />
+
+      @if (error()) {
+        <p class="notice-box is-error" role="alert">{{ error() }}</p>
+      }
+
+      <!-- Prochaine étape -->
+      @if (step(); as active) {
+        <form class="step-form panel-form" [formGroup]="stepForm" (ngSubmit)="confirmStep()">
+          @if (active === 'progress') {
+            <label>
+              Avancement : {{ stepForm.controls.percent.value }} %
+              <input type="range" min="0" max="99" step="5" formControlName="percent" />
+              <small>100 % correspond à « Mise en œuvre », une étape à part.</small>
+            </label>
+          }
+          @if (active === 'assign') {
+            <div class="pair">
+              <label>
+                Responsable
+                <select formControlName="ownerId">
+                  <option value="">— Choisir —</option>
+                  @for (member of team(); track member.userId) {
+                    <option [value]="member.userId">
+                      {{ member.firstName }} {{ member.lastName }}
+                    </option>
+                  }
+                </select>
+              </label>
+              <label>
+                Échéance
+                <input nz-input type="date" formControlName="dueDate" />
+              </label>
+            </div>
+          }
+          @if (active !== 'assign') {
+            <label>
+              {{
+                active === 'cancel'
+                  ? 'Pourquoi abandonner cette recommandation ? (obligatoire)'
+                  : active === 'verify'
+                    ? 'Qu’avez-vous constaté ?'
+                    : 'Commentaire'
+              }}
+              <textarea nz-input rows="3" formControlName="comment"></textarea>
+            </label>
+          }
+          @if (active !== 'assign' && active !== 'cancel') {
+            <binov-evidence-field
+              relatedType="RECOMMENDATION"
+              [label]="
+                active === 'implement' ? 'Preuves de mise en œuvre' : 'Pièces justificatives'
+              "
+              [projectId]="projectId()"
+              [(ids)]="evidence"
+            />
+          }
+          <div class="form-actions">
+            <button nz-button type="button" (click)="step.set(null)">Retour</button>
+            <button
+              nz-button
+              nzType="primary"
+              type="submit"
+              [nzDanger]="active === 'cancel'"
+              [nzLoading]="busy()"
+            >
+              Confirmer
+            </button>
+          </div>
+        </form>
+      } @else {
+        <div class="actions">
+          @if (canReport(item)) {
+            <button nz-button (click)="startStep('progress')">Point d’avancement</button>
+            @if (can('recommendation:implement')) {
+              <button nz-button nzType="primary" (click)="startStep('implement')">
+                Déclarer mise en œuvre
+              </button>
+            }
+          }
+          @if (item.status === 'IMPLEMENTED' && can('recommendation:verify')) {
+            <button nz-button nzType="primary" (click)="startStep('verify')">
+              Vérifier sur le terrain
+            </button>
+          }
+          @if (item.status === 'VERIFIED' && can('recommendation:close')) {
+            <button nz-button nzType="primary" (click)="startStep('close')">Clôturer</button>
+          }
+          @if (
+            (item.status === 'OPEN' || item.status === 'IN_PROGRESS') &&
+            can('recommendation:assign')
+          ) {
+            <button nz-button (click)="startStep('assign')">
+              {{ item.ownerId ? 'Réaffecter' : 'Désigner un responsable' }}
+            </button>
+          }
+          @if (
+            item.status !== 'CLOSED' && item.status !== 'CANCELLED' && can('recommendation:cancel')
+          ) {
+            <button nz-button nzDanger (click)="startStep('cancel')">Abandonner</button>
+          }
+        </div>
+      }
+
+      @if (updates().length) {
+        <h4>Suivi</h4>
+        <ol class="timeline">
+          @for (update of updates(); track update.id) {
+            <li>
+              <strong>
+                {{ update.status ? statuses[update.status] : 'Mise à jour' }}
+                @if (update.progressPercent !== null) {
+                  · {{ update.progressPercent }} %
+                }
+              </strong>
+              <small>{{ person(update.createdBy) }} · {{ update.createdAt.slice(0, 10) }}</small>
+              @if (update.progressComment) {
+                <p>{{ update.progressComment }}</p>
+              }
+              <binov-evidence-list [ids]="update.evidenceDocumentIds" />
+            </li>
+          }
+        </ol>
+      }
+    </div>
+  </aside>
+}

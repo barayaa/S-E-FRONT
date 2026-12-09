@@ -1,0 +1,153 @@
+<form class="beneficiary-form" [formGroup]="form" (ngSubmit)="save()">
+  @if (error()) {
+    <p class="notice-box is-error" role="alert">{{ error() }}</p>
+  }
+
+  <fieldset>
+    <legend>Identité</legend>
+    <label>
+      Nom complet <em>*</em>
+      <input nz-input formControlName="fullName" placeholder="ex. Aïchatou Moussa Issoufou" />
+    </label>
+    <div class="row">
+      <fieldset class="gender">
+        <legend>Sexe</legend>
+        @for (code of ['F', 'M']; track code) {
+          <label>
+            <input type="radio" formControlName="gender" [value]="code" />
+            {{ genders[code] }}
+          </label>
+        }
+      </fieldset>
+      <label>
+        Date de naissance
+        <input nz-input type="date" formControlName="birthDate" />
+      </label>
+      @if (!form.controls.birthDate.value) {
+        <label>
+          ou âge déclaré
+          <input nz-input type="number" min="0" max="150" formControlName="ageYears" />
+        </label>
+      }
+    </div>
+  </fieldset>
+
+  <!-- Doublons possibles, affichés pendant la saisie ----------------------------------------- -->
+  @if (!editing() && (checking() || candidates().length)) {
+    <section class="duplicates" [class.strong]="strongMatch()">
+      @if (checking() && !candidates().length) {
+        <small>Recherche de personnes similaires…</small>
+      } @else {
+        <strong>⚠ {{ candidates().length }} personne(s) similaire(s) déjà enregistrée(s)</strong>
+        <ul>
+          @for (candidate of candidates().slice(0, 4); track candidate.beneficiaryId) {
+            <li>
+              <span class="score">{{ scoreLabel(candidate.score) }}</span>
+              <span class="who">
+                <a [routerLink]="['/tenant-workspace/modules/M08', candidate.beneficiaryId]">
+                  {{ candidate.fullName ?? 'Identité protégée' }}
+                </a>
+                <small>
+                  {{ candidate.gender ? genders[candidate.gender] : '' }}
+                  {{ candidate.ageYears !== null ? '· ' + candidate.ageYears + ' ans' : '' }}
+                  {{ village(candidate.villageId) ? '· ' + village(candidate.villageId) : '' }}
+                  · {{ candidate.reasons.join(', ') }}
+                </small>
+              </span>
+            </li>
+          }
+        </ul>
+        <label class="confirm">
+          <input
+            type="checkbox"
+            [checked]="confirmedDistinct()"
+            (change)="confirmedDistinct.set(!confirmedDistinct())"
+          />
+          J’ai vérifié : il s’agit d’une autre personne
+        </label>
+      }
+    </section>
+  }
+
+  <fieldset>
+    <legend>Localisation et contact</legend>
+    <label>
+      Village
+      <select formControlName="villageId">
+        <option value="">Non précisé</option>
+        @for (village of villages(); track village.id) {
+          <option [value]="village.id">{{ village.name }}</option>
+        }
+      </select>
+    </label>
+    <div class="row">
+      <label>
+        Téléphone
+        <input nz-input formControlName="phone" placeholder="ex. +227 90 00 00 00" />
+      </label>
+      <label>
+        N° de pièce d’identité
+        <input nz-input formControlName="nationalIdRef" />
+      </label>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>
+      Vulnérabilité <small>— donnée sensible, visible des seuls rôles habilités</small>
+    </legend>
+    <label>
+      Catégorie
+      <select formControlName="vulnerabilityCategory">
+        <option value="">Non renseignée</option>
+        @for (code of vulnerabilityCodes; track code) {
+          <option [value]="code">{{ vulnerabilities[code] }}</option>
+        }
+      </select>
+    </label>
+    @if (
+      form.controls.vulnerabilityCategory.value &&
+      form.controls.vulnerabilityCategory.value !== 'NONE'
+    ) {
+      <label>
+        Précisions
+        <textarea nz-input rows="2" formControlName="vulnerabilityNotes"></textarea>
+      </label>
+    }
+  </fieldset>
+
+  @if (!editing() && projectId() && canEnroll()) {
+    <fieldset>
+      <legend>Projet</legend>
+      <label class="check">
+        <input type="checkbox" [checked]="enroll()" (change)="enroll.set(!enroll())" />
+        Inscrire dans « {{ projectName() }} »
+      </label>
+      @if (enroll()) {
+        <div class="segmented" role="radiogroup" aria-label="Bénéficiaire direct ou indirect">
+          @for (code of directCodes; track code) {
+            <button
+              type="button"
+              role="radio"
+              [attr.aria-checked]="enrollAs() === code"
+              [class.on]="enrollAs() === code"
+              (click)="enrollAs.set(code)"
+            >
+              {{ directIndirect[code] }}
+            </button>
+          }
+        </div>
+        <small class="hint">
+          Direct : reçoit lui-même l’appui. Indirect : en profite par un proche ou la communauté.
+        </small>
+      }
+    </fieldset>
+  }
+
+  <div class="form-actions sticky-actions">
+    <button nz-button type="button" (click)="cancelled.emit()">Annuler</button>
+    <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+      {{ editing() ? 'Enregistrer' : 'Enregistrer le bénéficiaire' }}
+    </button>
+  </div>
+</form>

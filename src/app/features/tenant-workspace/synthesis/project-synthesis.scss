@@ -151,6 +151,60 @@
   &.accent-red strong {
     color: #b91c1c;
   }
+
+  &.accent-violet::before {
+    background: #7c3aed;
+  }
+}
+
+// Points d'attention : ce qui demande une décision ------------------------------------------
+
+.attention-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    border-left: 4px solid #f59e0b;
+    border-radius: 0 10px 10px 0;
+    background: #fffbeb;
+
+    &[data-tone='red'] {
+      border-left-color: #dc2626;
+      background: #fef2f2;
+    }
+  }
+
+  a {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 12px;
+    color: inherit;
+  }
+
+  strong {
+    font-size: 13.5px;
+    color: #0f1f38;
+  }
+
+  small {
+    font-size: 12px;
+    color: #64748b;
+  }
+}
+
+.all-clear {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f0fdf4;
+  font-size: 13px;
+  font-weight: 600;
+  color: #15803d;
 }
 
 // Colonnes de blocs ------------------------------------------------------------------------

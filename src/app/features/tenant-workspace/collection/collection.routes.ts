@@ -1,12 +1,25 @@
 import type { Routes } from '@angular/router';
-import { tenantUnsavedGuard } from '../administration/tenant-access.guard';
-import { CollectionStore } from './collection.store';
+
 export const COLLECTION_ROUTES: Routes = [
   {
     path: '',
-    providers: [CollectionStore],
-    canDeactivate: [tenantUnsavedGuard],
+    pathMatch: 'full',
     loadComponent: () =>
-      import('./collection.component').then((module) => module.CollectionComponent),
+      import('./collection-page.component').then((module) => module.CollectionPageComponent),
+  },
+  {
+    path: 'formulaires/:formId',
+    loadComponent: () =>
+      import('./form-designer.component').then((module) => module.FormDesignerComponent),
+  },
+  {
+    path: 'formulaires/:formId/saisie',
+    loadComponent: () =>
+      import('./submission-page.component').then((module) => module.SubmissionPageComponent),
+  },
+  {
+    path: 'collectes/:submissionId',
+    loadComponent: () =>
+      import('./submission-page.component').then((module) => module.SubmissionPageComponent),
   },
 ];

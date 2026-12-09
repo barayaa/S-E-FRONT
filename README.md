@@ -40,14 +40,20 @@ L'application a **deux espaces** :
 | **M01 Projets** | Portefeuille (cartes / tableau, filtres, pagination), création en 6 étapes avec brouillon local, fiche projet, cycle de vie (soumettre → approuver → démarrer → suspendre → clôturer), structure, activités et jalons, budget, échéances, équipe, historique, bailleurs et partenaires | `/projects/**`, `/components/**`, `/subcomponents/**`, `/activities/**`, `/donors`, `/partners`, `/budget-lines` |
 | **M02 Cadre logique** | Chaîne Impact → Effet → Produit, théorie du changement, objectifs, versions, circuit de validation | `/projects/{id}/logframes`, `/logframes/**`, `/results/**` — **bloqué par B18** |
 | **M03 Indicateurs** | Registre avec taux d'atteinte, fiche, cibles, mesures (saisie → validation / rejet → correction), désagrégations, historique, courbe cumulée | `/indicators/**`, `/targets/**`, `/realisations/**` |
-| **M5 Exécution** | Taux d'exécution du projet et par composante, activités (filtres retard / bloquées / terminées), déclaration d'avancement, validation ou rejet motivé, correction et version corrective, jalons, file « À valider » | `/projects/{id}/execution`, `/activities/{id}/progress`, `/activities/{id}/timeline`, `/progress/**` |
-| **Tableau de bord et synthèse** | Accueil de l'organisation, synthèse par projet (cadre logique, indicateurs, activités, budget, échéances) | Agrégation des endpoints ci-dessus |
+| **M04 Collecte de données** | Formulaires par projet : concepteur de questions (9 types, options, sections, consignes, questions conditionnelles, réordonnancement, aperçu agent en direct), vérification, publication versionnée, fin de collecte, archivage/réouverture ; saisie terrain (GPS, photo, fichier, brouillon), circuit soumission → vérification superviseur → validation finale, renvoi pour correction ou rejet motivé, historique ; intégration de données externes (exports CSV KoboToolbox / ODK / SurveyCTO / tableur) avec correspondance automatique des colonnes, aperçu et rapport ligne à ligne. La saisie hors ligne relève de l'application Android (`/forms/{id}/offline-package`, `/sync/batch`) | `/forms/**`, `/submissions/**`, `/attachments/**`, `/imports/collections` |
+| **M5 Exécution** | Taux d'exécution du projet et par composante, activités (filtres retard / bloquées / terminées), déclaration d'avancement, validation ou rejet motivé, correction et version corrective, jalons, file « À valider », actions correctives (ouverture, affectation, points d'avancement, vérification, clôture, annulation), missions de terrain (préparation, départ, retour avec rapport, validation) | `/projects/{id}/execution`, `/activities/{id}/progress`, `/activities/{id}/timeline`, `/progress/**`, `/corrective-actions/**`, `/projects/{id}/field-missions`, `/field-missions/**` |
+| **M09 Risques** | Registre priorisé, matrice probabilité × impact cliquable, signalement avec notation guidée, fiche risque (cycle Ouvert → Sous surveillance → Atténué → Clôturé), réévaluations et risque résiduel, mesures d'atténuation (avancement, vérification), lien vers une action corrective, historique | `/risks/**`, `/mitigations/**` |
+| **M06 Analyse et reporting** | Analyse consolidée sur un projet ou tous les projets de l'utilisateur, sur une période : chiffres clés (projets actifs, activités terminées et retards, budget consommé, bénéficiaires uniques, risques, recommandations), répartition au choix (statuts, zones, criticité, sexe, âge, niveau d'indicateur), dynamique mensuelle cumulée, atteinte des indicateurs avec seuils 80 % / 50 %, export CSV ; rapports générés par le serveur (PDF, Excel, CSV), circuit brouillon → revue → approbation → publication avec renvoi motivé, téléchargement, partage nominatif avec échéance et retrait | `/dashboards/**`, `/reports/**` |
+| **M07 Évaluation** | Évaluations par projet (initiale, mi-parcours, finale, impact) : termes de référence, équipe d'évaluation, méthodes de collecte, notation des six critères CAD-OCDE (note 1–5, poids, analyse, justification) et note globale pondérée, questions évaluatives (7 types de réponse) et réponses, constats classés par importance avec preuves (documents ou références), liste de contrôle avant soumission, circuit planifiée → en cours → soumise → approuvée → publiée avec retour motivé, export PDF/CSV, historique ; recommandations issues des constats, affectation, points d'avancement, mise en œuvre, vérification, clôture ou abandon motivé, retards, avec preuves | `/evaluations/**`, `/evaluation-*/**`, `/findings/**`, `/recommendations/**` |
+| **M08 Bénéficiaires** | Registre par projet ou dédoublonné sur tous les projets (chiffres uniques, directs/indirects, ménages), filtres sexe/vulnérabilité, recherche nominative selon le rôle, enregistrement avec détection des doublons pendant la saisie et inscription au projet, fiche (identité, projets, sorties, historique), interventions avec preuves, soumission, validation et rejet motivé | `/beneficiaries/**`, `/interventions/**` |
+| **M10 Bibliothèque documentaire** | Dépôt par glisser-déposer (plusieurs fichiers, contrôle format/taille, progression, empreinte SHA-256), classement (projet, catégorie, confidentialité), aperçu et téléchargement par lien temporaire, versions, reprise d'un envoi incomplet, modification, archivage/restauration, contrôle d'intégrité | `/documents/**` |
+| **Tableau de bord et synthèse** | Accueil de l'organisation, synthèse par projet (cadre logique, indicateurs, activités, budget, échéances, bénéficiaires uniques, points d'attention : risques critiques, blocages, retards, recommandations en retard) | Agrégation des endpoints ci-dessus |
 
 ### Modules pas encore branchés
 
-M04 Risques, actions correctives et missions de terrain (M5), M06 Tableaux de bord
-avancés, M07 Bénéficiaires, M08 Collecte, M09 Évaluations, M10 Rapports.
-Leurs écrans existent mais restent masqués : leurs dépôts lèvent « pas encore raccordé »
+Tous les modules M01 à M10 sont branchés. Restent l'écran Budget et finances et la vérification
+de la Synthèse du projet ; la collecte hors ligne relève de l'application Android.
+Les écrans restants existent mais restent masqués : leurs dépôts lèvent « pas encore raccordé »
 (`provideNotConnected`), sans aucune donnée de démonstration.
 
 ---
@@ -146,7 +152,7 @@ Le socle HTTP est dans `src/app/core` :
 | `core/services/auth-session.service.ts` | Connexion, jeton d'accès (15 min) en mémoire, refresh token en `sessionStorage` (limité à l'onglet, survit à F5) avec rotation, profil `/auth/me`, `has(permission)` |
 | `core/interceptors/auth.interceptor.ts` | Ajoute `Authorization: Bearer`, rafraîchit une fois sur 401, puis déconnecte |
 | `core/services/permission-bridge.ts` | Traduit les permissions backend (`project:update`, `indicator:validate_realisation`…) en droits d'écran (`module.M01.update`…) |
-| `api-tenant-workspace-source.ts` | `API_CONNECTED_MODULES` : liste des modules branchés (`M01`, `M02`, `M03`, `M05`) |
+| `api-tenant-workspace-source.ts` | `API_CONNECTED_MODULES` : liste des modules branchés (`M01`, `M02`, `M03`, `M05`, `M09`, `M10`) |
 
 **Règles suivies côté front**
 
@@ -163,7 +169,7 @@ Le socle HTTP est dans `src/app/core` :
 ## 5. Retours pour le backend
 
 Tous les écarts relevés pendant l'intégration sont tenus à jour dans
-**[`docs/integration/BACKEND_TOPO.md`](docs/integration/BACKEND_TOPO.md)** (points B1 à B30).
+**[`docs/integration/BACKEND_TOPO.md`](docs/integration/BACKEND_TOPO.md)** (points B1 à B49).
 
 Les plus importants :
 
@@ -204,6 +210,8 @@ src/
 │           ├── logical-framework/ M02
 │           ├── indicators/       M03
 │           ├── execution/        M05
+│           ├── risks/            M09
+│           ├── documents/        M10
 │           ├── home/             Tableau de bord
 │           └── synthesis/        Synthèse par projet
 ├── environments/             Configuration publique (aucun secret)
@@ -244,7 +252,8 @@ Code et noms techniques en anglais, textes et commentaires en français.
 | Document | Contenu |
 |---|---|
 | [`docs/integration/API_INTEGRATION.md`](docs/integration/API_INTEGRATION.md) | Intégration étape par étape, endpoints utilisés |
-| [`docs/integration/BACKEND_TOPO.md`](docs/integration/BACKEND_TOPO.md) | Routes du backend et retours B1–B30 |
+| [`docs/integration/BACKEND_TOPO.md`](docs/integration/BACKEND_TOPO.md) | Routes du backend et retours B1–B49 |
+| [`docs/cadrage/M11_GESTION_FINANCIERE.md`](docs/cadrage/M11_GESTION_FINANCIERE.md) | Cadrage du futur module M11 Gestion financière (SYCEBNL, circuits de validation, exemple complet) |
 | [`docs/guide/RECETTE_API.md`](docs/guide/RECETTE_API.md) | Parcours de test complet, rôle par rôle |
 | [`docs/SESSION_HANDOFF.md`](docs/SESSION_HANDOFF.md) | Dernier état d'avancement |
 | [`docs/architecture/`](docs/architecture) | Architecture front et design system |

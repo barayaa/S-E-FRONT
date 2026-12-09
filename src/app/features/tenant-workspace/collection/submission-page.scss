@@ -1,0 +1,262 @@
+.submission-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+
+  h1 {
+    margin: 2px 0 4px;
+    font-size: 20px;
+    font-weight: 750;
+    color: #0f1f38;
+  }
+
+  p {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    font-size: 12.5px;
+    color: #64748b;
+  }
+}
+
+.steps {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px 6px 6px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    font-size: 12px;
+    font-weight: 600;
+    color: #94a3b8;
+
+    span {
+      display: grid;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    &.reached {
+      background: #e0ecff;
+      color: #1846a3;
+
+      span {
+        background: #1f5fd6;
+        color: #fff;
+      }
+    }
+
+    &.current {
+      outline: 2px solid #1f5fd6;
+    }
+  }
+}
+
+.returned {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 18px;
+  border-left: 4px solid #ef4444;
+
+  strong {
+    color: #991b1b;
+  }
+
+  p {
+    margin: 0;
+    font-style: italic;
+    color: #334155;
+  }
+
+  small {
+    color: #64748b;
+  }
+}
+
+.done {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 24px;
+  text-align: center;
+
+  strong {
+    font-size: 18px;
+    color: #166534;
+  }
+
+  p {
+    margin: 0;
+    color: #475569;
+  }
+
+  .form-actions {
+    justify-content: center;
+    margin-top: 8px;
+  }
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+  align-items: start;
+
+  @media (width <= 1000px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.answers {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px;
+}
+
+.meta-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #eef2f7;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 650;
+    color: #475569;
+  }
+}
+
+.respondent {
+  margin: 0;
+  font-size: 13px;
+  color: #475569;
+}
+
+.sticky {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -20px -20px;
+  padding: 12px 20px;
+  border-top: 1px solid #eef2f7;
+  border-radius: 0 0 12px 12px;
+  background: #fff;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  h2 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+}
+
+.decide {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-top: 3px solid #1f5fd6;
+
+  p {
+    margin: 0;
+    font-size: 12.5px;
+    color: #475569;
+  }
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 650;
+    color: #475569;
+  }
+}
+
+.decide-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  button {
+    width: 100%;
+  }
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0 0 0 14px;
+  border-left: 2px solid #e2e8f0;
+  list-style: none;
+
+  li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 5px;
+      left: -19px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #1f5fd6;
+    }
+
+    &[data-action='REJECT']::before,
+    &[data-action='REQUEST_CORRECTION']::before {
+      background: #ef4444;
+    }
+
+    &[data-action='VALIDATE_FINAL']::before {
+      background: #16a34a;
+    }
+
+    strong {
+      font-size: 13px;
+    }
+
+    small {
+      font-size: 11.5px;
+      color: #94a3b8;
+    }
+
+    p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      font-style: italic;
+      color: #475569;
+    }
+  }
+}

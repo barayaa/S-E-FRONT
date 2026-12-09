@@ -1,0 +1,279 @@
+<div class="toolbar">
+  <div class="chips" role="group" aria-label="Filtrer les rapports">
+    <button type="button" [class.on]="filter() === 'all'" (click)="filter.set('all')">
+      Tous · {{ counts().all }}
+    </button>
+    <button
+      type="button"
+      [class.on]="filter() === 'mine-to-do'"
+      [class.alert]="counts()['mine-to-do'] > 0"
+      (click)="filter.set('mine-to-do')"
+    >
+      À traiter · {{ counts()['mine-to-do'] }}
+    </button>
+    <button type="button" [class.on]="filter() === 'published'" (click)="filter.set('published')">
+      Publiés · {{ counts().published }}
+    </button>
+  </div>
+  @if (canCreate()) {
+    <button nz-button nzType="primary" (click)="openCreate()">+ Générer un rapport</button>
+  }
+</div>
+
+@if (error() && !creating() && !selected()) {
+  <p class="notice-box is-error" role="alert">{{ error() }}</p>
+}
+
+@if (loading()) {
+  <p class="muted">Chargement…</p>
+} @else if (rows().length) {
+  <div class="report-list">
+    @for (report of rows(); track report.id) {
+      <button type="button" class="report-row" (click)="open(report)">
+        <span class="format" [attr.data-format]="report.format">{{ report.format }}</span>
+        <span class="main">
+          <strong>{{ typeLabel(report.type) }}</strong>
+          <small
+            >{{ projectLabel(report.projectId) }} · généré le {{ date(report.createdAt) }}</small
+          >
+        </span>
+        <span class="tag" [attr.data-status]="workflowOf(report)">
+          {{ workflowOf(report) === 'FAILED' ? 'Échec' : workflow[report.workflowStatus] }}
+        </span>
+      </button>
+    }
+  </div>
+} @else {
+  <div class="empty-hint">
+    <strong>Aucun rapport ici</strong>
+    <p>
+      @if (canCreate()) {
+        Générez un rapport : il passe en revue, puis il est approuvé et publié.
+      } @else {
+        Les rapports publiés ou partagés avec vous apparaîtront ici.
+      }
+    </p>
+  </div>
+}
+
+<!-- Génération ------------------------------------------------------------------------------- -->
+@if (creating()) {
+  <div class="backdrop" (click)="creating.set(false)"></div>
+  <aside class="drawer" role="dialog" aria-label="Générer un rapport">
+    <header class="drawer-head">
+      <strong>Générer un rapport</strong>
+      <button type="button" class="close" aria-label="Fermer" (click)="creating.set(false)">
+        ×
+      </button>
+    </header>
+    <form class="drawer-body panel-form" [formGroup]="form" (ngSubmit)="generate()">
+      @if (error()) {
+        <p class="notice-box is-error" role="alert">{{ error() }}</p>
+      }
+      <fieldset class="type-cards">
+        <legend>Contenu</legend>
+        @for (code of typeCodes; track code) {
+          <label>
+            <input type="radio" formControlName="type" [value]="code" />
+            <strong>{{ types[code].label }}</strong>
+            <small>{{ types[code].hint }}</small>
+          </label>
+        }
+      </fieldset>
+      <label>
+        Projet
+        <select formControlName="projectId">
+          <option value="">Tous mes projets</option>
+          @for (project of context.projects(); track project.id) {
+            <option [value]="project.id">{{ project.code }} · {{ project.name }}</option>
+          }
+        </select>
+      </label>
+      <div class="pair">
+        <label>
+          Période du
+          <input nz-input type="date" formControlName="periodStart" />
+        </label>
+        <label>
+          au
+          <input nz-input type="date" formControlName="periodEnd" />
+        </label>
+      </div>
+      <fieldset class="pills">
+        <legend>Format</legend>
+        @for (code of formatCodes; track code) {
+          <label>
+            <input type="radio" formControlName="format" [value]="code" />
+            {{ formats[code] }}
+          </label>
+        }
+      </fieldset>
+      <p class="notice-box is-info">
+        La période est enregistrée sur le rapport à titre de référence : le serveur extrait
+        aujourd’hui l’état courant des données, sans filtrer par date.
+      </p>
+      <div class="form-actions">
+        <button nz-button type="button" (click)="creating.set(false)">Annuler</button>
+        <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">Générer</button>
+      </div>
+    </form>
+  </aside>
+}
+
+<!-- Fiche du rapport ----------------------------------------------------------------------- -->
+@if (selected(); as report) {
+  <div class="backdrop" (click)="selected.set(null)"></div>
+  <aside class="drawer" role="dialog" aria-label="Rapport">
+    <header class="drawer-head">
+      <strong>{{ typeLabel(report.type) }}</strong>
+      <button type="button" class="close" aria-label="Fermer" (click)="selected.set(null)">
+        ×
+      </button>
+    </header>
+    <div class="drawer-body">
+      @if (report.status === 'FAILED') {
+        <p class="notice-box is-error">Génération échouée : {{ report.errorMessage }}</p>
+      } @else {
+        <ol class="stepper">
+          @for (step of steps; track step; let index = $index) {
+            <li
+              [class.reached]="index <= stepIndex(report)"
+              [class.current]="index === stepIndex(report)"
+            >
+              <span>{{ index + 1 }}</span>
+              {{ workflow[step] }}
+            </li>
+          }
+        </ol>
+      }
+
+      @if (report.workflowStatus === 'REJECTED' && report.reviewComment) {
+        <p class="notice-box is-error"><strong>À reprendre :</strong> {{ report.reviewComment }}</p>
+      }
+
+      <dl class="facts">
+        <div>
+          <dt>Périmètre</dt>
+          <dd>{{ projectLabel(report.projectId) }}</dd>
+        </div>
+        <div>
+          <dt>Format</dt>
+          <dd>{{ report.format }}</dd>
+        </div>
+        <div>
+          <dt>Données extraites le</dt>
+          <dd>{{ date(report.extractionDate ?? report.createdAt) }}</dd>
+        </div>
+        <div>
+          <dt>Publié le</dt>
+          <dd>{{ date(report.publishedAt) }}</dd>
+        </div>
+        @if (report.reviewComment && report.workflowStatus !== 'REJECTED') {
+          <div class="wide">
+            <dt>Dernier commentaire</dt>
+            <dd>{{ report.reviewComment }}</dd>
+          </div>
+        }
+      </dl>
+
+      @if (error()) {
+        <p class="notice-box is-error" role="alert">{{ error() }}</p>
+      }
+
+      @if (decision(); as active) {
+        <div class="step-form panel-form">
+          <label>
+            {{
+              active === 'reject'
+                ? 'Que faut-il reprendre ? (obligatoire)'
+                : active === 'submit'
+                  ? 'Message pour le relecteur (facultatif)'
+                  : 'Commentaire d’approbation (facultatif)'
+            }}
+            <textarea nz-input rows="3" [formControl]="comment"></textarea>
+          </label>
+          <div class="form-actions">
+            <button nz-button (click)="decision.set(null)">Retour</button>
+            <button
+              nz-button
+              nzType="primary"
+              [nzDanger]="active === 'reject'"
+              [nzLoading]="busy()"
+              (click)="confirmDecision()"
+            >
+              Confirmer
+            </button>
+          </div>
+        </div>
+      } @else if (report.status !== 'FAILED') {
+        <div class="actions">
+          <button nz-button (click)="download(report)">⬇ Télécharger</button>
+          @if (
+            canCreate() &&
+            (report.workflowStatus === 'DRAFT' || report.workflowStatus === 'REJECTED')
+          ) {
+            <button nz-button nzType="primary" (click)="openDecision('submit')">
+              Soumettre en revue
+            </button>
+          }
+          @if (canPublish() && report.workflowStatus === 'IN_REVIEW') {
+            <button nz-button nzType="primary" (click)="openDecision('approve')">Approuver</button>
+            <button nz-button (click)="openDecision('reject')">Renvoyer</button>
+          }
+          @if (canPublish() && report.workflowStatus === 'APPROVED') {
+            <button nz-button nzType="primary" [nzLoading]="busy()" (click)="publish(report)">
+              Publier
+            </button>
+          }
+        </div>
+      }
+
+      <!-- Partage -->
+      @if (report.status !== 'FAILED') {
+        <h4>Partagé avec</h4>
+        @for (share of shares(); track share.id) {
+          <div class="share-line" [class.revoked]="share.revokedAt">
+            <span>
+              {{ share.targetUserId ? person(share.targetUserId) : share.targetRoleCode }}
+              <small>
+                @if (share.revokedAt) {
+                  retiré le {{ date(share.revokedAt) }}
+                } @else if (share.expiresAt) {
+                  jusqu’au {{ date(share.expiresAt) }}
+                } @else {
+                  sans limite
+                }
+              </small>
+            </span>
+            @if (canPublish() && !share.revokedAt) {
+              <button nz-button nzSize="small" (click)="revoke(report, share)">Retirer</button>
+            }
+          </div>
+        } @empty {
+          <p class="muted">Visible par les membres des projets concernés uniquement.</p>
+        }
+
+        @if (canPublish() && report.projectId && sharableMembers().length) {
+          <form class="share-form" [formGroup]="shareForm" (ngSubmit)="share(report)">
+            <select formControlName="userId" aria-label="Personne">
+              <option value="">Partager avec…</option>
+              @for (member of sharableMembers(); track member.userId) {
+                <option [value]="member.userId">
+                  {{ member.firstName }} {{ member.lastName }}
+                </option>
+              }
+            </select>
+            <input
+              nz-input
+              type="date"
+              formControlName="expiresOn"
+              aria-label="Jusqu’au"
+              title="Jusqu’au (facultatif)"
+            />
+            <button nz-button type="submit" [nzLoading]="busy()">Partager</button>
+          </form>
+        }
+      }
+    </div>
+  </aside>
+}

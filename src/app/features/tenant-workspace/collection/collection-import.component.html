@@ -1,0 +1,250 @@
+<p class="intro">
+  Intégrez des données déjà collectées avec <strong>KoboToolbox</strong>, <strong>ODK</strong>,
+  <strong>SurveyCTO</strong> ou un tableur. Chaque ligne devient une collecte soumise, qui suit
+  ensuite le circuit de vérification et de validation.
+</p>
+
+<ol class="import-steps">
+  <!-- 1. Formulaire ------------------------------------------------------------------------ -->
+  <li [class.done]="step() !== 'form'">
+    <h3><span>1</span> Formulaire de destination</h3>
+    @if (activeForms().length) {
+      <select aria-label="Formulaire" [value]="form()?.formId ?? ''" (change)="choose($event)">
+        <option value="">— Choisir un formulaire en collecte —</option>
+        @for (item of activeForms(); track item.id) {
+          <option [value]="item.id">{{ item.code }} · {{ item.title }}</option>
+        }
+      </select>
+    } @else {
+      <p class="muted">Aucun formulaire publié : publiez-en un avant d’importer.</p>
+    }
+  </li>
+
+  <!-- 2. Fichier --------------------------------------------------------------------------- -->
+  @if (form(); as current) {
+    <li [class.done]="step() === 'mapping' || step() === 'report'">
+      <h3><span>2</span> Fichier à intégrer</h3>
+      @if (step() === 'file') {
+        <label
+          class="dropzone"
+          [class.over]="dragging()"
+          (dragover)="$event.preventDefault(); dragging.set(true)"
+          (dragleave)="dragging.set(false)"
+          (drop)="onDrop($event)"
+        >
+          <input type="file" hidden accept=".csv,.xlsx,.xls" (change)="onPick($event)" />
+          @if (busy()) {
+            <strong>Import en cours…</strong>
+          } @else {
+            <strong>Glissez le fichier ici ou cliquez pour le choisir</strong>
+            <small>Export CSV de Kobo / ODK / SurveyCTO, ou tableur enregistré en CSV</small>
+          }
+        </label>
+        <details class="howto">
+          <summary>Comment exporter depuis KoboToolbox ?</summary>
+          <p>
+            Projet → <em>Données</em> → <em>Téléchargements</em> → type <em>CSV</em>, valeurs et
+            en-têtes <em>XML</em>, séparateur au choix, puis <em>Exporter</em>. Les noms des
+            questions sont reconnus automatiquement, même dans des groupes.
+          </p>
+        </details>
+        <button type="button" class="link" (click)="downloadTemplate()">
+          Pas d’outil ? Télécharger un modèle vierge (version {{ current.versionNumber }})
+        </button>
+      } @else if (source(); as file) {
+        <p class="muted">
+          {{ file.name }} · {{ file.rows.length }} ligne(s) · {{ file.columns.length }} colonne(s)
+          <button type="button" class="link" (click)="back()">Changer de fichier</button>
+        </p>
+      }
+    </li>
+  }
+
+  <!-- 3. Correspondance ------------------------------------------------------------------ -->
+  @if (step() === 'mapping' && source(); as file) {
+    <li>
+      <h3><span>3</span> Correspondance des colonnes</h3>
+      <p class="muted">
+        {{ matchedCount() }} question(s) sur {{ questions().length }} reconnue(s). Vérifiez et
+        complétez si besoin.
+      </p>
+
+      <table class="mapping">
+        <thead>
+          <tr>
+            <th>Question du formulaire</th>
+            <th>Colonne du fichier</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (question of questions(); track question.questionId) {
+            <tr [class.unmatched]="!mapping()[question.questionId]">
+              <td>
+                <strong>
+                  {{ question.label }}
+                  @if (question.required) {
+                    <em>*</em>
+                  }
+                </strong>
+                <small>{{ expectedFormat(question) }}</small>
+              </td>
+              <td>
+                <select
+                  [attr.aria-label]="'Colonne pour ' + question.label"
+                  [value]="mapping()[question.questionId] ?? ''"
+                  (change)="setColumn(question.questionId, $event)"
+                >
+                  <option value="">— Ne pas importer —</option>
+                  @for (column of file.columns; track $index) {
+                    <option [value]="column">{{ column }}</option>
+                  }
+                </select>
+              </td>
+            </tr>
+          }
+          <tr class="group">
+            <td colspan="2">Informations de la collecte</td>
+          </tr>
+          @for (field of metaFields; track field) {
+            <tr>
+              <td>
+                <strong>{{ metaLabels[field] }}</strong>
+                @if (field === 'id') {
+                  <small>évite les doublons si le fichier est réimporté</small>
+                }
+              </td>
+              <td>
+                <select
+                  [attr.aria-label]="metaLabels[field]"
+                  [value]="mapping()['meta:' + field] ?? ''"
+                  (change)="setColumn('meta:' + field, $event)"
+                >
+                  <option value="">
+                    {{ field === 'id' ? '— Calculé automatiquement —' : '— Aucune —' }}
+                  </option>
+                  @for (column of file.columns; track $index) {
+                    <option [value]="column">{{ column }}</option>
+                  }
+                </select>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      @if (missingRequired().length) {
+        <p class="notice-box is-error">
+          Question(s) obligatoire(s) sans colonne :
+          {{ missingLabels() }}. Toutes les lignes seraient refusées.
+        </p>
+      }
+
+      @if (conversion(); as result) {
+        @if (result.warnings.length) {
+          <div class="notice-box is-info warnings">
+            <strong>Valeurs non reconnues (ces lignes seront refusées) :</strong>
+            <ul>
+              @for (warning of result.warnings; track warning) {
+                <li>{{ warning }}</li>
+              }
+            </ul>
+          </div>
+        }
+
+        @if (result.preview.length) {
+          <details class="preview" open>
+            <summary>Aperçu des {{ result.preview.length }} premières lignes</summary>
+            <div class="preview-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    @for (question of questions(); track question.questionId) {
+                      <th>{{ question.label }}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of result.preview; track $index) {
+                    <tr>
+                      @for (question of questions(); track question.questionId) {
+                        <td>{{ row[question.questionId] ?? '—' }}</td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </details>
+        }
+
+        @if (unusedColumns().length) {
+          <small class="muted">
+            {{ unusedColumns().length }} colonne(s) ignorée(s) :
+            {{ unusedColumns().slice(0, 8).join(', ') }}
+            @if (unusedColumns().length > 8) {
+              …
+            }
+          </small>
+        }
+
+        <div class="form-actions">
+          <button nz-button (click)="back()">Retour</button>
+          <button
+            nz-button
+            nzType="primary"
+            [nzLoading]="busy()"
+            [disabled]="!matchedCount()"
+            (click)="send()"
+          >
+            Importer {{ result.rows }} ligne(s)
+          </button>
+        </div>
+      }
+    </li>
+  }
+</ol>
+
+@if (error()) {
+  <p class="notice-box is-error" role="alert">{{ error() }}</p>
+}
+
+<!-- 4. Rapport ------------------------------------------------------------------------------ -->
+@if (step() === 'report' && report(); as result) {
+  <section class="report" [class.partial]="result.errorRows > 0">
+    @if (result.duplicateFile) {
+      <p class="notice-box is-info">
+        Ce fichier avait déjà été importé : voici le rapport d’origine, rien n’a été ajouté.
+      </p>
+    }
+    <div class="figures">
+      <div class="ok">
+        <strong>{{ result.importedRows }}</strong>
+        <span>collecte(s) créée(s) et soumise(s)</span>
+      </div>
+      <div>
+        <strong>{{ result.duplicateRows }}</strong>
+        <span>déjà présente(s), ignorée(s)</span>
+      </div>
+      <div class="ko">
+        <strong>{{ result.errorRows }}</strong>
+        <span>ligne(s) refusée(s)</span>
+      </div>
+    </div>
+    @if (result.errors.length) {
+      <ul class="errors">
+        @for (item of result.errors.slice(0, 50); track $index) {
+          <li>
+            <b>Ligne {{ item.row }}</b> {{ item.message }}
+          </li>
+        }
+      </ul>
+      <small class="muted">
+        Corrigez ces lignes et réimportez le fichier entier : les lignes déjà intégrées sont
+        reconnues et ignorées.
+      </small>
+    }
+    <div class="form-actions">
+      <button nz-button (click)="back()">Importer un autre fichier</button>
+    </div>
+  </section>
+}

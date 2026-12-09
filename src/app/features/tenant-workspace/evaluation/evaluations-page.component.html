@@ -1,0 +1,228 @@
+<div class="page-stack">
+  <binov-page-header
+    title="Évaluation"
+    description="Évaluez le projet selon les critères CAD-OCDE, publiez les rapports et suivez les recommandations."
+  >
+    @if (canCreate() && project()) {
+      <button nz-button nzType="primary" (click)="openCreate()">
+        <binov-icon name="plus" /> Planifier une évaluation
+      </button>
+    }
+  </binov-page-header>
+
+  <section class="surface picker">
+    <label for="evaluation-project">Projet</label>
+    <select id="evaluation-project" [value]="project()?.id ?? ''" (change)="chooseProject($event)">
+      <option value="" [selected]="!project()">Choisir un projet</option>
+      @for (item of context.projects(); track item.id) {
+        <option [value]="item.id" [selected]="item.id === project()?.id">
+          {{ item.code }} · {{ item.name }}
+        </option>
+      }
+    </select>
+  </section>
+
+  @if (error() && !creating()) {
+    <p class="notice-box is-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (!project()) {
+    <section class="surface empty-hint">
+      <strong>Choisissez un projet</strong>
+      <p>Chaque évaluation porte sur un projet.</p>
+    </section>
+  } @else {
+    <section class="stat-strip" aria-label="Évaluations du projet">
+      <div class="surface stat accent-blue">
+        <span>En préparation ou en cours</span>
+        <strong>{{ summary().ongoing }}</strong>
+        <small>évaluation(s)</small>
+      </div>
+      <div class="surface stat accent-amber">
+        <span>En approbation</span>
+        <strong>{{ summary().toApprove }}</strong>
+        <small>soumise(s) ou à publier</small>
+      </div>
+      <div class="surface stat accent-green">
+        <span>Rapports publiés</span>
+        <strong>{{ summary().published }}</strong>
+        <small>évaluation(s) terminée(s)</small>
+      </div>
+      @if (canReadRecommendations()) {
+        <button
+          type="button"
+          class="surface stat"
+          [class.accent-red]="summary().overdue"
+          [class.accent-violet]="!summary().overdue"
+          (click)="view.set('recommendations')"
+        >
+          <span>Recommandations à suivre</span>
+          <strong>{{ summary().recommendations }}</strong>
+          <small>
+            {{ summary().overdue ? summary().overdue + ' en retard' : 'aucune en retard' }}
+          </small>
+        </button>
+      }
+    </section>
+
+    @if (canReadRecommendations()) {
+      <nav class="pill-tabs" aria-label="Vues">
+        <button
+          type="button"
+          [class.active]="view() === 'evaluations'"
+          (click)="view.set('evaluations')"
+        >
+          Évaluations <span class="count">{{ evaluations().length }}</span>
+        </button>
+        <button
+          type="button"
+          [class.active]="view() === 'recommendations'"
+          (click)="view.set('recommendations')"
+        >
+          Recommandations
+          @if (summary().overdue) {
+            <span class="count alert">{{ summary().overdue }} en retard</span>
+          }
+        </button>
+      </nav>
+    }
+
+    @if (loading()) {
+      <section class="surface empty-hint"><p>Chargement…</p></section>
+    } @else if (view() === 'evaluations') {
+      @if (sorted().length) {
+        <div class="eval-grid">
+          @for (evaluation of sorted(); track evaluation.id) {
+            <a
+              class="surface eval-card"
+              [attr.data-status]="evaluation.status"
+              [routerLink]="['/tenant-workspace/modules/M07', evaluation.id]"
+            >
+              <header>
+                <span class="type">{{ types[evaluation.type].label }}</span>
+                <span class="tag" [attr.data-status]="evaluation.status">
+                  {{ statuses[evaluation.status] }}
+                </span>
+              </header>
+              <h3>{{ evaluation.title }}</h3>
+              <p class="meta">
+                {{ period(evaluation) }}
+                @if (person(evaluation.leadEvaluatorId)) {
+                  · {{ person(evaluation.leadEvaluatorId) }}
+                }
+              </p>
+              <ol class="mini-steps" aria-label="Avancement">
+                @for (step of steps; track step; let index = $index) {
+                  <li
+                    [class.reached]="index <= stepIndex(evaluation)"
+                    [title]="statuses[step]"
+                  ></li>
+                }
+              </ol>
+              @if (evaluation.rejectionReason && evaluation.status === 'DRAFT') {
+                <p class="returned">Retournée : {{ evaluation.rejectionReason }}</p>
+              }
+              @if (recommendationCount(evaluation)) {
+                <small class="recos"
+                  >{{ recommendationCount(evaluation) }} recommandation(s) à suivre</small
+                >
+              }
+            </a>
+          }
+        </div>
+      } @else {
+        <section class="surface empty-hint">
+          <strong>Aucune évaluation</strong>
+          <p>
+            @if (canCreate()) {
+              Planifiez la première : de référence au démarrage, à mi-parcours ou finale.
+            } @else {
+              Aucune évaluation n’est prévue pour ce projet.
+            }
+          </p>
+        </section>
+      }
+    } @else {
+      <section class="surface">
+        <binov-recommendations [projectId]="project()!.id" [team]="team()" />
+      </section>
+    }
+  }
+</div>
+
+@if (creating()) {
+  <div class="backdrop" (click)="creating.set(false)"></div>
+  <aside class="drawer" role="dialog" aria-label="Planifier une évaluation">
+    <header class="drawer-head">
+      <strong>Planifier une évaluation</strong>
+      <button type="button" class="close" aria-label="Fermer" (click)="creating.set(false)">
+        ×
+      </button>
+    </header>
+    <form class="drawer-body panel-form" [formGroup]="form" (ngSubmit)="create()">
+      @if (error()) {
+        <p class="notice-box is-error" role="alert">{{ error() }}</p>
+      }
+      <fieldset class="type-cards">
+        <legend>Type d’évaluation</legend>
+        @for (code of typeCodes; track code) {
+          <label>
+            <input type="radio" formControlName="type" [value]="code" />
+            <strong>{{ types[code].label }}</strong>
+            <small>{{ types[code].hint }}</small>
+          </label>
+        }
+      </fieldset>
+      <label>
+        Intitulé <em>*</em>
+        <input nz-input formControlName="title" placeholder="ex. Évaluation à mi-parcours 2026" />
+      </label>
+      <label>
+        Objectif
+        <textarea
+          nz-input
+          rows="2"
+          formControlName="objective"
+          placeholder="Ce que l’évaluation doit éclairer pour la suite du projet"
+        ></textarea>
+      </label>
+      <label>
+        Périmètre
+        <input
+          nz-input
+          formControlName="scope"
+          placeholder="ex. Régions de Tahoua et Maradi, 2024-2026"
+        />
+      </label>
+      <div class="pair">
+        <label>
+          Début prévu
+          <input nz-input type="date" formControlName="plannedStart" />
+        </label>
+        <label>
+          Fin prévue
+          <input nz-input type="date" formControlName="plannedEnd" />
+        </label>
+      </div>
+      <label>
+        Chef de mission
+        <select formControlName="leadEvaluatorId">
+          <option value="">À désigner</option>
+          @for (member of team(); track member.userId) {
+            <option [value]="member.userId">
+              {{ member.firstName }} {{ member.lastName }} · {{ member.roleLabel }}
+            </option>
+          }
+        </select>
+      </label>
+      <p class="notice-box is-info">
+        Vous ajouterez ensuite les critères, les questions et les méthodes. La période prévue est
+        obligatoire pour soumettre l’évaluation.
+      </p>
+      <div class="form-actions">
+        <button nz-button type="button" (click)="creating.set(false)">Annuler</button>
+        <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">Planifier</button>
+      </div>
+    </form>
+  </aside>
+}

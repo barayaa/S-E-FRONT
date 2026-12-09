@@ -1,0 +1,378 @@
+<div class="page-stack">
+  <a class="back" routerLink="/tenant-workspace/modules/M04">‹ Collecte de données</a>
+
+  @if (error()) {
+    <p class="notice-box is-error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="notice-box is-success" role="status">{{ success() }}</p>
+  }
+
+  @if (loading()) {
+    <section class="surface empty-hint"><p>Chargement du formulaire…</p></section>
+  } @else if (form(); as current) {
+    <!-- En-tête ----------------------------------------------------------------------------- -->
+    <section class="surface designer-head">
+      <div class="title">
+        <span class="code">{{ current.code }}</span>
+        <h1>{{ current.title }}</h1>
+        <p>
+          <span class="tag" [attr.data-status]="current.status">
+            {{ formStatuses[current.status] }}
+          </span>
+          {{ questions().length }} question(s)
+          @if (current.publishedVersionNumber) {
+            · version {{ current.publishedVersionNumber }} en ligne
+          }
+          @if (current.expiresAt) {
+            · collecte jusqu’au {{ current.expiresAt.slice(0, 10) }}
+          }
+        </p>
+        @if (current.description) {
+          <p class="description">{{ current.description }}</p>
+        }
+      </div>
+      <div class="head-actions">
+        @if (current.status === 'ACTIVE' && canCollect()) {
+          <a
+            nz-button
+            [routerLink]="['/tenant-workspace/modules/M04/formulaires', current.id, 'saisie']"
+          >
+            Saisir
+          </a>
+        }
+        @if (editable()) {
+          <button nz-button (click)="openInfo()">Titre et description</button>
+        }
+        @if (editable() && canCheck()) {
+          <button nz-button [disabled]="busy()" (click)="check()">Vérifier</button>
+        }
+        @if (editable() && canPublish()) {
+          <button
+            nz-button
+            nzType="primary"
+            [nzLoading]="busy()"
+            [disabled]="!questions().length"
+            (click)="publish()"
+          >
+            {{ current.publishedVersionNumber ? 'Publier la version ' + nextVersion() : 'Publier' }}
+          </button>
+        }
+        @if (canPublish() && current.status === 'ACTIVE') {
+          <button nz-button (click)="openPanel('expire')">Fixer une fin</button>
+          <button nz-button nzDanger (click)="openPanel('archive')">Archiver</button>
+        }
+        @if (canPublish() && (current.status === 'ARCHIVED' || current.status === 'EXPIRED')) {
+          <button nz-button nzType="primary" (click)="openPanel('reactivate')">
+            Rouvrir la collecte
+          </button>
+        }
+      </div>
+
+      @if (panel()) {
+        <div class="head-panel panel-form">
+          @switch (panel()) {
+            @case ('info') {
+              <form [formGroup]="infoForm" (ngSubmit)="saveInfo()" class="stack">
+                <label>
+                  Titre
+                  <input nz-input formControlName="title" />
+                </label>
+                <label>
+                  Description
+                  <textarea nz-input rows="2" formControlName="description"></textarea>
+                </label>
+                <div class="form-actions">
+                  <button nz-button type="button" (click)="panel.set(null)">Annuler</button>
+                  <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+                    Enregistrer
+                  </button>
+                </div>
+              </form>
+            }
+            @case ('expire') {
+              <div class="stack">
+                <label>
+                  Dernier jour de collecte
+                  <input nz-input type="date" [formControl]="expireDate" />
+                </label>
+                <label>
+                  Motif (facultatif)
+                  <input nz-input [formControl]="reason" />
+                </label>
+                <div class="form-actions">
+                  <button nz-button type="button" (click)="panel.set(null)">Annuler</button>
+                  <button nz-button nzType="primary" [nzLoading]="busy()" (click)="expire()">
+                    Enregistrer
+                  </button>
+                </div>
+              </div>
+            }
+            @default {
+              <div class="stack">
+                <label>
+                  {{ panel() === 'archive' ? 'Pourquoi archiver ?' : 'Pourquoi rouvrir ?' }}
+                  <input nz-input [formControl]="reason" />
+                </label>
+                @if (panel() === 'archive') {
+                  <small
+                    >Plus aucune saisie ne sera possible ; les collectes déjà faites restent.</small
+                  >
+                }
+                <div class="form-actions">
+                  <button nz-button type="button" (click)="panel.set(null)">Annuler</button>
+                  @if (panel() === 'archive') {
+                    <button nz-button nzDanger [nzLoading]="busy()" (click)="archive()">
+                      Archiver
+                    </button>
+                  } @else {
+                    <button nz-button nzType="primary" [nzLoading]="busy()" (click)="reactivate()">
+                      Rouvrir
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          }
+        </div>
+      }
+    </section>
+
+    @if (current.status === 'ACTIVE' && editable()) {
+      <p class="notice-box is-info">
+        Ce formulaire est en collecte. Vos modifications ne seront visibles des agents qu’après «
+        Publier la version {{ nextVersion() }} » ; les saisies déjà faites gardent leur version.
+      </p>
+    }
+
+    <div class="designer">
+      <!-- Questions --------------------------------------------------------------------------- -->
+      <section class="surface builder">
+        <header class="surface-head">
+          <h2>Questions</h2>
+          @if (editable() && editing()?.kind !== 'new') {
+            <button nz-button nzSize="small" nzType="primary" (click)="startNew()">
+              + Ajouter une question
+            </button>
+          }
+        </header>
+
+        <ol class="question-list">
+          @for (
+            question of questions();
+            track question.questionId;
+            let index = $index;
+            let isLast = $last
+          ) {
+            @if (question.section && question.section !== questions()[index - 1]?.section) {
+              <li class="section-title">{{ question.section }}</li>
+            }
+            @if (isEditing(question)) {
+              <li class="editor-slot">
+                <ng-container *ngTemplateOutlet="editor" />
+              </li>
+            } @else {
+              <li class="question-row">
+                <span class="type-badge" [title]="types[question.type].label">
+                  {{ types[question.type].icon }}
+                </span>
+                <div class="body">
+                  <strong>
+                    {{ question.label }}
+                    @if (question.required) {
+                      <em>*</em>
+                    }
+                  </strong>
+                  <small>
+                    {{ types[question.type].label }}
+                    @if (question.options.length) {
+                      · {{ question.options.join(' / ') }}
+                    }
+                  </small>
+                  @if (question.showIf) {
+                    <small class="condition">↳ Affichée {{ conditionText(question) }}</small>
+                  }
+                </div>
+                @if (editable()) {
+                  <div class="row-tools">
+                    <button
+                      type="button"
+                      aria-label="Monter"
+                      [disabled]="index === 0 || busy()"
+                      (click)="move(question, -1)"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Descendre"
+                      [disabled]="isLast || busy()"
+                      (click)="move(question, 1)"
+                    >
+                      ↓
+                    </button>
+                    <button type="button" (click)="startEdit(question)">Modifier</button>
+                    @if (confirmDelete() === question.questionId) {
+                      <button type="button" class="danger" (click)="deleteQuestion(question)">
+                        Confirmer
+                      </button>
+                    } @else {
+                      <button type="button" (click)="confirmDelete.set(question.questionId)">
+                        Supprimer
+                      </button>
+                    }
+                  </div>
+                }
+              </li>
+            }
+          }
+          @if (editing()?.kind === 'new') {
+            <li class="editor-slot">
+              <ng-container *ngTemplateOutlet="editor" />
+            </li>
+          }
+        </ol>
+
+        @if (!questions().length && editing()?.kind !== 'new') {
+          <div class="starter">
+            <strong>Par quoi commencer ?</strong>
+            <p>Choisissez le type de la première question :</p>
+            @if (editable()) {
+              <div class="type-grid">
+                @for (code of typeCodes; track code) {
+                  <button type="button" (click)="startNew(code)">
+                    <span>{{ types[code].icon }}</span>
+                    <strong>{{ types[code].label }}</strong>
+                    <small>{{ types[code].hint }}</small>
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- Aperçu -------------------------------------------------------------------------------- -->
+      <aside class="surface preview">
+        <header class="surface-head">
+          <h2>Aperçu agent</h2>
+          <button type="button" class="link" (click)="preview.set({})">Effacer les essais</button>
+        </header>
+        <p class="hint">
+          Répondez pour tester les questions conditionnelles. Rien n’est enregistré.
+        </p>
+        <div class="phone">
+          <binov-form-renderer [questions]="questions()" [(answers)]="preview" />
+        </div>
+      </aside>
+    </div>
+
+    @if (versions().length) {
+      <section class="surface versions">
+        <header class="surface-head"><h2>Versions publiées</h2></header>
+        <ul>
+          @for (version of versions(); track version.id) {
+            <li>
+              <strong>Version {{ version.versionNumber }}</strong>
+              <small>
+                publiée le {{ version.publishedAt.slice(0, 10) }} · {{ version.questions.length }}
+                question(s)
+              </small>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>
+
+<!-- Éditeur de question ---------------------------------------------------------------------- -->
+<ng-template #editor>
+  <form class="editor panel-form" [formGroup]="questionForm" (ngSubmit)="saveQuestion()">
+    <label>
+      Question posée <em>*</em>
+      <input
+        nz-input
+        formControlName="label"
+        placeholder="ex. Combien de personnes vivent dans le ménage ?"
+      />
+    </label>
+
+    <div class="type-picker" role="radiogroup" aria-label="Type de réponse">
+      @for (code of typeCodes; track code) {
+        <label [class.on]="questionForm.controls.type.value === code" [title]="types[code].hint">
+          <input type="radio" formControlName="type" [value]="code" />
+          <span>{{ types[code].icon }}</span>
+          {{ types[code].label }}
+        </label>
+      }
+    </div>
+
+    @if (isChoice()) {
+      <label>
+        Options proposées <em>*</em>
+        <textarea
+          nz-input
+          rows="4"
+          formControlName="options"
+          placeholder="Une option par ligne&#10;ex. Puits&#10;Forage&#10;Rivière"
+        ></textarea>
+      </label>
+    }
+
+    <div class="pair">
+      <label>
+        Section
+        <input
+          nz-input
+          list="form-sections"
+          formControlName="section"
+          placeholder="ex. Identification"
+        />
+        <datalist id="form-sections">
+          @for (section of sections(); track section) {
+            <option [value]="section"></option>
+          }
+        </datalist>
+      </label>
+      <label class="toggle">
+        <input type="checkbox" formControlName="required" />
+        Réponse obligatoire
+      </label>
+    </div>
+
+    <label>
+      Consigne pour l’agent
+      <input nz-input formControlName="helpText" placeholder="ex. Compter aussi les enfants" />
+    </label>
+
+    @if (conditionSources().length) {
+      <fieldset class="condition-box">
+        <legend>Afficher cette question seulement si…</legend>
+        <div class="pair">
+          <select formControlName="conditionOn" aria-label="Question de référence">
+            <option value="">Toujours afficher</option>
+            @for (source of conditionSources(); track source.questionId) {
+              <option [value]="source.questionId">{{ source.label }}</option>
+            }
+          </select>
+          @if (questionForm.controls.conditionOn.value) {
+            <select formControlName="conditionValue" aria-label="Valeur attendue">
+              <option value="">— choisir la réponse —</option>
+              @for (item of conditionValues(); track item.value) {
+                <option [value]="item.value">{{ item.label }}</option>
+              }
+            </select>
+          }
+        </div>
+      </fieldset>
+    }
+
+    <div class="form-actions">
+      <button nz-button type="button" (click)="editing.set(null)">Annuler</button>
+      <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+        {{ editing()?.kind === 'edit' ? 'Enregistrer' : 'Ajouter' }}
+      </button>
+    </div>
+  </form>
+</ng-template>

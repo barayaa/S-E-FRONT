@@ -3,7 +3,8 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { catchError, forkJoin, map, type Observable, of, switchMap } from 'rxjs';
-import { ApiError } from '../../../core/models/api-response';
+import { ApiError, apiNumber } from '../../../core/models/api-response';
+import { AuthSessionService } from '../../../core/services/auth-session.service';
 import { TenantWorkspaceContext } from '../../../core/services/tenant-workspace-context';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
@@ -16,6 +17,10 @@ import {
   type Performance,
 } from '../indicators/indicator-api.model';
 import { IndicatorApiService } from '../indicators/indicator-api.service';
+import { DashboardApiClient } from '../home/dashboard/dashboard-api.client';
+import type { DashboardSectionView } from '../home/dashboard/dashboard-api.model';
+import { isRecommendationActive, type Recommendation } from '../evaluation/evaluation-api.model';
+import { EvaluationApiService } from '../evaluation/evaluation-api.service';
 import { STATUS_LABELS, type LogframeSummary } from '../logical-framework/logframe.model';
 import { LogframeService } from '../logical-framework/logframe.service';
 import type { Activity, BudgetLine, CalendarItem } from '../projects/details/project-details.model';
@@ -31,12 +36,21 @@ interface IndicatorRow {
   readonly band: Band;
 }
 
+interface Attention {
+  readonly label: string;
+  readonly detail: string;
+  readonly tone: 'red' | 'amber';
+  readonly link: string;
+}
+
 interface SynthesisData {
   readonly logframes: readonly LogframeSummary[] | null;
   readonly indicators: readonly IndicatorRow[] | null;
   readonly activities: readonly Activity[] | null;
   readonly budget: readonly BudgetLine[] | null;
   readonly calendar: readonly CalendarItem[] | null;
+  readonly dashboard: DashboardSectionView | null;
+  readonly recommendations: readonly Recommendation[] | null;
   readonly notices: readonly string[];
 }
 
@@ -46,6 +60,8 @@ const EMPTY: SynthesisData = {
   activities: null,
   budget: null,
   calendar: null,
+  dashboard: null,
+  recommendations: null,
   notices: [],
 };
 
@@ -77,6 +93,9 @@ export class ProjectSynthesisComponent {
   private readonly logframeApi = inject(LogframeService);
   private readonly indicatorApi = inject(IndicatorApiService);
   private readonly details = inject(ProjectDetailsService);
+  private readonly dashboardApi = inject(DashboardApiClient);
+  private readonly evaluationApi = inject(EvaluationApiService);
+  private readonly session = inject(AuthSessionService);
 
   readonly projectStatuses = PROJECT_STATUSES;
   readonly logframeStatuses = STATUS_LABELS;
@@ -90,6 +109,8 @@ export class ProjectSynthesisComponent {
   readonly canFramework = computed(() => this.context.can('module.M02.read'));
   readonly canIndicators = computed(() => this.context.can('module.M03.read'));
   readonly canBudget = computed(() => this.context.can('budget.read'));
+  readonly canDashboard = computed(() => this.session.has('dashboard:project:read'));
+  readonly canRecommendations = computed(() => this.session.has('recommendation:read'));
 
   readonly project = computed(() => {
     const id = this.context.activeProject()?.id;
@@ -138,18 +159,24 @@ export class ProjectSynthesisComponent {
 
   readonly activityStats = computed(() => {
     const activities = (this.data().activities ?? []).filter((item) => item.status !== 'ANNULEE');
-    const done = activities.filter((item) => item.status === 'ACHEVEE').length;
-    const late = activities.filter(
-      (item) =>
-        item.status === 'EN_RETARD' ||
-        (item.status !== 'ACHEVEE' && !!item.endDate && item.endDate < today()),
-    ).length;
+
+    // Chaque activité tombe dans une seule catégorie : une activité en cours dont la date de
+    // fin est passée compte en retard, pas deux fois.
+    const isDone = (item: Activity) => item.status === 'ACHEVEE';
+    const isLate = (item: Activity) =>
+      !isDone(item) && (item.status === 'EN_RETARD' || (!!item.endDate && item.endDate < today()));
+    const isRunning = (item: Activity) => !isLate(item) && item.status === 'EN_COURS';
+
+    const done = activities.filter(isDone).length;
+    const late = activities.filter(isLate).length;
+    const running = activities.filter(isRunning).length;
 
     return {
       total: activities.length,
       done,
-      running: activities.filter((item) => item.status === 'EN_COURS').length,
+      running,
       late,
+      upcoming: activities.length - done - late - running,
       blocked: activities.filter((item) => item.blocked).length,
       rate: activities.length ? Math.round((done / activities.length) * 100) : 0,
     };
@@ -159,7 +186,7 @@ export class ProjectSynthesisComponent {
 
   readonly budget = computed(() => {
     const lines = this.data().budget ?? [];
-    const currency = lines[0]?.currency ?? this.project()?.currency ?? 'XOF';
+    const currency = this.project()?.currency ?? lines[0]?.currency ?? 'XOF';
     const sum = (pick: (line: BudgetLine) => number | null) =>
       lines
         .filter((line) => line.currency === currency)
@@ -172,6 +199,10 @@ export class ProjectSynthesisComponent {
     return {
       lines: lines.length,
       currency,
+      // Les lignes dans une autre devise ne sont jamais additionnées : on les signale.
+      otherCurrencies: [
+        ...new Set(lines.map((line) => line.currency).filter((code) => code !== currency)),
+      ],
       planned,
       committed,
       actual,
@@ -179,6 +210,77 @@ export class ProjectSynthesisComponent {
       actualRate: planned > 0 ? (actual / planned) * 100 : 0,
     };
   });
+
+  // Bénéficiaires et points d'attention -----------------------------------------------------
+
+  readonly beneficiaries = computed(() => {
+    const details = this.data().dashboard?.details['beneficiaries'] as
+      | Record<string, unknown>
+      | undefined;
+    if (!details) return null;
+    return {
+      unique: apiNumber(details['unique']) ?? 0,
+      direct: apiNumber(details['direct']) ?? 0,
+      indirect: apiNumber(details['indirect']) ?? 0,
+    };
+  });
+
+  /** Ce qui demande une décision, du plus grave au moins grave ; vide si tout va bien. */
+  readonly attention = computed<readonly Attention[]>(() => {
+    const items: Attention[] = [];
+    const risks = this.data().dashboard?.details['risks'] as Record<string, unknown> | undefined;
+    const critical = apiNumber(risks?.['critical']) ?? 0;
+    const overdueMitigations = apiNumber(risks?.['overdueMitigations']) ?? 0;
+    const recommendations = (this.data().recommendations ?? []).filter(isRecommendationActive);
+    const lateRecommendations = recommendations.filter((item) => item.overdue).length;
+    const activities = this.activityStats();
+
+    if (critical) {
+      items.push({
+        label: `${critical} risque(s) critique(s)`,
+        detail: 'Probabilité et impact élevés : un plan d’atténuation est attendu.',
+        tone: 'red',
+        link: '/tenant-workspace/modules/M09',
+      });
+    }
+    if (activities.blocked) {
+      items.push({
+        label: `${activities.blocked} activité(s) bloquée(s)`,
+        detail: 'Un obstacle empêche d’avancer : voir les actions correctives.',
+        tone: 'red',
+        link: '/tenant-workspace/modules/M05',
+      });
+    }
+    if (activities.late) {
+      items.push({
+        label: `${activities.late} activité(s) en retard`,
+        detail: 'Date de fin dépassée sans achèvement.',
+        tone: 'amber',
+        link: '/tenant-workspace/modules/M05',
+      });
+    }
+    if (overdueMitigations) {
+      items.push({
+        label: `${overdueMitigations} mesure(s) d’atténuation en retard`,
+        detail: 'Échéance dépassée sur des risques suivis.',
+        tone: 'amber',
+        link: '/tenant-workspace/modules/M09',
+      });
+    }
+    if (lateRecommendations) {
+      items.push({
+        label: `${lateRecommendations} recommandation(s) d’évaluation en retard`,
+        detail: `${recommendations.length} recommandation(s) encore à mettre en œuvre.`,
+        tone: 'amber',
+        link: '/tenant-workspace/modules/M07',
+      });
+    }
+    return items;
+  });
+
+  readonly attentionChecked = computed(
+    () => this.canDashboard() || this.canRecommendations() || this.activityStats().total > 0,
+  );
 
   // Échéances ------------------------------------------------------------------------------
 
@@ -267,6 +369,12 @@ export class ProjectSynthesisComponent {
       activities: safe(true, 'Activités', this.details.getActivities(projectId)),
       budget: safe(this.canBudget(), 'Budget', this.details.getBudgetLines(projectId)),
       calendar: safe(true, 'Échéances', this.details.getCalendar(projectId)),
+      dashboard: safe(this.canDashboard(), 'Tableau de bord', this.dashboardApi.project(projectId)),
+      recommendations: safe(
+        this.canRecommendations(),
+        'Recommandations',
+        this.evaluationApi.recommendations(projectId),
+      ),
     }).pipe(map((data) => ({ ...data, notices })));
   }
 

@@ -1,3 +1,50 @@
+# Dernière intervention — 9 décembre 2026, modules M04 à M10, synthèse et cadrage M11
+
+**Tous les modules M01 à M10 sont raccordés à l'API** (`API_CONNECTED_MODULES`).
+Seul l'écran Budget et finances (`/finances`) reste masqué : il attend le futur module M11.
+
+Livré depuis l'étape 4 (M3) :
+- **M05 Exécution, M09 Risques, M10 Bibliothèque** : voir `integration/API_INTEGRATION.md`.
+- **Pièces justificatives** : `documents/evidence-field` (dépôt ou choix dans la bibliothèque)
+  et `documents/evidence-list`, branchés sur l'avancement des activités, les actions
+  correctives, les missions, les interventions et les recommandations.
+- **M08 Bénéficiaires** : registre dédoublonné, détection des doublons à la saisie,
+  inscriptions, interventions avec validation.
+- **M04 Collecte** : concepteur de formulaires, saisie, circuit de validation, import
+  KoboToolbox / ODK / CSV. La saisie hors ligne relève de l'**application Android** (décision
+  de l'utilisateur) : aucun mode hors ligne dans le site web.
+- **M07 Évaluation** : critères CAD-OCDE, questions, constats et preuves, circuit jusqu'à la
+  publication, export, recommandations et leur suivi.
+- **M06 Analyse et reporting** : analyse consolidée (`/dashboards`), rapports générés par le
+  serveur avec circuit revue → approbation → publication et partage nominatif.
+- **Synthèse du projet** : comptage des activités corrigé (une activité n'est plus comptée à
+  la fois en cours et en retard), points d'attention (risques critiques, blocages, retards,
+  recommandations en retard), bénéficiaires uniques, devises jamais additionnées.
+- Anciens fichiers de démonstration des modules supprimés ; styles communs dans
+  `features/tenant-workspace/workspace-common.scss`.
+- Retours backend **B38 à B49** dans `integration/BACKEND_TOPO.md` (dont B46 : données
+  nominatives exposées par les rapports, à traiter en priorité).
+
+Décisions de l'utilisateur à préserver :
+- **Finance = module complémentaire M11**, vendu en option, tenant une vraie comptabilité
+  conforme SYCEBNL sur le modèle de TOM²PRO ; **toute dépense validée par le coordinateur**
+  avant paiement ; rôles financier (FIN) et comptable (COMPTA, à créer). Cadrage complet avec
+  un exemple chiffré : `cadrage/M11_GESTION_FINANCIERE.md`. Ne pas brancher `/finances` avant
+  sa validation par la direction et un expert-comptable.
+- Collecte hors ligne : uniquement dans l'application Android (projet séparé, technologie à
+  choisir).
+- Pas de tests à ce stade (demande de l'utilisateur, coût) : vérification par Prettier et
+  `npm run build:development` uniquement. **Aucun test n'a été écrit ni lancé pour ces
+  modules** ; aucune vérification dans le navigateur (recette faite par l'utilisateur).
+
+Prochaines étapes :
+1. Recette visuelle des modules M04 à M10 et de la synthèse (`guide/RECETTE_API.md`).
+2. Validation du cadrage M11, puis découpage backend.
+3. Correctifs backend attendus, en priorité B18 (M2) et B46 (rapports).
+4. Application Android de collecte.
+
+---
+
 # Dernière intervention — 9 décembre 2026, étape 4 : indicateurs (M3)
 
 M3 raccordé et vérifié contre le backend ; M2 en attente du correctif backend B18.

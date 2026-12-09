@@ -100,6 +100,21 @@
           }
         </button>
       }
+      <button
+        type="button"
+        [class.active]="view() === 'corrective'"
+        (click)="view.set('corrective')"
+      >
+        Actions correctives
+        @if (openCorrective(); as count) {
+          <span class="count" [class.hot]="count">{{ count }}</span>
+        }
+      </button>
+      @if (canReadMissions()) {
+        <button type="button" [class.active]="view() === 'missions'" (click)="view.set('missions')">
+          Missions de terrain
+        </button>
+      }
     </nav>
 
     @if (view() === 'activities') {
@@ -195,6 +210,14 @@
           </p>
         }
       </section>
+    } @else if (view() === 'missions') {
+      <binov-field-missions [projectId]="data.projectId" />
+    } @else if (view() === 'corrective') {
+      <binov-corrective-actions
+        [projectId]="data.projectId"
+        [activities]="activities()"
+        (changed)="refresh()"
+      />
     } @else {
       <!-- Déclarations à valider ----------------------------------------------------------- -->
       <section class="surface">

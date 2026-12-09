@@ -12,7 +12,6 @@ import { ResultIndicatorLinks } from './logical-framework/result-indicator-links
 import { LOGICAL_FRAMEWORK_REPOSITORY } from './logical-framework/logical-framework.repository';
 import { INDICATOR_REPOSITORY } from './indicators/indicator.repository';
 import { EXECUTION_REPOSITORY } from './execution/execution.repository';
-import { COLLECTION_REPOSITORY } from './collection/collection.repository';
 import { FINANCE_REPOSITORY } from './finance/finance.repository';
 
 const users = () =>
@@ -33,7 +32,6 @@ export const TENANT_WORKSPACE_ROUTES: Routes = [
       provideNotConnected(LOGICAL_FRAMEWORK_REPOSITORY, 'Cadre logique'),
       provideNotConnected(INDICATOR_REPOSITORY, 'Indicateurs'),
       provideNotConnected(EXECUTION_REPOSITORY, 'Exécution'),
-      provideNotConnected(COLLECTION_REPOSITORY, 'Collecte'),
       provideNotConnected(FINANCE_REPOSITORY, 'Budget et finances'),
     ],
     canActivateChild: [tenantAccessGuard],

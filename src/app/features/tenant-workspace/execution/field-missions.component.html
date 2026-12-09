@@ -1,0 +1,439 @@
+<section class="surface surface--flush">
+  <header class="head">
+    <div>
+      <span class="surface-tag">Missions de terrain</span>
+      <h2>Préparer, suivre et valider les sorties</h2>
+      <p>
+        {{ missions().length }} mission(s)
+        @if (overdueCount()) {
+          · <span class="late-text">{{ overdueCount() }} en retard de retour</span>
+        }
+      </p>
+    </div>
+    @if (canCreate()) {
+      <button nz-button nzType="primary" (click)="openCreate()">Préparer une mission</button>
+    }
+  </header>
+
+  @if (error() && !selected() && !panel()) {
+    <p class="notice-box is-error message" role="alert">{{ error() }}</p>
+  }
+  @if (success() && !selected() && !panel()) {
+    <p class="notice-box is-success message" role="status">{{ success() }}</p>
+  }
+
+  @if (loading() && !missions().length) {
+    <p class="empty-hint">Chargement des missions…</p>
+  } @else if (!missions().length) {
+    <div class="empty-board">
+      <span aria-hidden="true">🧭</span>
+      <strong>Aucune mission de terrain</strong>
+      <p>Planifiez une visite de suivi, une supervision ou une collecte sur une zone du projet.</p>
+      @if (canCreate()) {
+        <button nz-button nzType="primary" (click)="openCreate()">
+          Préparer la première mission
+        </button>
+      }
+    </div>
+  } @else {
+    <!-- Tableau de suivi : une colonne par étape du cycle de vie ----------------------------- -->
+    <div class="board">
+      @for (lane of board(); track lane.status) {
+        <div class="lane" [attr.data-status]="lane.status">
+          <header>
+            <strong>{{ lane.label }}</strong>
+            <span class="lane-count">{{ lane.items.length }}</span>
+            <small>{{ lane.hint }}</small>
+          </header>
+          <ul>
+            @for (mission of lane.items; track mission.id) {
+              <li>
+                <button
+                  type="button"
+                  class="mission"
+                  [class.overdue]="isOverdue(mission)"
+                  (click)="open(mission)"
+                >
+                  <strong>{{ mission.title }}</strong>
+                  @if (place(mission); as where) {
+                    <span class="where">📍 {{ where }}</span>
+                  }
+                  <span class="when">
+                    @if (mission.plannedStart) {
+                      {{ mission.plannedStart | date: 'dd MMM' }}
+                      @if (mission.plannedEnd) {
+                        → {{ mission.plannedEnd | date: 'dd MMM yyyy' }}
+                      }
+                    } @else {
+                      Dates à fixer
+                    }
+                  </span>
+                  <span class="mission-foot">
+                    <span class="avatar" [title]="person(mission.agentUserId)">
+                      {{ initials(mission.agentUserId) }}
+                    </span>
+                    @if (mission.teamUserIds.length) {
+                      <small>+{{ mission.teamUserIds.length }}</small>
+                    }
+                    @if (isOverdue(mission)) {
+                      <span class="late-pill">Retour en retard</span>
+                    }
+                  </span>
+                </button>
+              </li>
+            } @empty {
+              <li class="lane-empty">—</li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+
+    @if (cancelled().length) {
+      <div class="cancelled">
+        <button type="button" class="link" (click)="showCancelled.set(!showCancelled())">
+          {{ showCancelled() ? 'Masquer' : 'Afficher' }} les {{ cancelled().length }} mission(s)
+          annulée(s)
+        </button>
+        @if (showCancelled()) {
+          <ul>
+            @for (mission of cancelled(); track mission.id) {
+              <li>
+                <button type="button" (click)="open(mission)">{{ mission.title }}</button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
+  }
+</section>
+
+<!-- Préparation d'une mission ------------------------------------------------------------------ -->
+@if (panel(); as current) {
+  <div class="backdrop" (click)="closePanel()"></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="mission-form-title">
+    <header class="drawer-head">
+      <strong id="mission-form-title">
+        {{ current.mission ? 'Modifier la mission' : 'Préparer une mission' }}
+      </strong>
+      <button type="button" class="close" aria-label="Fermer" (click)="closePanel()">×</button>
+    </header>
+
+    <form class="drawer-body mission-form" [formGroup]="form" (ngSubmit)="save()">
+      @if (error()) {
+        <p class="notice-box is-error" role="alert">{{ error() }}</p>
+      }
+
+      <fieldset>
+        <legend>La mission</legend>
+        <label>
+          Intitulé <em>*</em>
+          <input
+            nz-input
+            formControlName="title"
+            placeholder="ex. Supervision des forages de Tillabéri"
+          />
+        </label>
+        <label>
+          Objectif
+          <textarea
+            nz-input
+            rows="2"
+            formControlName="objective"
+            placeholder="Ce que l’équipe doit constater ou rapporter"
+          ></textarea>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Où et quand</legend>
+        <label>
+          Zone du projet
+          <select formControlName="zoneId">
+            <option value="">Non précisée</option>
+            @for (zone of zones(); track zone.id) {
+              <option [value]="zone.id">{{ zone.label }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Lieu précis
+          <input nz-input formControlName="location" placeholder="ex. Site de forage n°3" />
+        </label>
+        <div class="two">
+          <label>
+            Départ
+            <input nz-input type="date" formControlName="plannedStart" />
+          </label>
+          <label>
+            Retour
+            <input nz-input type="date" formControlName="plannedEnd" />
+          </label>
+        </div>
+        <label>
+          Programme
+          <textarea
+            nz-input
+            rows="3"
+            formControlName="program"
+            placeholder="Jour 1 : … / Jour 2 : …"
+          ></textarea>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Qui part</legend>
+        <div class="two">
+          <label>
+            Chef de mission
+            <select formControlName="agentUserId">
+              <option value="">À désigner</option>
+              @for (member of team(); track member.userId) {
+                <option [value]="member.userId">
+                  {{ member.firstName }} {{ member.lastName }}
+                </option>
+              }
+            </select>
+          </label>
+          <label>
+            Superviseur
+            <select formControlName="responsibleUserId">
+              <option value="">À désigner</option>
+              @for (member of team(); track member.userId) {
+                <option [value]="member.userId">
+                  {{ member.firstName }} {{ member.lastName }}
+                </option>
+              }
+            </select>
+          </label>
+        </div>
+        @if (team().length) {
+          <span class="members-label">Équipe</span>
+          <div class="members">
+            @for (member of team(); track member.userId) {
+              <button
+                type="button"
+                [class.on]="form.controls.teamUserIds.value.includes(member.userId)"
+                (click)="toggleMember(member.userId)"
+              >
+                {{ member.firstName }} {{ member.lastName }}
+              </button>
+            }
+          </div>
+        } @else {
+          <p class="hint">Ajoutez des membres à l’équipe du projet pour les désigner ici.</p>
+        }
+      </fieldset>
+
+      <div class="form-actions sticky-actions">
+        <button nz-button type="button" (click)="closePanel()">Annuler</button>
+        <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+          {{ current.mission ? 'Enregistrer' : 'Planifier la mission' }}
+        </button>
+      </div>
+    </form>
+  </aside>
+}
+
+<!-- Suivi d'une mission -------------------------------------------------------------------------- -->
+@if (selected(); as mission) {
+  <div class="backdrop" (click)="closeDetail()"></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="mission-title">
+    <header class="drawer-head">
+      <div class="card-top">
+        <span class="mission-status" [attr.data-status]="mission.status">
+          {{ statuses[mission.status] }}
+        </span>
+        @if (isOverdue(mission)) {
+          <span class="late-pill">Retour en retard</span>
+        }
+      </div>
+      <button type="button" class="close" aria-label="Fermer" (click)="closeDetail()">×</button>
+    </header>
+
+    <div class="drawer-body">
+      <h2 id="mission-title">{{ mission.title }}</h2>
+
+      @if (error()) {
+        <p class="notice-box is-error" role="alert">{{ error() }}</p>
+      }
+      @if (success()) {
+        <p class="notice-box is-success" role="status">{{ success() }}</p>
+      }
+
+      <!-- Où en est la mission ---------------------------------------------------------------- -->
+      <ol class="lifecycle">
+        @for (lane of lanes; track lane.status; let index = $index) {
+          <li
+            [class.reached]="reached(mission, index)"
+            [class.current]="mission.status === lane.status"
+          >
+            <span>{{ index + 1 }}</span>
+            {{ lane.label }}
+          </li>
+        }
+      </ol>
+
+      <dl class="facts">
+        @if (mission.objective) {
+          <div class="wide">
+            <dt>Objectif</dt>
+            <dd>{{ mission.objective }}</dd>
+          </div>
+        }
+        <div>
+          <dt>Prévu</dt>
+          <dd>
+            {{ mission.plannedStart ? (mission.plannedStart | date: 'dd/MM/yyyy') : '—' }} →
+            {{ mission.plannedEnd ? (mission.plannedEnd | date: 'dd/MM/yyyy') : '—' }}
+            @if (days(mission); as count) {
+              <small>({{ count }} j)</small>
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>Réel</dt>
+          <dd>
+            {{ mission.actualStart ? (mission.actualStart | date: 'dd/MM/yyyy') : 'pas parti' }}
+            @if (mission.actualEnd) {
+              → {{ mission.actualEnd | date: 'dd/MM/yyyy' }}
+            }
+          </dd>
+        </div>
+        @if (place(mission); as where) {
+          <div class="wide">
+            <dt>Lieu</dt>
+            <dd>{{ where }}</dd>
+          </div>
+        }
+        <div>
+          <dt>Chef de mission</dt>
+          <dd>{{ person(mission.agentUserId) }}</dd>
+        </div>
+        <div>
+          <dt>Superviseur</dt>
+          <dd>{{ person(mission.responsibleUserId) }}</dd>
+        </div>
+        @if (mission.teamUserIds.length) {
+          <div class="wide">
+            <dt>Équipe</dt>
+            <dd>
+              @for (id of mission.teamUserIds; track id; let last = $last) {
+                {{ person(id) }}{{ last ? '' : ', ' }}
+              }
+            </dd>
+          </div>
+        }
+        @if (mission.program) {
+          <div class="wide">
+            <dt>Programme</dt>
+            <dd>{{ mission.program }}</dd>
+          </div>
+        }
+      </dl>
+
+      @if (mission.report || mission.findings) {
+        <div class="report">
+          @if (mission.report) {
+            <h3>Rapport de mission</h3>
+            <p>{{ mission.report }}</p>
+          }
+          @if (mission.findings) {
+            <h3>Constats et recommandations</h3>
+            <p>{{ mission.findings }}</p>
+          }
+          <binov-evidence-list [ids]="mission.evidenceDocumentIds" />
+        </div>
+      }
+
+      @if (mission.validatedAt) {
+        <p class="decision">
+          Validée le {{ mission.validatedAt | date: 'dd/MM/yyyy' }}
+          {{ mission.validationComment ? ' : ' + mission.validationComment : '' }}
+        </p>
+      }
+
+      <!-- Étape en cours ---------------------------------------------------------------------- -->
+      @if (step(); as active) {
+        <form class="step" [formGroup]="stepForm" (ngSubmit)="confirmStep()">
+          <strong>{{ stepTitle(active) }}</strong>
+          @if (active === 'start') {
+            <p class="hint">La date de départ réelle sera celle d’aujourd’hui.</p>
+          }
+          @if (active === 'finish') {
+            <label>
+              Rapport de mission <em>*</em>
+              <textarea
+                nz-input
+                rows="4"
+                formControlName="report"
+                placeholder="Ce qui a été fait, les personnes rencontrées, les difficultés…"
+              ></textarea>
+            </label>
+            <label>
+              Constats et recommandations
+              <textarea
+                nz-input
+                rows="3"
+                formControlName="findings"
+                placeholder="Écarts observés, actions à mener…"
+              ></textarea>
+            </label>
+            <binov-evidence-field
+              label="Photos, listes de présence, procès-verbaux…"
+              relatedType="FIELD_MISSION"
+              [projectId]="projectId()"
+              [(ids)]="evidence"
+            />
+          }
+          @if (active === 'validate') {
+            <label>
+              Commentaire (facultatif)
+              <textarea nz-input rows="3" formControlName="comment"></textarea>
+            </label>
+          }
+          @if (active === 'cancel') {
+            <p class="hint">La mission sera définitivement annulée.</p>
+          }
+          <div class="form-actions">
+            <button nz-button type="button" (click)="step.set(null)">Retour</button>
+            <button
+              nz-button
+              nzType="primary"
+              type="submit"
+              [nzDanger]="active === 'cancel'"
+              [nzLoading]="busy()"
+            >
+              Confirmer
+            </button>
+          </div>
+        </form>
+      } @else if (!isClosed(mission) && (canUpdate() || canValidate())) {
+        <div class="drawer-actions">
+          @if (canUpdate()) {
+            @switch (mission.status) {
+              @case ('PLANNED') {
+                <button nz-button nzType="primary" (click)="startStep('start')">
+                  Départ sur le terrain
+                </button>
+                <button nz-button (click)="openEdit(mission)">Modifier</button>
+              }
+              @case ('IN_PROGRESS') {
+                <button nz-button nzType="primary" (click)="startStep('finish')">
+                  Déclarer le retour
+                </button>
+              }
+            }
+          }
+          @if (mission.status === 'DONE' && canValidate()) {
+            <button nz-button nzType="primary" (click)="startStep('validate')">Valider</button>
+          }
+          @if (canUpdate()) {
+            <button nz-button nzDanger nzType="text" (click)="startStep('cancel')">Annuler</button>
+          }
+        </div>
+      }
+    </div>
+  </aside>
+}

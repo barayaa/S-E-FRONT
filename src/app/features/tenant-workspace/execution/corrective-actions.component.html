@@ -1,0 +1,365 @@
+<section class="surface surface--flush corrective">
+  <header class="head">
+    <div>
+      <span class="surface-tag">Actions correctives</span>
+      <h2>Rattraper les retards et les écarts</h2>
+      <p>Une action décrit le problème constaté, ce qui sera fait, par qui et pour quand.</p>
+    </div>
+    @if (canCreate() && !creating()) {
+      <button nz-button nzType="primary" (click)="openCreate()">Ouvrir une action</button>
+    }
+  </header>
+
+  @if (error() && !detail()) {
+    <p class="notice-box is-error message" role="alert">{{ error() }}</p>
+  }
+  @if (success() && !detail()) {
+    <p class="notice-box is-success message" role="status">{{ success() }}</p>
+  }
+
+  <!-- Création ------------------------------------------------------------------------------- -->
+  @if (creating()) {
+    <form class="create" [formGroup]="createForm" (ngSubmit)="create()">
+      <strong class="wide">Nouvelle action corrective</strong>
+
+      @if (!activityId() && activities().length) {
+        <label class="wide">
+          Activité concernée
+          <select formControlName="activityId">
+            <option value="">Aucune (action au niveau du projet)</option>
+            @for (item of activities(); track item.activityId) {
+              <option [value]="item.activityId">
+                {{ item.name }}{{ item.overdue ? ' · ' + item.daysLate + ' j de retard' : '' }}
+              </option>
+            }
+          </select>
+        </label>
+      }
+
+      <label class="wide">
+        Problème constaté <em>*</em>
+        <textarea
+          nz-input
+          rows="2"
+          formControlName="reason"
+          placeholder="ex. Forages de Tillabéri à l’arrêt depuis trois semaines"
+        ></textarea>
+      </label>
+      <label class="wide">
+        Cause identifiée
+        <textarea
+          nz-input
+          rows="2"
+          formControlName="cause"
+          placeholder="ex. Matériel bloqué à la douane"
+        ></textarea>
+      </label>
+      <label class="wide">
+        Action prévue <em>*</em>
+        <textarea
+          nz-input
+          rows="2"
+          formControlName="actionDescription"
+          placeholder="ex. Relancer le transitaire et louer une foreuse locale"
+        ></textarea>
+      </label>
+      <label>
+        Responsable
+        <select formControlName="ownerId">
+          <option value="">À désigner plus tard</option>
+          @for (member of team(); track member.userId) {
+            <option [value]="member.userId">
+              {{ member.firstName }} {{ member.lastName }}
+              {{ member.roleLabel ? '· ' + member.roleLabel : '' }}
+            </option>
+          }
+        </select>
+      </label>
+      <label>
+        Échéance
+        <input nz-input type="date" formControlName="dueDate" />
+      </label>
+      <fieldset class="priority">
+        <legend>Priorité</legend>
+        @for (code of priorityCodes; track code) {
+          <label [attr.data-priority]="code">
+            <input type="radio" formControlName="priority" [value]="code" />
+            {{ priorities[code] }}
+          </label>
+        }
+      </fieldset>
+
+      <div class="wide">
+        <binov-evidence-field
+          label="Pièces utiles (constat, photos, échanges…)"
+          relatedType="CORRECTIVE_ACTION"
+          [projectId]="projectId()"
+          [(ids)]="evidence"
+        />
+      </div>
+
+      <div class="form-actions wide">
+        <button nz-button type="button" (click)="closeCreate()">Annuler</button>
+        <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+          Ouvrir l’action
+        </button>
+      </div>
+    </form>
+  }
+
+  <!-- Liste ------------------------------------------------------------------------------------ -->
+  <div class="chips" role="group" aria-label="Filtrer les actions correctives">
+    @for (item of filters; track item.code) {
+      <button type="button" [class.active]="filter() === item.code" (click)="filter.set(item.code)">
+        {{ item.label }} <span>{{ counts()[item.code] }}</span>
+      </button>
+    }
+  </div>
+
+  @if (loading() && !items().length) {
+    <p class="empty-hint">Chargement des actions correctives…</p>
+  } @else if (rows().length) {
+    <ul class="cards">
+      @for (action of rows(); track action.id) {
+        <li>
+          <button
+            type="button"
+            class="card"
+            [attr.data-status]="action.status"
+            [class.late]="isLate(action)"
+            (click)="open(action)"
+          >
+            <span class="card-top">
+              <span class="priority-pill" [attr.data-priority]="action.priority">
+                {{ priorities[action.priority] }}
+              </span>
+              <span class="status-pill" [attr.data-status]="action.status">
+                {{ statuses[action.status] }}
+              </span>
+              @if (isLate(action)) {
+                <span class="late-pill">En retard</span>
+              }
+            </span>
+            <strong>{{ action.reason }}</strong>
+            <span class="what">{{ action.actionDescription }}</span>
+            @if (!activityId() && activityName(action.activityId)) {
+              <span class="activity">Activité : {{ activityName(action.activityId) }}</span>
+            }
+            <span class="bar">
+              <span class="progress"><i [style.width.%]="action.progressPercent"></i></span>
+              <small>{{ action.progressPercent }} %</small>
+            </span>
+            <span class="card-foot">
+              <span>{{ person(action.ownerId) }}</span>
+              <span>
+                {{
+                  action.dueDate
+                    ? 'Échéance ' + (action.dueDate | date: 'dd/MM/yyyy')
+                    : 'Sans échéance'
+                }}
+              </span>
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="empty-hint">
+      {{
+        items().length
+          ? 'Aucune action dans cette catégorie.'
+          : 'Aucune action corrective pour le moment.'
+      }}
+    </p>
+  }
+</section>
+
+<!-- Fiche de suivi (panneau latéral) ------------------------------------------------------------ -->
+@if (detail(); as current) {
+  <div class="backdrop" (click)="closeDetail()"></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="corrective-title">
+    <header class="drawer-head">
+      <div class="card-top">
+        <span class="priority-pill" [attr.data-priority]="current.action.priority">
+          {{ priorities[current.action.priority] }}
+        </span>
+        <span class="status-pill" [attr.data-status]="current.action.status">
+          {{ statuses[current.action.status] }}
+        </span>
+        @if (isLate(current.action)) {
+          <span class="late-pill">En retard</span>
+        }
+      </div>
+      <button type="button" class="close" aria-label="Fermer" (click)="closeDetail()">×</button>
+    </header>
+
+    <div class="drawer-body">
+      <h2 id="corrective-title">{{ current.action.reason }}</h2>
+
+      @if (error()) {
+        <p class="notice-box is-error" role="alert">{{ error() }}</p>
+      }
+      @if (success()) {
+        <p class="notice-box is-success" role="status">{{ success() }}</p>
+      }
+
+      <div class="big-rate">
+        <span class="progress"><i [style.width.%]="current.action.progressPercent"></i></span>
+        <strong>{{ current.action.progressPercent }} %</strong>
+      </div>
+
+      <dl class="facts">
+        <div>
+          <dt>Responsable</dt>
+          <dd>{{ person(current.action.ownerId) }}</dd>
+        </div>
+        <div>
+          <dt>Échéance</dt>
+          <dd>
+            {{ current.action.dueDate ? (current.action.dueDate | date: 'dd/MM/yyyy') : '—' }}
+          </dd>
+        </div>
+        @if (activityName(current.action.activityId); as name) {
+          <div class="wide">
+            <dt>Activité</dt>
+            <dd>{{ name }}</dd>
+          </div>
+        }
+        @if (current.action.cause) {
+          <div class="wide">
+            <dt>Cause</dt>
+            <dd>{{ current.action.cause }}</dd>
+          </div>
+        }
+        <div class="wide">
+          <dt>Action prévue</dt>
+          <dd>{{ current.action.actionDescription }}</dd>
+        </div>
+        @if (current.action.verifiedAt) {
+          <div class="wide">
+            <dt>Vérifiée le {{ current.action.verifiedAt | date: 'dd/MM/yyyy' }}</dt>
+            <dd>{{ current.action.verificationComment || 'Sans commentaire' }}</dd>
+          </div>
+        }
+        @if (current.action.closedAt) {
+          <div class="wide">
+            <dt>
+              {{ current.action.status === 'CANCELLED' ? 'Annulée' : 'Clôturée' }} le
+              {{ current.action.closedAt | date: 'dd/MM/yyyy' }}
+            </dt>
+            <dd>{{ current.action.closeComment || 'Sans commentaire' }}</dd>
+          </div>
+        }
+        @if (current.action.evidenceDocumentIds?.length) {
+          <div class="wide">
+            <dt>Pièces jointes à l’ouverture</dt>
+            <dd><binov-evidence-list [ids]="current.action.evidenceDocumentIds" /></dd>
+          </div>
+        }
+      </dl>
+
+      <!-- Étape en cours ------------------------------------------------------------------------ -->
+      @if (step(); as active) {
+        <form class="step" [formGroup]="stepForm" (ngSubmit)="confirmStep()">
+          <strong>{{ stepTitle(active) }}</strong>
+          @if (active === 'progress') {
+            <label>
+              Avancement : {{ stepForm.controls.percent.value }} %
+              <input type="range" min="0" max="100" step="5" formControlName="percent" />
+            </label>
+          }
+          @if (active === 'assign') {
+            <label>
+              Membre de l’équipe
+              <select formControlName="ownerId">
+                <option value="">Choisir…</option>
+                @for (member of team(); track member.userId) {
+                  <option [value]="member.userId">
+                    {{ member.firstName }} {{ member.lastName }}
+                  </option>
+                }
+              </select>
+            </label>
+          }
+          @if (active !== 'assign') {
+            <label>
+              {{
+                active === 'cancel'
+                  ? 'Motif de l’annulation (obligatoire)'
+                  : active === 'verify'
+                    ? 'Le problème est-il résolu ? (facultatif)'
+                    : 'Commentaire (facultatif)'
+              }}
+              <textarea nz-input rows="3" formControlName="comment"></textarea>
+            </label>
+          }
+          @if (active === 'progress' || active === 'close') {
+            <binov-evidence-field
+              relatedType="CORRECTIVE_ACTION"
+              [label]="active === 'close' ? 'Preuves de réalisation' : 'Pièces justificatives'"
+              [projectId]="projectId()"
+              [(ids)]="evidence"
+            />
+          }
+          <div class="form-actions">
+            <button nz-button type="button" (click)="step.set(null)">Retour</button>
+            <button
+              nz-button
+              nzType="primary"
+              type="submit"
+              [nzDanger]="active === 'cancel'"
+              [nzLoading]="busy()"
+            >
+              Confirmer
+            </button>
+          </div>
+        </form>
+      } @else if (!isFinished(current.action)) {
+        <div class="drawer-actions">
+          @if (canReport(current.action)) {
+            <button nz-button nzType="primary" (click)="startStep('progress')">
+              Faire un point
+            </button>
+          }
+          @if (canAssign()) {
+            <button nz-button (click)="startStep('assign')">
+              {{ current.action.ownerId ? 'Réaffecter' : 'Affecter' }}
+            </button>
+          }
+          @if (canVerify()) {
+            <button nz-button (click)="startStep('verify')">Vérifier</button>
+          }
+          @if (canClose()) {
+            <button nz-button (click)="startStep('close')">Clôturer</button>
+            <button nz-button nzDanger nzType="text" (click)="startStep('cancel')">Annuler</button>
+          }
+        </div>
+      }
+
+      <!-- Historique ---------------------------------------------------------------------------- -->
+      <h3>Historique</h3>
+      @if (current.updates.length) {
+        <ol class="history">
+          @for (update of current.updates; track update.id) {
+            <li>
+              <span class="dot" aria-hidden="true"></span>
+              <div>
+                <strong>{{ updateTypes[update.updateType] ?? update.updateType }}</strong>
+                @if (update.progressPercent !== null) {
+                  <span class="pct">{{ update.progressPercent }} %</span>
+                }
+                <small>{{ update.createdAt | date: 'dd/MM/yyyy à HH:mm' }}</small>
+                @if (update.progressComment) {
+                  <p>{{ update.progressComment }}</p>
+                }
+                <binov-evidence-list [ids]="update.evidenceDocumentIds" />
+              </div>
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="empty-hint">Chargement de l’historique…</p>
+      }
+    </div>
+  </aside>
+}

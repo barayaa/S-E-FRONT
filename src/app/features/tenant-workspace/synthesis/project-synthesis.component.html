@@ -1,7 +1,7 @@
 <div class="page-stack">
   <binov-page-header
     title="Synthèse du projet"
-    description="Cadre logique, indicateurs, activités et budget réunis sur une seule page."
+    description="Cadre logique, indicateurs, activités, budget et points d’attention réunis sur une seule page."
   >
     @if (project() && context.can('module.M01.read')) {
       <a nz-button [routerLink]="['/tenant-workspace/modules/M01/projets', project()!.id]">
@@ -24,7 +24,7 @@
       <option value="" [selected]="!context.activeProject()?.id">Choisir un projet</option>
       @for (item of context.projects(); track item.id) {
         <option [value]="item.id" [selected]="item.id === context.activeProject()?.id">
-          {{ item.name }}
+          {{ item.code }} · {{ item.name }}
         </option>
       }
     </select>
@@ -102,6 +102,16 @@
         <strong>{{ activityStats().late }}</strong>
         <small>{{ activityStats().blocked }} bloquée(s)</small>
       </div>
+      @if (beneficiaries(); as people) {
+        <div class="surface stat accent-violet">
+          <span>Bénéficiaires uniques</span>
+          <strong>{{ format(people.unique, 0) }}</strong>
+          <small
+            >{{ format(people.direct, 0) }} directs ·
+            {{ format(people.indirect, 0) }} indirects</small
+          >
+        </div>
+      }
       @if (canBudget()) {
         <div class="surface stat accent-amber">
           <span>Budget réalisé</span>
@@ -110,6 +120,36 @@
         </div>
       }
     </section>
+
+    <!-- Points d'attention ------------------------------------------------------------------ -->
+    @if (attentionChecked()) {
+      <section class="surface attention" aria-label="Points d’attention">
+        <header class="surface-head">
+          <div>
+            <span class="surface-tag">À décider</span>
+            <h2>Points d’attention</h2>
+          </div>
+        </header>
+        @if (attention().length) {
+          <ul class="attention-list">
+            @for (item of attention(); track item.label) {
+              <li [attr.data-tone]="item.tone">
+                <a [routerLink]="item.link">
+                  <strong>{{ item.label }}</strong>
+                  <small>{{ item.detail }}</small>
+                </a>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="all-clear">
+            Rien à signaler : aucune activité en retard ni bloquée{{
+              canDashboard() ? ', aucun risque critique' : ''
+            }}{{ canRecommendations() ? ', aucune recommandation en retard' : '' }}.
+          </p>
+        }
+      </section>
+    }
 
     <div class="columns">
       <!-- Cadre logique ---------------------------------------------------------------------- -->
@@ -150,8 +190,8 @@
             <span class="surface-tag">Exécution</span>
             <h2>Activités</h2>
           </div>
-          @if (project()) {
-            <a [routerLink]="['/tenant-workspace/modules/M01/projets', project()!.id]">Gérer →</a>
+          @if (context.can('module.M05.read')) {
+            <a routerLink="/tenant-workspace/modules/M05">Suivre →</a>
           }
         </header>
         @if (activityStats().total) {
@@ -159,15 +199,7 @@
             <i class="done" [style.flex-grow]="activityStats().done"></i>
             <i class="running" [style.flex-grow]="activityStats().running"></i>
             <i class="late" [style.flex-grow]="activityStats().late"></i>
-            <i
-              class="other"
-              [style.flex-grow]="
-                activityStats().total -
-                activityStats().done -
-                activityStats().running -
-                activityStats().late
-              "
-            ></i>
+            <i class="other" [style.flex-grow]="activityStats().upcoming"></i>
           </div>
           <ul class="legend-list">
             <li>
@@ -181,12 +213,7 @@
             </li>
             <li>
               <i class="other"></i>À venir
-              <strong>{{
-                activityStats().total -
-                  activityStats().done -
-                  activityStats().running -
-                  activityStats().late
-              }}</strong>
+              <strong>{{ activityStats().upcoming }}</strong>
             </li>
           </ul>
         } @else {
@@ -223,6 +250,12 @@
             <span class="progress green">
               <i [style.width.%]="width(budget().actualRate)"></i>
             </span>
+            @if (budget().otherCurrencies.length) {
+              <p class="muted">
+                Lignes en {{ budget().otherCurrencies.join(', ') }} non incluses : les devises ne
+                s’additionnent pas.
+              </p>
+            }
           } @else {
             <p class="empty-hint">Aucune ligne budgétaire.</p>
           }

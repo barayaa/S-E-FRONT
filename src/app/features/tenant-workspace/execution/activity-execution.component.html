@@ -122,6 +122,16 @@
                 placeholder="Ce qui a été fait, difficultés rencontrées…"
               ></textarea>
             </label>
+            @if (context.activeProject(); as project) {
+              <div class="wide">
+                <binov-evidence-field
+                  label="Preuves (photos, procès-verbaux, listes de présence…)"
+                  relatedType="ACTIVITY_PROGRESS"
+                  [projectId]="project.id"
+                  [(ids)]="evidence"
+                />
+              </div>
+            }
             <div class="form-actions wide">
               <button nz-button type="button" (click)="closeForm()">Annuler</button>
               <button nz-button type="button" [disabled]="busy()" (click)="save(false)">
@@ -158,6 +168,7 @@
                 @if (item.comment) {
                   <p class="comment">{{ item.comment }}</p>
                 }
+                <binov-evidence-list [ids]="item.evidenceDocumentIds" />
                 @if (item.decisionComment) {
                   <p class="decision" [class.rejected]="item.status === 'REJECTED'">
                     {{ item.status === 'REJECTED' ? 'Motif du rejet' : 'Commentaire' }} :
@@ -265,6 +276,10 @@
         }
       </aside>
     </div>
+
+    @if (context.activeProject(); as project) {
+      <binov-corrective-actions [projectId]="project.id" [activityId]="line.activityId" />
+    }
   } @else if (loading()) {
     <p class="surface empty-hint">Chargement de l’activité…</p>
   }

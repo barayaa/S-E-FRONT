@@ -17,6 +17,9 @@ import {
   type ActivityTimeline,
   type Progress,
 } from './execution-api.model';
+import { EvidenceFieldComponent } from '../documents/evidence-field.component';
+import { EvidenceListComponent } from '../documents/evidence-list.component';
+import { CorrectiveActionsComponent } from './corrective-actions.component';
 import { ExecutionApiService } from './execution-api.service';
 
 /** Ce que le formulaire est en train de faire. */
@@ -42,7 +45,16 @@ const today = () => new Date().toISOString().slice(0, 10);
   selector: 'binov-activity-execution',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, ReactiveFormsModule, NzButtonModule, NzInputModule],
+  imports: [
+    DatePipe,
+    RouterLink,
+    ReactiveFormsModule,
+    NzButtonModule,
+    NzInputModule,
+    CorrectiveActionsComponent,
+    EvidenceFieldComponent,
+    EvidenceListComponent,
+  ],
   templateUrl: './activity-execution.component.html',
   styleUrls: ['./execution-page.scss', './activity-execution.scss'],
 })
@@ -75,6 +87,9 @@ export class ActivityExecutionComponent {
   });
 
   readonly decisionComment = new FormControl('', { nonNullable: true });
+
+  /** Pièces justificatives jointes à la déclaration en cours (photos, PV, listes…). */
+  readonly evidence = signal<string[]>([]);
 
   private readonly activityId = toSignal(
     this.route.paramMap.pipe(map((params) => params.get('activityId') ?? '')),
@@ -130,6 +145,7 @@ export class ActivityExecutionComponent {
       reportedAt: today(),
       comment: '',
     });
+    this.evidence.set([]);
     this.mode.set({ kind: 'new' });
     this.clearMessages();
   }
@@ -163,7 +179,11 @@ export class ActivityExecutionComponent {
     }
 
     const raw = this.form.getRawValue();
-    const input = { ...raw, quantityCompleted: raw.quantityCompleted ?? 0 };
+    const input = {
+      ...raw,
+      quantityCompleted: raw.quantityCompleted ?? 0,
+      evidenceDocumentIds: this.evidence(),
+    };
 
     const saved$ =
       mode.kind === 'new'
@@ -275,6 +295,7 @@ export class ActivityExecutionComponent {
       reportedAt: progress.reportedAt,
       comment: progress.comment ?? '',
     });
+    this.evidence.set([...(progress.evidenceDocumentIds ?? [])]);
   }
 
   private run(call$: Observable<unknown>, message: string): void {

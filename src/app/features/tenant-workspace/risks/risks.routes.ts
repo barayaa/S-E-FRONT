@@ -1,13 +1,15 @@
 import type { Routes } from '@angular/router';
-import { provideNotConnected } from '../data-source.providers';
-import { tenantUnsavedGuard } from '../administration/tenant-access.guard';
-import { RISKS_REPOSITORY } from './risks.repository';
-import { RisksStore } from './risks.store';
+
 export const RISKS_ROUTES: Routes = [
   {
     path: '',
-    providers: [provideNotConnected(RISKS_REPOSITORY, 'Risques'), RisksStore],
-    canDeactivate: [tenantUnsavedGuard],
-    loadComponent: () => import('./risks.component').then((module) => module.RisksComponent),
+    pathMatch: 'full',
+    loadComponent: () =>
+      import('./risks-page.component').then((module) => module.RisksPageComponent),
+  },
+  {
+    path: ':riskId',
+    loadComponent: () =>
+      import('./risk-detail.component').then((module) => module.RiskDetailComponent),
   },
 ];

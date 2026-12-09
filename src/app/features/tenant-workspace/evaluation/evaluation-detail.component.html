@@ -1,0 +1,872 @@
+<div class="page-stack">
+  <a class="back" routerLink="/tenant-workspace/modules/M07">‹ Évaluations</a>
+
+  @if (loading()) {
+    <section class="surface empty-hint"><p>Chargement de l’évaluation…</p></section>
+  } @else if (evaluation(); as current) {
+    <!-- En-tête et circuit ------------------------------------------------------------------- -->
+    <section class="surface hero">
+      <div class="hero-main">
+        <span class="type">Évaluation · {{ types[current.type].label }}</span>
+        <h1>{{ current.title }}</h1>
+        <p class="meta">
+          {{ date(current.plannedStart) }} → {{ date(current.plannedEnd) }} · Chef de mission :
+          {{ person(current.leadEvaluatorId) }}
+          @if (current.versionNumber > 0) {
+            · rapport v{{ current.versionNumber }}
+          }
+        </p>
+        <ol class="stepper">
+          @for (step of steps; track step; let index = $index) {
+            <li [class.reached]="index <= stepIndex()" [class.current]="index === stepIndex()">
+              <span>{{ index + 1 }}</span>
+              {{ statuses[step] }}
+            </li>
+          }
+        </ol>
+      </div>
+
+      <div class="score" [class.empty]="score() === null">
+        <strong>{{ score() !== null ? score()!.toFixed(1) : '—' }}</strong>
+        <span>/ 5</span>
+        <small>note globale pondérée</small>
+      </div>
+    </section>
+
+    @if (current.status === 'DRAFT' && current.rejectionReason) {
+      <p class="notice-box is-error">
+        <strong>Retournée pour correction :</strong> {{ current.rejectionReason }}
+      </p>
+    }
+    @if (error()) {
+      <p class="notice-box is-error" role="alert">{{ error() }}</p>
+    }
+    @if (success()) {
+      <p class="notice-box is-success" role="status">{{ success() }}</p>
+    }
+
+    <!-- Prochaine étape ------------------------------------------------------------------------ -->
+    <section class="surface next-step">
+      @if (editable()) {
+        <div class="checklist">
+          <h2>Avant de soumettre</h2>
+          <ul>
+            @for (check of checklist(); track check.label) {
+              <li [class.done]="check.done">
+                <span aria-hidden="true">{{ check.done ? '✓' : '○' }}</span>
+                <button type="button" class="link" (click)="tab.set(check.tab)">
+                  {{ check.label }}
+                </button>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
+      <div class="workflow">
+        @if (decision(); as active) {
+          <label>
+            {{
+              active === 'reject'
+                ? 'Que doit revoir l’équipe ? (obligatoire)'
+                : active === 'approve'
+                  ? 'Commentaire d’approbation (facultatif)'
+                  : 'Note de publication (facultatif)'
+            }}
+            <textarea nz-input rows="2" [formControl]="decisionText"></textarea>
+          </label>
+          <div class="form-actions">
+            <button nz-button (click)="decision.set(null)">Retour</button>
+            <button
+              nz-button
+              nzType="primary"
+              [nzDanger]="active === 'reject'"
+              [nzLoading]="busy()"
+              (click)="confirmDecision()"
+            >
+              Confirmer
+            </button>
+          </div>
+        } @else {
+          <p class="hint">
+            @switch (current.status) {
+              @case ('PLANNED') {
+                Cadrez l’évaluation puis démarrez la réalisation pour renseigner les questions.
+              }
+              @case ('DRAFT') {
+                Notez les critères, répondez aux questions, formulez constats et recommandations.
+              }
+              @case ('SUBMITTED') {
+                En attente d’approbation. L’évaluation n’est plus modifiable.
+              }
+              @case ('APPROVED') {
+                Approuvée. La publication fige le rapport et le rend consultable.
+              }
+              @case ('PUBLISHED') {
+                Rapport publié le {{ date(current.publishedAt) }}.
+              }
+            }
+          </p>
+          <div class="workflow-actions">
+            @if (current.status === 'PLANNED' && can('evaluation:start')) {
+              <button nz-button [nzLoading]="busy()" (click)="start()">
+                Démarrer la réalisation
+              </button>
+            }
+            @if (editable() && can('evaluation:submit')) {
+              <button
+                nz-button
+                nzType="primary"
+                [disabled]="!ready()"
+                [nzLoading]="busy()"
+                (click)="submit()"
+              >
+                Soumettre pour approbation
+              </button>
+            }
+            @if (current.status === 'SUBMITTED') {
+              @if (can('evaluation:approve')) {
+                <button nz-button nzType="primary" (click)="openDecision('approve')">
+                  Approuver
+                </button>
+              }
+              @if (can('evaluation:reject')) {
+                <button nz-button (click)="openDecision('reject')">
+                  Retourner pour correction
+                </button>
+              }
+            }
+            @if (current.status === 'APPROVED' && can('evaluation:publish')) {
+              <button nz-button nzType="primary" (click)="openDecision('publish')">
+                Publier le rapport
+              </button>
+            }
+            @if (can('evaluation:export')) {
+              <button nz-button (click)="download('pdf')">⬇ PDF</button>
+              <button nz-button (click)="download('csv')">⬇ CSV</button>
+            }
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- Onglets -------------------------------------------------------------------------------- -->
+    <nav class="pill-tabs" aria-label="Contenu de l’évaluation">
+      <button type="button" [class.active]="tab() === 'framing'" (click)="tab.set('framing')">
+        Cadrage
+      </button>
+      <button type="button" [class.active]="tab() === 'criteria'" (click)="tab.set('criteria')">
+        Critères <span class="count">{{ criteria().length }}/6</span>
+      </button>
+      <button type="button" [class.active]="tab() === 'questions'" (click)="tab.set('questions')">
+        Questions <span class="count">{{ questions().length }}</span>
+      </button>
+      <button type="button" [class.active]="tab() === 'findings'" (click)="tab.set('findings')">
+        Constats <span class="count">{{ findings().length }}</span>
+      </button>
+      @if (can('recommendation:read')) {
+        <button
+          type="button"
+          [class.active]="tab() === 'recommendations'"
+          (click)="tab.set('recommendations')"
+        >
+          Recommandations
+        </button>
+      }
+      @if (history().length) {
+        <button type="button" [class.active]="tab() === 'history'" (click)="tab.set('history')">
+          Historique
+        </button>
+      }
+    </nav>
+
+    @switch (tab()) {
+      <!-- Cadrage ---------------------------------------------------------------------------- -->
+      @case ('framing') {
+        <div class="framing">
+          <section class="surface block">
+            <header class="block-head">
+              <h2>Termes de référence</h2>
+              @if (canEdit() && !editingInfo()) {
+                <button nz-button nzSize="small" (click)="editInfo()">Modifier</button>
+              }
+            </header>
+            @if (editingInfo()) {
+              <form class="panel-form" [formGroup]="infoForm" (ngSubmit)="saveInfo()">
+                <div class="pair">
+                  <label>
+                    Type
+                    <select formControlName="type">
+                      @for (code of typeCodes; track code) {
+                        <option [value]="code">{{ types[code].label }}</option>
+                      }
+                    </select>
+                  </label>
+                  <label>
+                    Chef de mission
+                    <select formControlName="leadEvaluatorId">
+                      <option value="">À désigner</option>
+                      @for (member of team(); track member.userId) {
+                        <option [value]="member.userId">
+                          {{ member.firstName }} {{ member.lastName }}
+                        </option>
+                      }
+                    </select>
+                  </label>
+                </div>
+                <label>
+                  Intitulé
+                  <input nz-input formControlName="title" />
+                </label>
+                <label>
+                  Objectif
+                  <textarea nz-input rows="2" formControlName="objective"></textarea>
+                </label>
+                <label>
+                  Périmètre
+                  <input nz-input formControlName="scope" />
+                </label>
+                <label>
+                  Démarche méthodologique
+                  <textarea nz-input rows="3" formControlName="methodology"></textarea>
+                </label>
+                <div class="pair">
+                  <label>
+                    Début prévu
+                    <input nz-input type="date" formControlName="plannedStart" />
+                  </label>
+                  <label>
+                    Fin prévue
+                    <input nz-input type="date" formControlName="plannedEnd" />
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <button nz-button type="button" (click)="editingInfo.set(false)">Annuler</button>
+                  <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+                    Enregistrer
+                  </button>
+                </div>
+              </form>
+            } @else {
+              <dl class="facts">
+                <div class="wide">
+                  <dt>Objectif</dt>
+                  <dd>{{ current.objective || 'À préciser' }}</dd>
+                </div>
+                <div class="wide">
+                  <dt>Périmètre</dt>
+                  <dd>{{ current.scope || 'À préciser' }}</dd>
+                </div>
+                <div class="wide">
+                  <dt>Démarche méthodologique</dt>
+                  <dd>{{ current.methodology || 'À préciser' }}</dd>
+                </div>
+              </dl>
+            }
+          </section>
+
+          <div class="side-blocks">
+            <section class="surface block">
+              <header class="block-head">
+                <h2>Méthodes de collecte</h2>
+                @if (editable() && can('evaluation_method:create') && !addingMethod()) {
+                  <button nz-button nzSize="small" (click)="addingMethod.set(true)">
+                    + Méthode
+                  </button>
+                }
+              </header>
+              @if (addingMethod()) {
+                <form class="panel-form inline" [formGroup]="methodForm" (ngSubmit)="addMethod()">
+                  <input
+                    nz-input
+                    list="method-list"
+                    formControlName="method"
+                    placeholder="ex. Enquête ménages"
+                    aria-label="Méthode"
+                  />
+                  <datalist id="method-list">
+                    <option value="Enquête ménages"></option>
+                    <option value="Entretiens individuels"></option>
+                    <option value="Groupes de discussion"></option>
+                    <option value="Revue documentaire"></option>
+                    <option value="Observation directe"></option>
+                    <option value="Étude de cas"></option>
+                  </datalist>
+                  <input
+                    nz-input
+                    formControlName="sampling"
+                    placeholder="Échantillon (ex. 320 ménages)"
+                    aria-label="Échantillon"
+                  />
+                  <div class="form-actions">
+                    <button nz-button type="button" (click)="addingMethod.set(false)">
+                      Annuler
+                    </button>
+                    <button nz-button nzType="primary" type="submit">Ajouter</button>
+                  </div>
+                </form>
+              }
+              @for (method of methods(); track method.id) {
+                <div class="line">
+                  <div>
+                    <strong>{{ method.method }}</strong>
+                    @if (method.sampling) {
+                      <small>{{ method.sampling }}</small>
+                    }
+                  </div>
+                  @if (editable() && can('evaluation_method:delete')) {
+                    <button
+                      type="button"
+                      class="remove"
+                      aria-label="Retirer"
+                      (click)="removeMethod(method)"
+                    >
+                      ×
+                    </button>
+                  }
+                </div>
+              } @empty {
+                <p class="muted">Aucune méthode : au moins une est requise pour soumettre.</p>
+              }
+            </section>
+
+            <section class="surface block">
+              <header class="block-head"><h2>Équipe d’évaluation</h2></header>
+              @for (evaluator of evaluators(); track evaluator.id) {
+                <div class="line">
+                  <div>
+                    <strong>{{ person(evaluator.userId) }}</strong>
+                    <small>{{ evaluatorRoles[evaluator.role] }}</small>
+                  </div>
+                  @if (editable() && can('evaluation:assign')) {
+                    <button
+                      type="button"
+                      class="remove"
+                      aria-label="Retirer"
+                      (click)="removeEvaluator(evaluator)"
+                    >
+                      ×
+                    </button>
+                  }
+                </div>
+              } @empty {
+                <p class="muted">Personne n’est encore affecté.</p>
+              }
+              @if (editable() && can('evaluation:assign') && availableMembers().length) {
+                <form class="add-member" [formGroup]="evaluatorForm" (ngSubmit)="addEvaluator()">
+                  <select formControlName="userId" aria-label="Membre">
+                    <option value="">Ajouter un membre…</option>
+                    @for (member of availableMembers(); track member.userId) {
+                      <option [value]="member.userId">
+                        {{ member.firstName }} {{ member.lastName }}
+                      </option>
+                    }
+                  </select>
+                  <select formControlName="role" aria-label="Rôle">
+                    @for (code of roleCodes; track code) {
+                      <option [value]="code">{{ evaluatorRoles[code] }}</option>
+                    }
+                  </select>
+                  <button nz-button nzSize="small" type="submit">Ajouter</button>
+                </form>
+              }
+            </section>
+          </div>
+        </div>
+      }
+
+      <!-- Critères CAD-OCDE ------------------------------------------------------------------ -->
+      @case ('criteria') {
+        <p class="muted intro">
+          Notez chaque critère de 1 (très insatisfaisant) à 5 (très satisfaisant), en justifiant la
+          note. Le poids règle son influence sur la note globale.
+        </p>
+        <div class="criteria-grid">
+          @for (card of criterionCards(); track card.code) {
+            <article class="surface criterion" [class.rated]="!!card.score?.ratingValue">
+              <header>
+                <h3>{{ card.info.label }}</h3>
+                @if (card.score?.weight !== null && card.score?.weight !== undefined) {
+                  <small>poids {{ card.score.weight }}</small>
+                }
+              </header>
+              <p class="question">{{ card.info.question }}</p>
+
+              @if (editingCriterion() === card.code) {
+                <form
+                  class="panel-form"
+                  [formGroup]="criterionForm"
+                  (ngSubmit)="saveCriterion(card.code, card.score)"
+                >
+                  <div class="stars" role="radiogroup" aria-label="Note">
+                    @for (star of stars; track star) {
+                      <button
+                        type="button"
+                        role="radio"
+                        [attr.aria-checked]="criterionForm.controls.ratingValue.value === star"
+                        [class.on]="(criterionForm.controls.ratingValue.value ?? 0) >= star"
+                        [title]="ratingLabels[star]"
+                        (click)="rate(star)"
+                      >
+                        ★
+                      </button>
+                    }
+                    <small>{{ ratingLabels[criterionForm.controls.ratingValue.value ?? 0] }}</small>
+                  </div>
+                  <label>
+                    Analyse
+                    <textarea nz-input rows="3" formControlName="analysis"></textarea>
+                  </label>
+                  <label>
+                    Justification de la note
+                    <textarea nz-input rows="2" formControlName="justification"></textarea>
+                  </label>
+                  <div class="pair">
+                    <label>
+                      Poids
+                      <input nz-input type="number" min="0" step="0.5" formControlName="weight" />
+                    </label>
+                    <label>
+                      Sources
+                      <input nz-input formControlName="verificationSource" />
+                    </label>
+                  </div>
+                  <div class="form-actions">
+                    <button nz-button type="button" (click)="editingCriterion.set(null)">
+                      Annuler
+                    </button>
+                    <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+                      Enregistrer
+                    </button>
+                  </div>
+                </form>
+              } @else {
+                <div
+                  class="stars readonly"
+                  [attr.aria-label]="'Note ' + (card.score?.ratingValue ?? 0) + ' sur 5'"
+                >
+                  @for (star of stars; track star) {
+                    <span [class.on]="(card.score?.ratingValue ?? 0) >= star">★</span>
+                  }
+                  <small>{{ ratingLabels[card.score?.ratingValue ?? 0] }}</small>
+                </div>
+                @if (card.score?.analysis) {
+                  <p class="analysis">{{ card.score.analysis }}</p>
+                }
+                @if (card.score?.justification) {
+                  <p class="justification">{{ card.score.justification }}</p>
+                }
+                @if (
+                  editable() &&
+                  can(card.score ? 'evaluation_criterion:update' : 'evaluation_criterion:create')
+                ) {
+                  <button nz-button nzSize="small" (click)="editCriterion(card.code, card.score)">
+                    {{ card.score ? 'Modifier' : 'Noter ce critère' }}
+                  </button>
+                }
+              }
+            </article>
+          }
+        </div>
+      }
+
+      <!-- Questions évaluatives -------------------------------------------------------------- -->
+      @case ('questions') {
+        <section class="surface block">
+          <header class="block-head">
+            <h2>Questions évaluatives</h2>
+            @if (editable() && can('evaluation_question:create') && !addingQuestion()) {
+              <button nz-button nzSize="small" nzType="primary" (click)="openQuestion()">
+                + Question
+              </button>
+            }
+          </header>
+          @if (current.status === 'PLANNED' && questions().length) {
+            <p class="notice-box is-info">
+              Les réponses se saisissent une fois la réalisation démarrée.
+            </p>
+          }
+
+          @if (addingQuestion()) {
+            <form class="panel-form boxed" [formGroup]="questionForm" (ngSubmit)="addQuestion()">
+              <label>
+                Question <em>*</em>
+                <input
+                  nz-input
+                  formControlName="questionText"
+                  placeholder="ex. Les bénéficiaires ont-ils accès à l’eau toute l’année ?"
+                />
+              </label>
+              <div class="pair">
+                <label>
+                  Critère
+                  <select formControlName="criterion">
+                    <option value="">Général</option>
+                    @for (code of criterionCodes; track code) {
+                      <option [value]="code">{{ criteriaInfo[code].label }}</option>
+                    }
+                  </select>
+                </label>
+                <label>
+                  Type de réponse
+                  <select formControlName="responseType">
+                    @for (code of responseTypeCodes; track code) {
+                      <option [value]="code">{{ responseTypes[code] }}</option>
+                    }
+                  </select>
+                </label>
+              </div>
+              @if (isChoice()) {
+                <label>
+                  Options (une par ligne)
+                  <textarea nz-input rows="3" formControlName="options"></textarea>
+                </label>
+              }
+              <label>
+                Consigne
+                <input
+                  nz-input
+                  formControlName="guidance"
+                  placeholder="Où chercher l’information, comment juger…"
+                />
+              </label>
+              <label class="check">
+                <input type="checkbox" formControlName="required" />
+                Réponse obligatoire avant soumission
+              </label>
+              <div class="form-actions">
+                <button nz-button type="button" (click)="addingQuestion.set(false)">Annuler</button>
+                <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+                  Ajouter
+                </button>
+              </div>
+            </form>
+          }
+
+          @for (group of questionGroups(); track group.label) {
+            <h3 class="group">{{ group.label }}</h3>
+            @for (question of group.items; track question.id) {
+              <div class="question-row" [class.answered]="question.answered">
+                <span class="dot" aria-hidden="true">{{ question.answered ? '✓' : '' }}</span>
+                <div class="body">
+                  <strong>
+                    {{ question.questionText }}
+                    @if (question.required) {
+                      <em>*</em>
+                    }
+                  </strong>
+                  @if (question.guidance) {
+                    <small>{{ question.guidance }}</small>
+                  }
+
+                  @if (answering() === question.id) {
+                    <form
+                      class="panel-form answer"
+                      [formGroup]="answerForm"
+                      (ngSubmit)="saveAnswer(question)"
+                    >
+                      @switch (question.responseType) {
+                        @case ('YES_NO') {
+                          <div class="segmented">
+                            @for (option of ['OUI', 'NON']; track option) {
+                              <button
+                                type="button"
+                                [class.on]="answerForm.controls.text.value === option"
+                                (click)="answerForm.controls.text.setValue(option)"
+                              >
+                                {{ option === 'OUI' ? 'Oui' : 'Non' }}
+                              </button>
+                            }
+                          </div>
+                        }
+                        @case ('SCALE') {
+                          <label>
+                            {{ answerForm.controls.value.value ?? 0 }} / 100
+                            <input
+                              type="range"
+                              min="0"
+                              max="100"
+                              step="5"
+                              formControlName="value"
+                            />
+                          </label>
+                        }
+                        @case ('NUMBER') {
+                          <input
+                            nz-input
+                            type="number"
+                            formControlName="value"
+                            aria-label="Valeur"
+                          />
+                        }
+                        @case ('DATE') {
+                          <input nz-input type="date" formControlName="text" aria-label="Date" />
+                        }
+                        @case ('TEXT') {
+                          <textarea
+                            nz-input
+                            rows="3"
+                            formControlName="text"
+                            aria-label="Réponse"
+                          ></textarea>
+                        }
+                        @default {
+                          <div class="segmented wrap">
+                            @for (option of question.options; track option) {
+                              <button
+                                type="button"
+                                [class.on]="answerForm.controls.options.value.includes(option)"
+                                (click)="toggleOption(question, option)"
+                              >
+                                {{ option }}
+                              </button>
+                            }
+                          </div>
+                        }
+                      }
+                      <label>
+                        Éléments qui fondent la réponse
+                        <textarea nz-input rows="2" formControlName="justification"></textarea>
+                      </label>
+                      <div class="form-actions">
+                        <button nz-button type="button" (click)="answering.set(null)">
+                          Annuler
+                        </button>
+                        <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+                          Enregistrer
+                        </button>
+                      </div>
+                    </form>
+                  } @else if (question.answered) {
+                    <p class="answer-text">{{ answerText(question) }}</p>
+                    @if (question.responseJustification) {
+                      <small>{{ question.responseJustification }}</small>
+                    }
+                  }
+                </div>
+                <div class="row-tools">
+                  @if (canRespond() && answering() !== question.id) {
+                    <button nz-button nzSize="small" (click)="startAnswer(question)">
+                      {{ question.answered ? 'Modifier' : 'Répondre' }}
+                    </button>
+                  }
+                  @if (editable() && can('evaluation_question:delete') && !question.answered) {
+                    <button
+                      type="button"
+                      class="remove"
+                      aria-label="Supprimer"
+                      (click)="removeQuestion(question)"
+                    >
+                      ×
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          } @empty {
+            @if (!addingQuestion()) {
+              <p class="muted">Aucune question. Ajoutez les questions des termes de référence.</p>
+            }
+          }
+        </section>
+      }
+
+      <!-- Constats -------------------------------------------------------------------------- -->
+      @case ('findings') {
+        <section class="surface block">
+          <header class="block-head">
+            <h2>Constats</h2>
+            @if (editable() && can('evaluation_finding:create') && !addingFinding()) {
+              <button nz-button nzSize="small" nzType="primary" (click)="openFindingForm()">
+                + Constat
+              </button>
+            }
+          </header>
+
+          @if (addingFinding()) {
+            <form class="panel-form boxed" [formGroup]="findingForm" (ngSubmit)="addFinding()">
+              <label>
+                Constat <em>*</em>
+                <textarea
+                  nz-input
+                  rows="2"
+                  formControlName="findingText"
+                  placeholder="Ce que l’évaluation a observé"
+                ></textarea>
+              </label>
+              <label>
+                Analyse
+                <textarea
+                  nz-input
+                  rows="2"
+                  formControlName="analysis"
+                  placeholder="Causes, conséquences"
+                ></textarea>
+              </label>
+              <div class="pair">
+                <label>
+                  Critère
+                  <select formControlName="criterion">
+                    <option value="">Général</option>
+                    @for (code of criterionCodes; track code) {
+                      <option [value]="code">{{ criteriaInfo[code].label }}</option>
+                    }
+                  </select>
+                </label>
+                <label>
+                  Source
+                  <input
+                    nz-input
+                    formControlName="source"
+                    placeholder="ex. Groupes de discussion"
+                  />
+                </label>
+              </div>
+              <fieldset class="pills">
+                <legend>Importance</legend>
+                @for (code of importanceCodes; track code) {
+                  <label>
+                    <input type="radio" formControlName="importance" [value]="code" />
+                    {{ importances[code] }}
+                  </label>
+                }
+              </fieldset>
+              <div class="form-actions">
+                <button nz-button type="button" (click)="addingFinding.set(false)">Annuler</button>
+                <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+                  Ajouter
+                </button>
+              </div>
+            </form>
+          }
+
+          @for (finding of sortedFindings(); track finding.id) {
+            <article class="finding" [attr.data-importance]="finding.importance">
+              <button type="button" class="finding-head" (click)="toggleFinding(finding)">
+                <span class="importance">{{ importances[finding.importance ?? 'LOW'] }}</span>
+                <strong>{{ finding.findingText }}</strong>
+                @if (finding.criterion) {
+                  <small>{{ criteriaInfo[finding.criterion].label }}</small>
+                }
+                @if (finding.recommendationId) {
+                  <small class="linked">→ recommandation</small>
+                }
+              </button>
+              @if (openFinding() === finding.id) {
+                <div class="finding-body">
+                  @if (finding.analysis) {
+                    <p>{{ finding.analysis }}</p>
+                  }
+                  @if (finding.source) {
+                    <small>Source : {{ finding.source }}</small>
+                  }
+
+                  @if (evidence()[finding.id]; as items) {
+                    <h4>Preuves</h4>
+                    <binov-evidence-list [ids]="documentIds(items)" />
+                    @for (item of references(items); track item.id) {
+                      <div class="line">
+                        <span>📄 {{ item.reference }}</span>
+                        @if (editable() && can('evaluation_evidence:delete')) {
+                          <button
+                            type="button"
+                            class="remove"
+                            aria-label="Retirer"
+                            (click)="removeEvidence(finding, item)"
+                          >
+                            ×
+                          </button>
+                        }
+                      </div>
+                    }
+                    @if (!items.length) {
+                      <small class="muted">Aucune preuve rattachée.</small>
+                    }
+                  }
+
+                  @if (editable() && can('evaluation_evidence:create')) {
+                    <div class="evidence-add">
+                      <binov-evidence-field
+                        label="Ajouter des documents"
+                        relatedType="EVALUATION_FINDING"
+                        [projectId]="current.projectId"
+                        [(ids)]="findingDocs"
+                      />
+                      <input
+                        nz-input
+                        placeholder="ou une référence : rapport annuel 2025, p. 12…"
+                        [formControl]="referenceForm"
+                        aria-label="Référence"
+                      />
+                      <button
+                        nz-button
+                        nzSize="small"
+                        [nzLoading]="busy()"
+                        (click)="addEvidence(finding)"
+                      >
+                        Rattacher
+                      </button>
+                    </div>
+                  }
+
+                  <div class="actions">
+                    @if (!finding.recommendationId && can('recommendation:create')) {
+                      <button
+                        nz-button
+                        nzType="primary"
+                        nzSize="small"
+                        (click)="recommendFrom(finding)"
+                      >
+                        Formuler une recommandation
+                      </button>
+                    }
+                    @if (editable() && can('evaluation_finding:delete')) {
+                      <button nz-button nzSize="small" nzDanger (click)="removeFinding(finding)">
+                        Supprimer
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            </article>
+          } @empty {
+            @if (!addingFinding()) {
+              <p class="muted">Aucun constat. Les constats fondent les recommandations.</p>
+            }
+          }
+        </section>
+      }
+
+      <!-- Recommandations ---------------------------------------------------------------- -->
+      @case ('recommendations') {
+        <section class="surface">
+          <binov-recommendations
+            [projectId]="current.projectId"
+            [evaluationId]="current.id"
+            [findings]="findings()"
+            [team]="team()"
+            [fromFinding]="fromFinding()"
+            (changed)="onRecommendationsChanged()"
+          />
+        </section>
+      }
+
+      <!-- Historique ------------------------------------------------------------------------- -->
+      @case ('history') {
+        <section class="surface block">
+          <ol class="timeline">
+            @for (event of history(); track event.id) {
+              <li>
+                <strong>{{ historyLabel(event.action) }}</strong>
+                <small>{{ person(event.actorId) }} · {{ date(event.occurredAt) }}</small>
+                @if (event.comment) {
+                  <p>{{ event.comment }}</p>
+                }
+              </li>
+            }
+          </ol>
+        </section>
+      }
+    }
+  }
+</div>

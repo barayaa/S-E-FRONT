@@ -1,0 +1,367 @@
+<div class="page-stack">
+  <binov-page-header
+    title="Bénéficiaires"
+    description="Les personnes appuyées par vos projets, les interventions reçues et leur validation."
+  >
+    @if (canCreate()) {
+      <button nz-button nzType="primary" (click)="creating.set(true)">
+        <binov-icon name="plus" /> Enregistrer un bénéficiaire
+      </button>
+    }
+  </binov-page-header>
+
+  <!-- Périmètre -------------------------------------------------------------------------- -->
+  <section class="surface picker">
+    <div class="segmented" role="radiogroup" aria-label="Périmètre">
+      <button
+        type="button"
+        role="radio"
+        [attr.aria-checked]="scope() === 'project'"
+        [class.on]="scope() === 'project'"
+        (click)="scope.set('project')"
+      >
+        Un projet
+      </button>
+      <button
+        type="button"
+        role="radio"
+        [attr.aria-checked]="scope() === 'all'"
+        [class.on]="scope() === 'all'"
+        (click)="scope.set('all')"
+      >
+        Tous mes projets
+      </button>
+    </div>
+    @if (scope() === 'project') {
+      <select aria-label="Projet" [value]="project()?.id ?? ''" (change)="chooseProject($event)">
+        <option value="" [selected]="!project()">Choisir un projet</option>
+        @for (item of context.projects(); track item.id) {
+          <option [value]="item.id" [selected]="item.id === project()?.id">
+            {{ item.code }} · {{ item.name }}
+          </option>
+        }
+      </select>
+    } @else {
+      <small>Une personne suivie par plusieurs projets n’y apparaît qu’une fois.</small>
+    }
+  </section>
+
+  @if (error() && !creating()) {
+    <p class="notice-box is-error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="notice-box is-success" role="status">{{ success() }}</p>
+  }
+
+  @if (scope() === 'project' && !project()) {
+    <section class="surface empty-hint">
+      <strong>Choisissez un projet</strong>
+      <p>ou passez sur « Tous mes projets » pour voir l’ensemble du registre.</p>
+    </section>
+  } @else {
+    <!-- Chiffres clés dédoublonnés ---------------------------------------------------------- -->
+    @if (stats(); as figures) {
+      <section class="stat-strip" aria-label="Bénéficiaires touchés">
+        <div class="surface stat accent-blue">
+          <span>Personnes uniques</span>
+          <strong>{{ figures.uniqueBeneficiaries }}</strong>
+          <small>comptées une seule fois</small>
+        </div>
+        <div class="surface stat accent-green">
+          <span>Directs</span>
+          <strong>{{ figures.directBeneficiaries }}</strong>
+          <small>reçoivent l’appui eux-mêmes</small>
+        </div>
+        <div class="surface stat accent-teal">
+          <span>Indirects</span>
+          <strong>{{ figures.indirectBeneficiaries }}</strong>
+          <small>en profitent par leur entourage</small>
+        </div>
+        <div class="surface stat accent-amber">
+          <span>Ménages</span>
+          <strong>{{ figures.households }}</strong>
+          <small>{{ figures.totalIndividuals }} personne(s) au total</small>
+        </div>
+      </section>
+    }
+
+    <!-- Onglets ------------------------------------------------------------------------------ -->
+    <nav class="pill-tabs" aria-label="Vues">
+      <button type="button" [class.active]="view() === 'register'" (click)="view.set('register')">
+        Registre <span class="count">{{ beneficiaries().length }}</span>
+      </button>
+      @if (canReadInterventions()) {
+        <button
+          type="button"
+          [class.active]="view() === 'interventions'"
+          (click)="view.set('interventions')"
+        >
+          Interventions
+          @if (pendingCount()) {
+            <span class="count alert">{{ pendingCount() }} à valider</span>
+          }
+        </button>
+      }
+    </nav>
+
+    @if (view() === 'register') {
+      <section class="surface surface--flush register">
+        <div class="toolbar">
+          <div class="chips" role="group" aria-label="Statut">
+            <button
+              type="button"
+              [class.on]="statusFilter() === 'ACTIVE'"
+              (click)="statusFilter.set('ACTIVE')"
+            >
+              Actifs
+            </button>
+            <button
+              type="button"
+              [class.on]="statusFilter() === 'INACTIVE'"
+              (click)="statusFilter.set('INACTIVE')"
+            >
+              Inactifs
+            </button>
+            <button type="button" [class.on]="statusFilter() === ''" (click)="statusFilter.set('')">
+              Tous
+            </button>
+          </div>
+          <div class="chips" role="group" aria-label="Sexe et vulnérabilité">
+            <button
+              type="button"
+              [class.on]="genderFilter() === 'F'"
+              (click)="genderFilter.set(genderFilter() === 'F' ? '' : 'F')"
+            >
+              Femmes · {{ counts().women }}
+            </button>
+            <button
+              type="button"
+              [class.on]="genderFilter() === 'M'"
+              (click)="genderFilter.set(genderFilter() === 'M' ? '' : 'M')"
+            >
+              Hommes · {{ counts().men }}
+            </button>
+            <button
+              type="button"
+              [class.on]="vulnerableOnly()"
+              (click)="vulnerableOnly.set(!vulnerableOnly())"
+            >
+              Vulnérables · {{ counts().vulnerable }}
+            </button>
+          </div>
+          @if (canSearchNames()) {
+            <input
+              nz-input
+              class="search"
+              type="search"
+              placeholder="Rechercher un nom, un téléphone…"
+              [formControl]="search"
+            />
+          }
+        </div>
+
+        @if (restricted()) {
+          <p class="restricted">
+            Les noms sont masqués : votre rôle ne donne accès qu’aux données anonymisées.
+          </p>
+        }
+
+        @if (loading()) {
+          <div class="skeleton" aria-busy="true">
+            @for (line of [1, 2, 3, 4]; track line) {
+              <span></span>
+            }
+          </div>
+        } @else if (rows().length) {
+          <ul class="people">
+            @for (person of rows(); track person.id) {
+              <li>
+                <a [routerLink]="['/tenant-workspace/modules/M08', person.id]">
+                  <span class="avatar" [attr.data-gender]="person.gender">
+                    {{ initialsOf(person.fullName) }}
+                  </span>
+                  <span class="identity">
+                    <strong>{{ person.fullName ?? 'Identité protégée' }}</strong>
+                    <small>
+                      {{ person.gender ? genders[person.gender] : 'Sexe non précisé' }}
+                      @if (ageOf(person) !== null) {
+                        · {{ ageOf(person) }} ans
+                      }
+                      @if (village(person.villageId)) {
+                        · {{ village(person.villageId) }}
+                      }
+                    </small>
+                  </span>
+                  @if (person.vulnerabilityCategory && person.vulnerabilityCategory !== 'NONE') {
+                    <span class="tag vulnerable">
+                      {{ vulnerabilities[person.vulnerabilityCategory] }}
+                    </span>
+                  }
+                  <span class="tag" [attr.data-status]="person.status">
+                    {{ statuses[person.status] }}
+                  </span>
+                  <span class="chevron" aria-hidden="true">›</span>
+                </a>
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="empty-hint">
+            <strong>Aucun bénéficiaire</strong>
+            <p>
+              @if (beneficiaries().length) {
+                Aucun ne correspond aux filtres.
+                <button type="button" class="link" (click)="resetFilters()">Tout afficher</button>
+              } @else if (canCreate()) {
+                Enregistrez la première personne appuyée avec « Enregistrer un bénéficiaire ».
+              } @else {
+                Personne n’est encore enregistré dans ce périmètre.
+              }
+            </p>
+          </div>
+        }
+      </section>
+    }
+
+    @if (view() === 'interventions') {
+      <section class="surface surface--flush register">
+        <div class="toolbar">
+          <div class="chips" role="group" aria-label="Statut des interventions">
+            @for (code of interventionCodes; track code) {
+              <button
+                type="button"
+                [class.on]="interventionFilter() === code"
+                (click)="interventionFilter.set(code)"
+              >
+                {{ interventionStatuses[code] }} · {{ interventionCounts()[code] ?? 0 }}
+              </button>
+            }
+            <button
+              type="button"
+              [class.on]="interventionFilter() === 'all'"
+              (click)="interventionFilter.set('all')"
+            >
+              Toutes · {{ interventionCounts()['all'] }}
+            </button>
+          </div>
+        </div>
+
+        @if (interventionRows().length) {
+          <ul class="interventions">
+            @for (item of interventionRows(); track item.id) {
+              <li [attr.data-status]="item.status">
+                <div class="when">
+                  <strong
+                    >{{ item.occurredAt.slice(8, 10) }}/{{ item.occurredAt.slice(5, 7) }}</strong
+                  >
+                  <small>{{ item.occurredAt.slice(0, 4) }}</small>
+                </div>
+                <div class="what">
+                  <strong>{{ item.type }}</strong>
+                  <small>
+                    @if (item.beneficiaryId) {
+                      <a [routerLink]="['/tenant-workspace/modules/M08', item.beneficiaryId]">
+                        {{ item.beneficiaryName ?? 'Bénéficiaire' }}
+                      </a>
+                    } @else if (item.householdCode) {
+                      Ménage {{ item.householdCode }}
+                    }
+                    @if (item.quantity !== null) {
+                      · {{ item.quantity }} {{ item.unit }}
+                    }
+                    · {{ item.directIndirect === 'DIRECT' ? 'direct' : 'indirect' }}
+                  </small>
+                  @if (item.rejectionReason) {
+                    <p class="reason">Rejet : {{ item.rejectionReason }}</p>
+                  }
+                  <binov-evidence-list [ids]="item.evidenceDocumentIds" />
+                </div>
+                <span class="tag" [attr.data-status]="item.status">
+                  {{ interventionStatuses[item.status] }}
+                </span>
+                <div class="row-actions">
+                  @if (item.status === 'SUBMITTED') {
+                    @if (canReject()) {
+                      <button nz-button nzSize="small" (click)="startReject(item)">Rejeter</button>
+                    }
+                    @if (canValidate()) {
+                      <button
+                        nz-button
+                        nzSize="small"
+                        nzType="primary"
+                        [nzLoading]="busyId() === item.id"
+                        (click)="validate(item)"
+                      >
+                        Valider
+                      </button>
+                    }
+                  }
+                  @if ((item.status === 'DRAFT' || item.status === 'REJECTED') && canSubmit()) {
+                    <button
+                      nz-button
+                      nzSize="small"
+                      [nzLoading]="busyId() === item.id"
+                      (click)="submit(item)"
+                    >
+                      Soumettre
+                    </button>
+                  }
+                </div>
+                @if (rejecting()?.id === item.id) {
+                  <div class="reject-box">
+                    <textarea
+                      nz-input
+                      rows="2"
+                      placeholder="Motif du rejet (ce qu’il faut corriger)"
+                      [formControl]="rejectReason"
+                    ></textarea>
+                    <div>
+                      <button nz-button nzSize="small" (click)="rejecting.set(null)">
+                        Annuler
+                      </button>
+                      <button
+                        nz-button
+                        nzSize="small"
+                        nzDanger
+                        [nzLoading]="busyId() === item.id"
+                        (click)="confirmReject()"
+                      >
+                        Confirmer le rejet
+                      </button>
+                    </div>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="empty-hint">
+            <strong>Aucune intervention ici</strong>
+            <p>Les interventions s’enregistrent depuis la fiche de chaque bénéficiaire.</p>
+          </div>
+        }
+      </section>
+    }
+  }
+</div>
+
+<!-- Enregistrement ----------------------------------------------------------------------------- -->
+@if (creating()) {
+  <div class="backdrop" (click)="creating.set(false)"></div>
+  <aside class="drawer" role="dialog" aria-label="Enregistrer un bénéficiaire">
+    <header class="drawer-head">
+      <strong>Enregistrer un bénéficiaire</strong>
+      <button type="button" class="close" aria-label="Fermer" (click)="creating.set(false)">
+        ×
+      </button>
+    </header>
+    <div class="drawer-body">
+      <binov-beneficiary-form
+        [projectId]="scope() === 'project' ? (project()?.id ?? null) : null"
+        [projectName]="project()?.name ?? ''"
+        (saved)="onCreated($event)"
+        (cancelled)="creating.set(false)"
+      />
+    </div>
+  </aside>
+}

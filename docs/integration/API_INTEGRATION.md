@@ -40,7 +40,7 @@ refus du jeton rejoué, 401 sans jeton, proxy Angular.
 - `administration/http-tenant-administration.repository.ts` : lecture seule
   (utilisateur courant et droits effectifs, utilisateurs, régions, bailleurs, partenaires).
 - `api-tenant-workspace-source.ts` : espace organisation construit depuis `/auth/me` ;
-  menu limité aux modules raccordés (`API_CONNECTED_MODULES`, aujourd'hui M01).
+  menu limité aux modules raccordés (`API_CONNECTED_MODULES`, aujourd'hui M01 à M10).
 - `data-source.providers.ts` : `provideDataSource` (démo ou HTTP) et `provideDemoOnly`
   (modules non raccordés : message « pas encore raccordé » en mode API).
 - Dépôts et stores M01 et administration désormais asynchrones (`Observable`).
@@ -116,24 +116,60 @@ Module réécrit sur le contrat backend (`indicators/indicator-api.*`, `indicato
 Rôles : SE crée et mesure ; COORD, DIR et CP valident et gèrent les cibles.
 Vérifié contre le backend réel (cycle complet) ; 4 tests ajoutés.
 
-## Cartographie dépôts front → endpoints (tranches suivantes)
-| Ordre | Dépôt front (démo) | Endpoints backend |
-|---|---|---|
-| 2 | `TENANT_WORKSPACE_SOURCE`, `TENANT_ADMINISTRATION_REPOSITORY` (M0) | `/auth/me`, `/users`, `/roles`, `/permissions`, `/settings`, `/referentials`, `/audit`, `/notifications/preferences` |
-| 3 | `PROJECT_REPOSITORY` (M01) | `/projects` (29), `/components`, `/subcomponents`, `/objectives`, `/donors`, partenaires, `/projects/{id}/budget-lines`, `/projects/{id}/shares` |
-| 4 | `LOGICAL_FRAMEWORK_REPOSITORY` (M02) | `/logframes`, `/projects/{id}/logframes`, `/results`, `/assumptions` |
-| 5 | `INDICATOR_REPOSITORY` (M03) | `/indicators`, `/targets`, `/realisations` |
-| 6 | `EXECUTION_REPOSITORY`, `FINANCE_REPOSITORY` (M05) | `/activities`, exécution, `/corrective-actions`, missions terrain, budget-lines |
-| 7 | Vue d'ensemble, synthèse, rapports (M06) | `/dashboards/*` (client prêt), `/reports`, `/exports` |
-| 8 | `COLLECTION_REPOSITORY` (M04) | `/forms`, `/submissions`, `/sync`, `/attachments`, `/imports` |
-| 9 | M07, M08, M09, M10 | évaluations, bénéficiaires, `/privacy/erasure-requests`, risques, documents |
+## Étapes 5 à 11 — modules M05 à M10 et synthèse (9 décembre 2026)
 
-Chaque tranche : dépôt HTTP implémentant l'interface existante, provider choisi par
-`DATA_ACCESS_MODE`, aucun repli vers la démonstration, tests avec `HttpTestingController`.
-Écart de forme : les dépôts démo sont **synchrones** (`read()`), les dépôts API seront
-**asynchrones** ; les stores devront passer en Observable/Signals au fil des tranches.
+Chaque module a son modèle (`*-api.model.ts`, copie du contrat backend) et son service
+(`*-api.service.ts`) ; les écrans n'appellent jamais `HttpClient` directement.
 
-## Limite actuelle
-En mode API, la connexion aboutit, mais l'espace organisation ne s'ouvre pas encore :
-ses dépôts d'administration et métier sont en mémoire et refusent ce mode
-(`assertDemoAdapter`). C'est l'objet de la tranche 2 (M0).
+| Module | Dossier | Fichiers principaux | Endpoints |
+|---|---|---|---|
+| M05 Exécution | `execution/` | `execution-api.*`, `activity-execution`, `corrective-action*`, `field-mission*` | `/activities/**`, `/corrective-actions/**`, `/field-missions/**` |
+| M09 Risques | `risks/` | `risk-api.*`, `risks-page`, `risk-detail`, `risk-score-picker` | `/risks/**`, `/mitigations/**` |
+| M10 Bibliothèque | `documents/` | `document-api.*`, `documents-page`, `evidence-field`, `evidence-list` | `/documents/**` |
+| M08 Bénéficiaires | `beneficiaries/` | `beneficiary-api.*`, `beneficiaries-page`, `beneficiary-form`, `beneficiary-detail` | `/beneficiaries/**`, `/interventions/**` |
+| M04 Collecte | `collection/` | `collection-api.*`, `collection-page`, `form-designer`, `form-renderer`, `submission-page`, `collection-import*` | `/forms/**`, `/submissions/**`, `/attachments/**`, `/imports/collections` |
+| M07 Évaluation | `evaluation/` | `evaluation-api.*`, `evaluations-page`, `evaluation-detail`, `recommendations` | `/evaluations/**`, `/evaluation-*/**`, `/findings/**`, `/recommendations/**` |
+| M06 Analyse et reporting | `reporting/` | `reporting-api.*`, `reporting-page`, `analysis`, `reports` | `/dashboards/**`, `/reports/**` |
+| Synthèse du projet | `synthesis/` | `project-synthesis` | M01, M02, M03, M05, `/dashboards/projects/{id}`, `/recommendations` |
+
+Points communs :
+- **Pièces justificatives** : `binov-evidence-field` dépose un document (catégorie « Pièce
+  justificative », confidentialité projet) ou le choisit dans la bibliothèque ; ses
+  identifiants partent dans `evidenceDocumentIds`. `binov-evidence-list` les affiche.
+- **Droits** : chaque bouton est conditionné par la permission backend
+  (`AuthSessionService.has`) ; le serveur reste la seule frontière de sécurité.
+- **Paramètres de route** lus par `toSignal(route.paramMap)` (pas de liaison des entrées de
+  composant aux paramètres dans cette application).
+- **Styles communs** des modules : `workspace-common.scss` (tiroirs, formulaires, étapes,
+  chronologie, pastilles d'état).
+
+Particularités :
+- **M04** : l'import accepte un export KoboToolbox, ODK, SurveyCTO ou un tableur ; les colonnes
+  sont reconnues automatiquement, les valeurs converties, puis le fichier part au format du
+  serveur (`clientUuid`, `payloadJson`…). Un identifiant non UUID devient un UUID stable
+  (SHA-256) pour que le serveur écarte les doublons à la réimportation. La connexion directe à
+  l'API Kobo doit se faire côté serveur (jeton), voir B43. **Pas de saisie hors ligne dans le
+  site** : elle relève de l'application Android (`/forms/{id}/offline-package`, `/sync/batch`).
+- **M06** : les rapports « Réalisations » et « Bénéficiaires » ne sont pas proposés (B46) ;
+  la période est enregistrée mais ignorée par le serveur (B47) ; « Publier » n'apparaît
+  qu'après approbation (B48) ; partage nominatif seulement (B49).
+- **M07** : la soumission reprend les contrôles du serveur (période, méthode, critère,
+  questions obligatoires) dans une liste « Avant de soumettre ».
+- **Synthèse** : chaque bloc est chargé séparément ; une source refusée (403) ou en erreur
+  n'empêche pas d'afficher les autres.
+
+## État des modules
+
+| Module | État |
+|---|---|
+| M01, M03, M04, M05, M06, M07, M08, M09, M10 | Raccordés |
+| M02 Cadre logique | Raccordé, **bloqué par B18** dès qu'un cadre contient un résultat |
+| Budget et finances (`/finances`) | **Masqué** : deviendra le module complémentaire M11, voir `../cadrage/M11_GESTION_FINANCIERE.md` |
+| Administration BINOV (console éditeur) | Démonstration en mémoire : pas d'API SaaS côté backend |
+
+## Vérifications
+
+Prettier et `npm run build:development` à chaque module. Sur décision de l'utilisateur,
+**aucun test n'a été écrit ni lancé pour les modules M04 à M10 et la synthèse**, et aucune
+vérification n'a été faite dans le navigateur : la recette visuelle est faite par
+l'utilisateur (`../guide/RECETTE_API.md`).

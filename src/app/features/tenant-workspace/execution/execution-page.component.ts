@@ -18,10 +18,12 @@ import {
   type ExecutionSummary,
   type PendingProgress,
 } from './execution-api.model';
+import { CorrectiveActionsComponent } from './corrective-actions.component';
 import { ExecutionApiService } from './execution-api.service';
+import { FieldMissionsComponent } from './field-missions.component';
 
 type Filter = 'all' | 'running' | 'late' | 'blocked' | 'done';
-type View = 'activities' | 'pending';
+type View = 'activities' | 'pending' | 'corrective' | 'missions';
 
 const FILTERS: readonly { readonly code: Filter; readonly label: string }[] = [
   { code: 'all', label: 'Toutes' },
@@ -44,6 +46,8 @@ const FILTERS: readonly { readonly code: Filter; readonly label: string }[] = [
     NzInputModule,
     IconComponent,
     PageHeaderComponent,
+    CorrectiveActionsComponent,
+    FieldMissionsComponent,
   ],
   templateUrl: './execution-page.component.html',
   styleUrl: './execution-page.scss',
@@ -70,6 +74,7 @@ export class ExecutionPageComponent {
 
   readonly project = computed(() => this.context.activeProject());
   readonly canValidate = computed(() => this.session.has('progress:validate'));
+  readonly canReadMissions = computed(() => this.session.has('field_mission:read'));
 
   // Lecture -------------------------------------------------------------------------
 
@@ -94,6 +99,11 @@ export class ExecutionPageComponent {
       .filter((item) => normalize(item.name).includes(term))
       .sort((a, b) => Number(b.overdue) - Number(a.overdue) || b.daysLate - a.daysLate);
   });
+
+  /** Actions correctives ouvertes, d'après le résumé serveur (somme par activité). */
+  readonly openCorrective = computed(() =>
+    this.activities().reduce((sum, item) => sum + item.openCorrectiveActions, 0),
+  );
 
   readonly rate = computed(() => this.summary()?.projectExecutionRate ?? null);
 

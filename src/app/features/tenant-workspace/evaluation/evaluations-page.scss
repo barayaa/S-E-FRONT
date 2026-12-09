@@ -1,0 +1,137 @@
+.eval-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.eval-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-top: 3px solid #cbd5e1;
+  color: inherit;
+  transition: box-shadow 0.2s ease;
+
+  &:hover {
+    box-shadow: var(--binov-card-shadow-hover);
+  }
+
+  &[data-status='DRAFT'] {
+    border-top-color: #1f5fd6;
+  }
+
+  &[data-status='SUBMITTED'],
+  &[data-status='APPROVED'] {
+    border-top-color: #d97706;
+  }
+
+  &[data-status='PUBLISHED'] {
+    border-top-color: #16a34a;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #0f1f38;
+  }
+
+  .meta {
+    margin: 0;
+    font-size: 12.5px;
+    color: #64748b;
+  }
+}
+
+.type {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #1f5fd6;
+}
+
+.mini-steps {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    height: 5px;
+    border-radius: 999px;
+    background: #e2e8f0;
+
+    &.reached {
+      background: #1f5fd6;
+    }
+  }
+}
+
+.returned {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fef2f2;
+  font-size: 12px;
+  color: #991b1b;
+}
+
+.recos {
+  font-size: 12px;
+  font-weight: 600;
+  color: #7c3aed;
+}
+
+.type-cards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 650;
+    color: #475569;
+  }
+
+  label {
+    gap: 2px !important;
+    padding: 10px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    cursor: pointer;
+
+    input {
+      display: none;
+    }
+
+    strong {
+      font-size: 13.5px;
+      color: #0f1f38;
+    }
+
+    small {
+      font-weight: 400;
+      color: #64748b;
+    }
+
+    &:has(input:checked) {
+      border-color: #1f5fd6;
+      background: #eff6ff;
+      box-shadow: 0 0 0 1px #1f5fd6;
+    }
+  }
+}
