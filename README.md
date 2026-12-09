@@ -252,7 +252,7 @@ Code et noms techniques en anglais, textes et commentaires en français.
 | Document | Contenu |
 |---|---|
 | [`docs/integration/API_INTEGRATION.md`](docs/integration/API_INTEGRATION.md) | Intégration étape par étape, endpoints utilisés |
-| [`docs/integration/BACKEND_TOPO.md`](docs/integration/BACKEND_TOPO.md) | Routes du backend et retours B1–B49 |
+| [`docs/integration/BACKEND_TOPO.md`](docs/integration/BACKEND_TOPO.md) | Routes du backend et retours B1–B51 |
 | [`docs/cadrage/M11_GESTION_FINANCIERE.md`](docs/cadrage/M11_GESTION_FINANCIERE.md) | Cadrage du futur module M11 Gestion financière (SYCEBNL, circuits de validation, exemple complet) |
 | [`docs/guide/RECETTE_API.md`](docs/guide/RECETTE_API.md) | Parcours de test complet, rôle par rôle |
 | [`docs/SESSION_HANDOFF.md`](docs/SESSION_HANDOFF.md) | Dernier état d'avancement |

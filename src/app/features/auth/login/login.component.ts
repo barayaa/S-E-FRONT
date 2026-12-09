@@ -64,7 +64,11 @@ export class LoginComponent {
       validators: [Validators.required, Validators.email],
     }),
     password: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    mfaCode: new FormControl('', { nonNullable: true }),
   });
+
+  /** Le serveur ne signale pas qu'un code est attendu (B50) : l'utilisateur l'indique lui-même. */
+  readonly useMfa = signal(false);
 
   /** Étape imposée par le backend (`mustChangePassword`) avant d'ouvrir l'espace. */
   readonly mustChange = signal(false);
@@ -147,10 +151,11 @@ export class LoginComponent {
 
   /** Connexion réelle : jetons du backend, profil `/auth/me`, puis espace organisation. */
   private signInToOrganization(): void {
-    const { email, password } = this.form.getRawValue();
+    const { email, password, mfaCode } = this.form.getRawValue();
+    const code = this.useMfa() ? mfaCode.replace(/\s/g, '') : undefined;
 
     this.auth
-      .login(email, password)
+      .login(email, password, code || undefined)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (me) => {
@@ -165,8 +170,9 @@ export class LoginComponent {
         },
         error: (error: unknown) => {
           this.form.controls.password.reset();
+          this.form.controls.mfaCode.reset();
           this.loading.set(false);
-          this.errorMessage.set(ApiError.from(error).message);
+          this.errorMessage.set(this.loginError(ApiError.from(error)));
         },
       });
   }
@@ -185,9 +191,26 @@ export class LoginComponent {
             this.errorMessage.set(failure.message);
             return;
           }
+          // Sans serveur d'envoi configuré, annoncer un e-mail serait mentir.
+          if (failure.code === 'SERVICE_UNAVAILABLE') {
+            this.loading.set(false);
+            this.errorMessage.set(
+              'L’envoi d’e-mails n’est pas configuré. Demandez à votre administrateur de ' +
+                'réinitialiser votre mot de passe.',
+            );
+            return;
+          }
           this.showResetSent();
         },
       });
+  }
+
+  /** Avec un code de vérification, un refus peut aussi venir d'un code faux ou expiré. */
+  private loginError(failure: ApiError): string {
+    if (this.useMfa() && failure.code === 'INVALID_CREDENTIALS') {
+      return 'Adresse e-mail, mot de passe ou code de vérification incorrect.';
+    }
+    return failure.message;
   }
 
   /** Espace d'administration BINOV : démonstration locale, aucun mot de passe transmis. */

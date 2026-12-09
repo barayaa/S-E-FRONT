@@ -10,8 +10,8 @@ import { environment } from '../../../environments/environment';
 const PUBLIC = [
   '/v1/auth/login',
   '/v1/auth/refresh',
-  '/v1/auth/password/forgot',
-  '/v1/auth/password/reset',
+  '/v1/auth/forgot-password',
+  '/v1/auth/reset-password',
 ];
 
 const withToken = (request: HttpRequest<unknown>, token: string | null) =>

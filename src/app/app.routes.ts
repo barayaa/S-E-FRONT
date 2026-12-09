@@ -23,6 +23,14 @@ export const routes: Routes = [
       import('./features/auth/login/login.component').then((m) => m.LoginComponent),
   },
   {
+    path: 'reinitialiser-mot-de-passe',
+    title: 'Nouveau mot de passe | BINOV',
+    loadComponent: () =>
+      import('./features/auth/reset-password/reset-password.component').then(
+        (module) => module.ResetPasswordComponent,
+      ),
+  },
+  {
     path: 'invitation/:id/:revision',
     providers: [
       { provide: ADMINISTRATOR_INVITATION_ACCESS, useFactory: createAdministratorInvitationAccess },
