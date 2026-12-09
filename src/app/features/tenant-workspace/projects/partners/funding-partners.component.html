@@ -1,0 +1,162 @@
+<binov-page-header
+  title="Bailleurs et partenaires"
+  description="Référentiel utilisé dans les fiches projet"
+>
+  <a nz-button routerLink="/tenant-workspace/modules/M01">Retour au portefeuille</a>
+</binov-page-header>
+
+<div class="kind-tabs" role="tablist">
+  @for (item of kinds; track item) {
+    <button
+      type="button"
+      role="tab"
+      [class.active]="kind() === item"
+      [attr.aria-selected]="kind() === item"
+      (click)="select(item)"
+    >
+      {{ labels[item].plural }}
+    </button>
+  }
+</div>
+
+<section class="detail-section">
+  <div class="section-head">
+    <div>
+      <h2>{{ labels[kind()].plural }}</h2>
+      <p>{{ visible().length }} {{ labels[kind()].singular }}(s) affiché(s)</p>
+    </div>
+    <div class="row-actions">
+      <label class="archived-toggle">
+        <input
+          type="checkbox"
+          [checked]="showArchived()"
+          (change)="showArchived.set(!showArchived())"
+        />
+        Afficher les archivés
+      </label>
+      @if (canEdit() && !formOpen()) {
+        <button nz-button nzType="primary" type="button" (click)="openCreate()">
+          Nouveau {{ labels[kind()].singular }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (error()) {
+    <p class="feedback error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="feedback success" role="status">{{ success() }}</p>
+  }
+
+  @if (formOpen()) {
+    <form class="inline-form" [formGroup]="form" (ngSubmit)="save()">
+      <label>
+        Nom
+        <input nz-input formControlName="name" />
+      </label>
+      <label>
+        Code
+        <input nz-input formControlName="code" placeholder="Ex. UE" />
+      </label>
+      <label>
+        Type
+        <select formControlName="type">
+          <option value="">Non précisé</option>
+          @for (option of typeOptions(); track option[0]) {
+            <option [value]="option[0]">{{ option[1] }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Pays
+        <input nz-input formControlName="country" />
+      </label>
+      <label>
+        Contact
+        <input nz-input formControlName="contactName" />
+      </label>
+      <label>
+        E-mail du contact
+        <input nz-input type="email" formControlName="contactEmail" />
+      </label>
+      <label>
+        Téléphone
+        <input nz-input formControlName="contactPhone" />
+      </label>
+      <label>
+        Site web
+        <input nz-input formControlName="website" />
+      </label>
+      <div class="row-actions">
+        <button nz-button type="button" (click)="cancel()">Annuler</button>
+        <button nz-button nzType="primary" type="submit" [nzLoading]="saving()">Enregistrer</button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <p class="empty">Chargement…</p>
+  } @else {
+    <table class="partners">
+      <thead>
+        <tr>
+          <th>Nom</th>
+          <th>Type</th>
+          <th>Pays</th>
+          <th>Contact</th>
+          @if (kind() === 'donors') {
+            <th>Projets</th>
+          }
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of visible(); track item.id) {
+          <tr [class.archived]="!item.active">
+            <td>
+              <strong>{{ item.name }}</strong>
+              @if (item.code) {
+                <small>{{ item.code }}</small>
+              }
+              @if (!item.active) {
+                <small>Archivé{{ item.archiveReason ? ' · ' + item.archiveReason : '' }}</small>
+              }
+            </td>
+            <td>{{ item.type ? (types[kind()][item.type] ?? item.type) : '—' }}</td>
+            <td>{{ item.country || '—' }}</td>
+            <td>
+              {{ item.contactName || '—' }}
+              @if (item.contactEmail) {
+                <small>{{ item.contactEmail }}</small>
+              }
+            </td>
+            @if (kind() === 'donors') {
+              <td>{{ item.projectCount ?? 0 }}</td>
+            }
+            <td class="actions">
+              @if (canEdit()) {
+                @if (item.active) {
+                  <button nz-button nzType="link" type="button" (click)="openEdit(item)">
+                    Modifier
+                  </button>
+                  <button nz-button nzType="link" nzDanger type="button" (click)="archive(item)">
+                    Archiver
+                  </button>
+                } @else {
+                  <button nz-button nzType="link" type="button" (click)="restore(item)">
+                    Restaurer
+                  </button>
+                }
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="empty">Aucun {{ labels[kind()].singular }} enregistré.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>

@@ -1,0 +1,232 @@
+<binov-page-header
+  title="Organisations"
+  description="Gérez les organisations clientes et suivez l’ouverture de leurs environnements."
+>
+  <a nz-button nzType="primary" routerLink="nouvelle"
+    ><binov-icon name="plus" /> Nouvelle organisation</a
+  >
+</binov-page-header>
+
+<section class="panel directory" aria-label="Répertoire des organisations">
+  <div class="directory-heading">
+    <div>
+      <h2>Répertoire des clients</h2>
+      <p>
+        {{ store.summary().total }} organisations enregistrées
+        @if (store.summary().archived) {
+          · {{ store.summary().archived }} archivées
+        }
+      </p>
+    </div>
+    <button nz-button (click)="store.load(true)" [disabled]="store.loading()">
+      <binov-icon name="refresh" /> Actualiser
+    </button>
+  </div>
+  <form
+    class="filters"
+    [formGroup]="filters"
+    (submit)="$event.preventDefault()"
+    aria-label="Recherche et filtres"
+  >
+    <div class="search">
+      <label for="org-search">Rechercher une organisation</label
+      ><input
+        nz-input
+        id="org-search"
+        formControlName="search"
+        placeholder="Nom, sigle ou identifiant…"
+        type="search"
+      />
+    </div>
+    <div>
+      <label for="org-status">Statut administratif</label
+      ><select id="org-status" formControlName="status">
+        <option value="">Tous les statuts</option>
+        @for (key of statusKeys; track key) {
+          <option [value]="key">{{ statuses[key].label }}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label for="org-type">Type d’organisation</label
+      ><select id="org-type" formControlName="type">
+        <option value="">Tous les types</option>
+        @for (type of types; track type) {
+          <option [value]="type">{{ type }}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label for="org-license">État de licence</label
+      ><select id="org-license" formControlName="license">
+        <option value="">Toutes les licences</option>
+        @for (key of licenseKeys; track key) {
+          <option [value]="key">{{ licenses[key].label }}</option>
+        }
+      </select>
+    </div>
+    <button class="reset" type="button" (click)="reset()">Réinitialiser</button>
+  </form>
+  @if (store.loading() || store.licenseStore.loading()) {
+    <binov-loading-state />
+  } @else if (store.error() || store.licenseStore.error()) {
+    <div class="error-state" role="alert">
+      <h2>Chargement indisponible</h2>
+      <p>{{ store.error() || store.licenseStore.error() }}</p>
+      <button nz-button (click)="store.load(true)">Réessayer</button>
+    </div>
+  } @else if (!filtered().length) {
+    <binov-empty-state
+      [title]="store.summary().total ? 'Aucune organisation trouvée' : 'Votre répertoire est vide'"
+      [description]="
+        store.summary().total
+          ? 'Essayez un autre nom ou élargissez vos filtres.'
+          : 'Enregistrez les informations de votre première organisation cliente.'
+      "
+    >
+      @if (store.summary().total) {
+        <button nz-button (click)="reset()">Effacer les filtres</button>
+      } @else {
+        <a nz-button nzType="primary" routerLink="nouvelle">Nouvelle organisation</a>
+      }
+    </binov-empty-state>
+  } @else {
+    <div class="table-scroll" tabindex="0" aria-label="Liste des organisations, tableau défilant">
+      <table>
+        <caption class="sr-only">
+          Organisations clientes, états et actions d’administration
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Organisation</th>
+            <th scope="col">Type</th>
+            <th scope="col">Statut</th>
+            <th scope="col">Licence</th>
+            <th scope="col">Modules attribués</th>
+            <th scope="col">Création</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (org of rows(); track org.id) {
+            <tr>
+              <td>
+                <a class="organization-name" [routerLink]="[org.id]"
+                  ><span class="avatar">{{ org.name.slice(0, 2).toUpperCase() }}</span
+                  ><span
+                    ><strong>{{ org.name }}</strong
+                    ><small>{{ org.id }} · {{ org.country }}</small></span
+                  ></a
+                >
+              </td>
+              <td>{{ org.type }}</td>
+              <td>
+                <binov-status-badge
+                  [label]="statuses[org.status].label"
+                  [tone]="statuses[org.status].tone"
+                />
+              </td>
+              <td>
+                <binov-status-badge
+                  [label]="licenses[org.license].label"
+                  [tone]="licenses[org.license].tone"
+                />
+              </td>
+              <td>
+                <span class="module-count">{{ org.modules.length }}</span>
+              </td>
+              <td class="date">{{ org.createdAt | date: 'dd/MM/yyyy' }}</td>
+              <td>
+                <button
+                  nz-button
+                  nz-dropdown
+                  [nzDropdownMenu]="actions"
+                  nzTrigger="click"
+                  [attr.aria-label]="'Actions pour ' + org.name"
+                >
+                  Actions
+                </button>
+                <nz-dropdown-menu #actions="nzDropdownMenu"
+                  ><ul nz-menu>
+                    <li nz-menu-item><a [routerLink]="[org.id]">Consulter</a></li>
+                    @if (org.status !== 'archived') {
+                      <li nz-menu-item>
+                        <a [routerLink]="[org.id, 'modifier']">Modifier les informations</a>
+                      </li>
+                    }
+                    <li nz-menu-item>
+                      <a [routerLink]="['/platform-admin/provisionnement/organisation', org.id]"
+                        >Consulter le provisionnement</a
+                      >
+                    </li>
+                    @if (org.status !== 'archived' || store.licenseStore.forOrganization(org.id)) {
+                      <li nz-menu-item>
+                        <a
+                          [routerLink]="
+                            store.licenseStore.forOrganization(org.id)
+                              ? [
+                                  '/platform-admin/licences',
+                                  store.licenseStore.forOrganization(org.id)?.id,
+                                ]
+                              : ['/platform-admin/licences/nouvelle']
+                          "
+                          [queryParams]="{ organisation: org.id }"
+                          >{{
+                            store.licenseStore.forOrganization(org.id)
+                              ? 'Consulter la licence'
+                              : 'Préparer une licence'
+                          }}</a
+                        >
+                      </li>
+                    }
+                    @if (org.status === 'active') {
+                      <li nz-menu-item>
+                        <a
+                          [routerLink]="[org.id]"
+                          [queryParams]="{ section: 'lifecycle', operation: 'suspend' }"
+                          >Suspendre l’organisation</a
+                        >
+                      </li>
+                    }
+                    @if (org.status === 'suspended') {
+                      <li nz-menu-item>
+                        <a
+                          [routerLink]="[org.id]"
+                          [queryParams]="{ section: 'lifecycle', operation: 'reactivate' }"
+                          >Réactiver l’organisation</a
+                        >
+                      </li>
+                    }
+                    <li nz-menu-item>
+                      <a [routerLink]="[org.id]" [queryParams]="{ section: 'lifecycle' }">{{
+                        org.status === 'archived' ? 'Consulter l’archive' : 'Gérer le cycle de vie'
+                      }}</a>
+                    </li>
+                    @if (org.status === 'preparing') {
+                      <li nz-menu-item>
+                        <a [routerLink]="[org.id, 'ouverture']">Poursuivre l’ouverture</a>
+                      </li>
+                    }
+                  </ul></nz-dropdown-menu
+                >
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="table-footer">
+      <p role="status" aria-live="polite">
+        {{ filtered().length }} résultat{{ filtered().length > 1 ? 's' : '' }} · les plus récentes
+        en premier
+      </p>
+      <nz-pagination
+        [nzPageIndex]="shownPage()"
+        (nzPageIndexChange)="page.set($event)"
+        [nzTotal]="filtered().length"
+        [nzPageSize]="pageSize"
+        [nzSize]="'small'"
+      />
+    </div>
+  }
+</section>

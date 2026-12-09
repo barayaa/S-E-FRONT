@@ -1,0 +1,470 @@
+@if (store.error()) {
+  <p class="error" role="alert">
+    {{ store.error() }}
+    <button nz-button nzSize="small" (click)="store.refresh()">Réessayer</button>
+  </p>
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (success()) {
+  <p class="success" role="status">{{ success() }}</p>
+}
+
+@if (mode() === 'form') {
+  <section class="editor">
+    <button class="back" type="button" (click)="back()">Revenir aux lignes</button>
+    <h3>
+      {{ selected() ? 'Modifier la ligne ' + selected()!.code : 'Nouvelle ligne budgétaire' }}
+    </h3>
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <div class="form-grid">
+        <label>Code *<input nz-input formControlName="code" maxlength="30" /></label>
+        <label>Intitulé *<input nz-input formControlName="label" maxlength="180" /></label>
+        <label
+          >Catégorie *<select formControlName="category">
+            @for (item of categories; track item[0]) {
+              <option [value]="item[0]">{{ item[1] }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Bailleur<select formControlName="funderId">
+            <option value="">Fonds propres ou non affectée</option>
+            @for (funder of store.data().funders; track funder.id) {
+              <option [value]="funder.id">{{ store.funderName(funder) }}</option>
+            }
+          </select></label
+        >
+        @if (store.structure().length) {
+          <label class="wide"
+            >Rattachement à la structure du projet *<select formControlName="structureId">
+              <option value="">Choisir un élément de la structure</option>
+              @for (option of structureOptions(); track option.id) {
+                <option [value]="option.id">{{ option.label }}</option>
+              }
+            </select></label
+          >
+          @if (gauge(); as g) {
+            <div class="gauge wide" role="status">
+              <strong>{{ g.label }}</strong>
+              <div class="bar"><span [class.over]="g.over" [style.width.%]="g.share"></span></div>
+              Budget de l’élément :
+              {{
+                g.budget
+                  | currency
+                    : form.controls.currency.value || store.currency()
+                    : 'code'
+                    : '1.0-0'
+                    : 'fr'
+              }}
+              · déjà alloué aux lignes :
+              {{
+                g.allocated
+                  | currency
+                    : form.controls.currency.value || store.currency()
+                    : 'code'
+                    : '1.0-0'
+                    : 'fr'
+              }}
+              ·
+              <span [class.neg]="g.over"
+                >reste après cette ligne :
+                {{
+                  g.rest
+                    | currency
+                      : form.controls.currency.value || store.currency()
+                      : 'code'
+                      : '1.0-0'
+                      : 'fr'
+                }}</span
+              >
+            </div>
+          }
+        }
+        <label>Devise *<input nz-input formControlName="currency" maxlength="3" /></label>
+        <label
+          >Montant budgété *<input
+            nz-input
+            type="number"
+            formControlName="amount"
+            min="0"
+            step="0.01"
+        /></label>
+        @if (selected()) {
+          <label
+            class="wide"
+            [class.invalid]="
+              amountChanged() && !form.controls.reason.value.trim() && form.controls.reason.touched
+            "
+            >Motif de la révision{{ amountChanged() ? ' *' : ''
+            }}<textarea nz-input formControlName="reason" maxlength="1000" rows="2"></textarea
+            ><small
+              >Obligatoire si le montant change ; il est conservé dans l’historique de la
+              ligne.</small
+            ></label
+          >
+        }
+      </div>
+      <footer>
+        <button nz-button type="button" (click)="back()">Annuler</button
+        ><button nz-button nzType="primary" type="submit">Enregistrer la ligne</button>
+      </footer>
+    </form>
+  </section>
+} @else if (mode() === 'realloc') {
+  <section class="editor">
+    <button class="back" type="button" (click)="back()">Revenir aux lignes</button>
+    <h3>Réallouer du budget</h3>
+    <form [formGroup]="realloc" (ngSubmit)="saveRealloc()">
+      <div class="form-grid">
+        <label
+          >Ligne source *<select formControlName="fromId">
+            <option value="">Choisir la ligne à diminuer</option>
+            @for (line of lines(); track line.id) {
+              <option [value]="line.id">{{ lineOption(line) }}</option>
+            }
+          </select>
+          @if (reallocFromAvailable() !== null) {
+            <small [class.neg]="reallocFromAvailable()! < 0"
+              >Disponible :
+              {{
+                reallocFromAvailable() | currency: reallocFrom()?.currency : 'code' : '1.0-0' : 'fr'
+              }}</small
+            >
+          }
+        </label>
+        <label
+          >Ligne cible *<select formControlName="toId">
+            <option value="">Choisir la ligne à augmenter</option>
+            @for (line of reallocTargets(); track line.id) {
+              <option [value]="line.id">{{ lineOption(line) }}</option>
+            }
+          </select>
+          @if (reallocToAvailable() !== null) {
+            <small
+              >Disponible :
+              {{
+                reallocToAvailable() | currency: reallocFrom()?.currency : 'code' : '1.0-0' : 'fr'
+              }}</small
+            >
+          }
+        </label>
+        <label
+          >Montant à transférer *<input
+            nz-input
+            type="number"
+            formControlName="amount"
+            min="0"
+            step="0.01"
+        /></label>
+        <label
+          >Motif *<textarea nz-input formControlName="reason" maxlength="1000" rows="2"></textarea>
+        </label>
+        @if (reallocOver()) {
+          <p class="warning wide" role="status">
+            Le montant dépasse le disponible de la ligne source.
+          </p>
+        }
+      </div>
+      <footer>
+        <button nz-button type="button" (click)="back()">Annuler</button
+        ><button nz-button nzType="primary" type="submit">Réallouer</button>
+      </footer>
+    </form>
+  </section>
+} @else if (mode() === 'detail' && detail(); as d) {
+  <section class="editor">
+    <button class="back" type="button" (click)="back()">Revenir aux lignes</button>
+    <h3>{{ d.line.code }} · {{ d.line.label }}</h3>
+    <p class="hint">
+      {{ categoryText(d.line.category) }} · {{ structureWay(d.line.structureId) }} ·
+      {{ funderText(d.line.funderId) }}
+    </p>
+    @if (store.can('update') || store.can('create')) {
+      <div class="row-actions">
+        @if (store.can('update')) {
+          <button nz-button (click)="edit(d.line)">Modifier</button
+          ><button nz-button (click)="openRealloc(d.line)">Réallouer du budget</button>
+        }
+      </div>
+    }
+    <div class="facts">
+      <div>
+        <span>Budget</span
+        ><strong>{{
+          d.figures.budget | currency: d.line.currency : 'code' : '1.0-0' : 'fr'
+        }}</strong>
+      </div>
+      <div>
+        <span>Engagé restant</span
+        ><strong>{{
+          d.figures.committed | currency: d.line.currency : 'code' : '1.0-0' : 'fr'
+        }}</strong>
+      </div>
+      <div>
+        <span>Dépensé validé</span
+        ><strong>{{
+          d.figures.spent | currency: d.line.currency : 'code' : '1.0-0' : 'fr'
+        }}</strong>
+      </div>
+      <div>
+        <span>En attente</span
+        ><strong>{{
+          d.figures.pending | currency: d.line.currency : 'code' : '1.0-0' : 'fr'
+        }}</strong>
+      </div>
+      <div>
+        <span>Disponible</span
+        ><strong [class.neg]="d.figures.available < 0">{{
+          d.figures.available | currency: d.line.currency : 'code' : '1.0-0' : 'fr'
+        }}</strong>
+      </div>
+    </div>
+    <div class="bar">
+      <span
+        [class.over]="d.figures.available < 0"
+        [style.width.%]="barWidth(d.figures.rate)"
+      ></span>
+    </div>
+    <h4>Engagements de la ligne</h4>
+    @if (d.commitments.length) {
+      <div class="table-wrap sub-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Référence</th>
+              <th>Fournisseur</th>
+              <th class="num">Montant</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of d.commitments; track item.id) {
+              <tr>
+                <td>{{ item.reference }}</td>
+                <td>{{ item.supplier }}</td>
+                <td class="num">
+                  {{ item.amount | currency: d.line.currency : 'code' : '1.0-0' : 'fr' }}
+                </td>
+                <td>{{ commitmentStatuses[item.status] }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="hint">Aucun engagement sur cette ligne.</p>
+    }
+    <h4>Dépenses de la ligne</h4>
+    @if (d.expenses.length) {
+      <div class="table-wrap sub-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Pièce</th>
+              <th>Bénéficiaire</th>
+              <th class="num">Montant</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of d.expenses; track item.id) {
+              <tr>
+                <td>{{ item.date | displayDate }}</td>
+                <td>{{ item.reference }}</td>
+                <td>{{ item.payee }}</td>
+                <td class="num">
+                  {{ item.amount | currency: d.line.currency : 'code' : '1.0-0' : 'fr' }}
+                </td>
+                <td>{{ expenseStatuses[item.status] }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="hint">Aucune dépense sur cette ligne.</p>
+    }
+    <h4>Historique des révisions</h4>
+    @if (d.line.history.length) {
+      <ul class="history">
+        @for (event of d.line.history; track event.id) {
+          <li>
+            <small>{{ event.date | displayDate: 'dd/MM/yyyy HH:mm' }} · {{ event.actor }}</small
+            ><strong>{{ event.action }}</strong>
+            @if (event.reason) {
+              <p>{{ event.reason }}</p>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="hint">Aucune révision enregistrée.</p>
+    }
+  </section>
+} @else {
+  <header class="head">
+    <h2>Lignes budgétaires</h2>
+    <div class="actions">
+      @if (store.can('export') && lines().length) {
+        <button nz-button (click)="exportCsv()">Exporter (CSV)</button>
+      }
+      @if (store.can('update') && lines().length > 1) {
+        <button nz-button (click)="openRealloc()">Réallouer du budget</button>
+      }
+      @if (store.can('create')) {
+        <button nz-button nzType="primary" (click)="create()">Nouvelle ligne</button>
+      }
+    </div>
+  </header>
+  @if (!lines().length) {
+    <section class="empty">
+      <p>Aucune ligne budgétaire n’est encore enregistrée pour ce projet.</p>
+      @if (store.can('create')) {
+        <button nz-button nzType="primary" (click)="create()">Créer la première ligne</button>
+      }
+    </section>
+  } @else {
+    <div class="toolbar">
+      <input
+        nz-input
+        [formControl]="search"
+        placeholder="Rechercher un code ou un intitulé"
+        aria-label="Rechercher une ligne"
+        (input)="page.set(1)"
+      />
+      @if (store.structure().length) {
+        <select
+          [formControl]="structureFilter"
+          aria-label="Filtrer par élément de structure"
+          (change)="page.set(1)"
+        >
+          <option value="">Toute la structure</option>
+          @for (option of structureOptions(); track option.id) {
+            <option [value]="option.id">{{ option.label }}</option>
+          }
+        </select>
+      }
+      <select [formControl]="funderFilter" aria-label="Filtrer par bailleur" (change)="page.set(1)">
+        <option value="">Tous les bailleurs</option>
+        @for (funder of store.data().funders; track funder.id) {
+          <option [value]="funder.id">{{ store.funderName(funder) }}</option>
+        }
+      </select>
+      <select
+        [formControl]="categoryFilter"
+        aria-label="Filtrer par catégorie"
+        (change)="page.set(1)"
+      >
+        <option value="">Toutes les catégories</option>
+        @for (item of categories; track item[0]) {
+          <option [value]="item[0]">{{ item[1] }}</option>
+        }
+      </select>
+    </div>
+    @if (!filtered().length) {
+      <section class="empty">
+        <p>Aucune ligne ne correspond à ces filtres.</p>
+        <button nz-button (click)="resetFilters()">Réinitialiser les filtres</button>
+      </section>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Intitulé</th>
+              <th>Catégorie</th>
+              <th>Structure</th>
+              <th>Bailleur</th>
+              <th>Devise</th>
+              <th class="num">Budget</th>
+              <th class="num">Engagé</th>
+              <th class="num">Dépensé validé</th>
+              <th class="num">En attente</th>
+              <th class="num">Disponible</th>
+              <th>Consommation</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of rows(); track item.id) {
+              @let f = store.figures(item.id);
+              <tr class="clickable" tabindex="0" (click)="open(item)" (keydown.enter)="open(item)">
+                <td>
+                  <strong>{{ item.code }}</strong>
+                </td>
+                <td class="col-label">{{ item.label }}</td>
+                <td>{{ categoryText(item.category) }}</td>
+                <td [title]="structureText(item.structureId)">
+                  {{ structureWay(item.structureId) }}
+                </td>
+                <td>{{ funderText(item.funderId) }}</td>
+                <td>{{ item.currency }}</td>
+                <td class="num">
+                  {{ f.budget | currency: item.currency : 'code' : '1.0-0' : 'fr' }}
+                </td>
+                <td class="num">
+                  {{ f.committed | currency: item.currency : 'code' : '1.0-0' : 'fr' }}
+                </td>
+                <td class="num">
+                  {{ f.spent | currency: item.currency : 'code' : '1.0-0' : 'fr' }}
+                </td>
+                <td class="num">
+                  {{ f.pending | currency: item.currency : 'code' : '1.0-0' : 'fr' }}
+                </td>
+                <td class="num" [class.neg]="f.available < 0">
+                  {{ f.available | currency: item.currency : 'code' : '1.0-0' : 'fr' }}
+                </td>
+                <td class="col-bar">
+                  <div class="bar">
+                    <span [class.over]="f.available < 0" [style.width.%]="barWidth(f.rate)"></span>
+                  </div>
+                  <small>{{
+                    f.rate === null ? 'Sans budget' : (f.rate | number: '1.0-0') + ' %'
+                  }}</small>
+                </td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            @for (total of totals(); track total.currency) {
+              <tr>
+                <td colspan="6">
+                  <span class="totals-label">Total {{ total.currency }}</span>
+                </td>
+                <td class="num">
+                  {{ total.budget | currency: total.currency : 'code' : '1.0-0' : 'fr' }}
+                </td>
+                <td class="num">
+                  {{ total.committed | currency: total.currency : 'code' : '1.0-0' : 'fr' }}
+                </td>
+                <td class="num">
+                  {{ total.spent | currency: total.currency : 'code' : '1.0-0' : 'fr' }}
+                </td>
+                <td class="num">
+                  {{ total.pending | currency: total.currency : 'code' : '1.0-0' : 'fr' }}
+                </td>
+                <td class="num" [class.neg]="total.available < 0">
+                  {{ total.available | currency: total.currency : 'code' : '1.0-0' : 'fr' }}
+                </td>
+                <td></td>
+              </tr>
+            }
+          </tfoot>
+        </table>
+      </div>
+      @if (filtered().length > 12) {
+        <div class="pagination">
+          <nz-pagination
+            [nzPageIndex]="shownPage()"
+            [nzTotal]="filtered().length"
+            [nzPageSize]="12"
+            (nzPageIndexChange)="page.set($event)"
+          />
+        </div>
+      }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+.failure td {
+  background: #fffafa;
+}
+
+.failure-reason {
+  color: #b91c1c;
+}
+
+summary {
+  color: #2a63b3;
+  cursor: pointer;
+}
+
+.snapshots {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+  min-width: 240px;
+  max-width: 420px;
+}
+
+pre {
+  max-height: 260px;
+  overflow: auto;
+  padding: 10px;
+  background: #f7f9fc;
+  font-size: 11px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

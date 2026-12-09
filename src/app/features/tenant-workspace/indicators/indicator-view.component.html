@@ -1,0 +1,376 @@
+<a class="back-link" routerLink="/tenant-workspace/modules/M03">Tous les indicateurs</a>
+
+@if (indicator(); as item) {
+  <binov-page-header [title]="item.code + ' · ' + item.title" [description]="item.definition ?? ''">
+    @if (canEdit()) {
+      <a nz-button [routerLink]="['modifier']">Modifier la fiche</a>
+    }
+  </binov-page-header>
+
+  @if (error()) {
+    <p class="feedback error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="feedback success" role="status">{{ success() }}</p>
+  }
+
+  <!-- Performance ---------------------------------------------------------------------- -->
+  <div class="overview">
+    <section class="panel performance">
+      <h2>Atteinte de la cible</h2>
+      @if (performance(); as perf) {
+        <strong class="rate">{{
+          perf.achievementRate == null ? '—' : format(perf.achievementRate) + ' %'
+        }}</strong>
+        <span class="bar"><i [style.width.%]="width(perf.achievementRate)"></i></span>
+        <dl>
+          <div>
+            <dt>Réalisé (validé)</dt>
+            <dd>{{ format(perf.validatedRealisation) }} {{ item.unit }}</dd>
+          </div>
+          <div>
+            <dt>Cible</dt>
+            <dd>{{ format(perf.target) }} {{ item.unit }}</dd>
+          </div>
+          <div>
+            <dt>Écart</dt>
+            <dd>{{ format(perf.gap) }}</dd>
+          </div>
+          <div>
+            <dt>Mesures validées</dt>
+            <dd>{{ perf.validatedCount }}</dd>
+          </div>
+        </dl>
+      } @else {
+        <p class="empty">Définissez une cible et validez des mesures pour calculer l’atteinte.</p>
+      }
+    </section>
+
+    <section class="panel facts">
+      <h2>Fiche</h2>
+      <dl>
+        <div>
+          <dt>Type</dt>
+          <dd>{{ label(labels.types, item.type) }}</dd>
+        </div>
+        <div>
+          <dt>Niveau</dt>
+          <dd>{{ label(labels.levels, item.level) }}</dd>
+        </div>
+        <div>
+          <dt>Unité</dt>
+          <dd>{{ item.unit || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Référence</dt>
+          <dd>
+            {{ format(item.baseline)
+            }}{{
+              item.baselineDate
+                ? ' au ' + (item.baselineDate | displayDate: context.dateFormat())
+                : ''
+            }}
+          </dd>
+        </div>
+        <div>
+          <dt>Sens souhaité</dt>
+          <dd>{{ item.direction === 'DECREASE' ? 'Baisse' : 'Hausse' }}</dd>
+        </div>
+        <div>
+          <dt>Calcul</dt>
+          <dd>{{ label(labels.methods, item.calculationMethod) }}</dd>
+        </div>
+        <div>
+          <dt>Fréquence</dt>
+          <dd>{{ label(labels.frequencies, item.frequency) }}</dd>
+        </div>
+        <div>
+          <dt>Responsable</dt>
+          <dd>{{ item.managerName || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Source</dt>
+          <dd>{{ item.source || '—' }}</dd>
+        </div>
+      </dl>
+    </section>
+  </div>
+
+  @if (trend(); as view) {
+    <section class="panel chart">
+      <binov-trend-chart [view]="view" />
+    </section>
+  }
+
+  <!-- Onglets --------------------------------------------------------------------------- -->
+  <nav class="tabs" role="tablist">
+    <button type="button" [class.active]="tab() === 'measures'" (click)="tab.set('measures')">
+      Mesures
+      @if (pending().length) {
+        <span class="badge">{{ pending().length }} à valider</span>
+      }
+    </button>
+    <button type="button" [class.active]="tab() === 'targets'" (click)="tab.set('targets')">
+      Cibles
+    </button>
+    <button
+      type="button"
+      [class.active]="tab() === 'disaggregations'"
+      (click)="tab.set('disaggregations')"
+    >
+      Désagrégations
+    </button>
+    <button type="button" [class.active]="tab() === 'history'" (click)="tab.set('history')">
+      Historique
+    </button>
+  </nav>
+
+  @switch (tab()) {
+    @case ('measures') {
+      <section class="panel">
+        @if (canMeasure()) {
+          <form class="inline-form" [formGroup]="measureForm" (ngSubmit)="saveMeasure()">
+            <strong class="form-title">{{
+              correcting() ? 'Corriger la mesure rejetée' : 'Nouvelle mesure'
+            }}</strong>
+            <label>Valeur * <input nz-input type="number" formControlName="value" /></label>
+            <label>Du * <input nz-input type="date" formControlName="periodStart" /></label>
+            <label>Au * <input nz-input type="date" formControlName="periodEnd" /></label>
+            <label
+              >Zone <input nz-input formControlName="zoneLabel" placeholder="Ex. Niamey"
+            /></label>
+            <label>Source <input nz-input formControlName="source" /></label>
+            @if (disaggregations().length) {
+              <label>
+                Désagrégation
+                <select formControlName="disaggregationId">
+                  <option value="">Aucune</option>
+                  @for (option of disaggregations(); track option.id) {
+                    <option [value]="option.id">{{ option.dimension }}</option>
+                  }
+                </select>
+              </label>
+              @if (selectedDisaggregation(); as dimension) {
+                <label>
+                  {{ dimension.dimension }}
+                  <select formControlName="disaggregationValue">
+                    @for (value of values(dimension); track value) {
+                      <option [value]="value">{{ value }}</option>
+                    }
+                  </select>
+                </label>
+              }
+            }
+            @if (measureForm.controls.disaggregationId.value) {
+              <p class="hint wide">
+                Une mesure ventilée détaille une mesure globale : elle n’entre pas dans le total de
+                l’indicateur. Saisissez aussi la mesure globale de la période.
+              </p>
+            }
+            <label class="wide"
+              >Justification <input nz-input formControlName="justification"
+            /></label>
+            <div class="row-actions">
+              @if (correcting()) {
+                <button nz-button type="button" (click)="correcting.set(null); measureForm.reset()">
+                  Annuler
+                </button>
+              }
+              <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+                {{ correcting() ? 'Renvoyer pour validation' : 'Enregistrer la mesure' }}
+              </button>
+            </div>
+          </form>
+        }
+
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Période</th>
+              <th class="num">Valeur</th>
+              <th>Zone / ventilation</th>
+              <th>État</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (measure of realisations(); track measure.id) {
+              <tr>
+                <td>
+                  {{ measure.periodStart | displayDate: context.dateFormat() }} →
+                  {{ measure.periodEnd | displayDate: context.dateFormat() }}
+                  @if (measure.source) {
+                    <small>{{ measure.source }}</small>
+                  }
+                </td>
+                <td class="num">{{ format(measure.value) }}</td>
+                <td>
+                  {{ measure.zoneLabel || '—' }}
+                  @if (measure.disaggregationValue) {
+                    <small>{{ measure.disaggregationValue }}</small>
+                  }
+                </td>
+                <td>
+                  <span class="status" [attr.data-status]="measure.status">{{
+                    realisationStatuses[measure.status]
+                  }}</span>
+                  @if (measure.rejectionReason) {
+                    <small class="rejection">{{ measure.rejectionReason }}</small>
+                  }
+                </td>
+                <td class="actions">
+                  @if (measure.status === 'SUBMITTED' && canValidate()) {
+                    @if (isOwn(measure)) {
+                      <small>Votre saisie : validation par un autre responsable</small>
+                    } @else {
+                      <button class="text-action" [disabled]="busy()" (click)="validate(measure)">
+                        Valider
+                      </button>
+                      <button
+                        class="text-action danger"
+                        [disabled]="busy()"
+                        (click)="reject(measure)"
+                      >
+                        Rejeter
+                      </button>
+                    }
+                  }
+                  @if (measure.status === 'REJECTED' && canMeasure()) {
+                    <button class="text-action" (click)="correct(measure)">Corriger</button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="empty">Aucune mesure enregistrée.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+
+    @case ('targets') {
+      <section class="panel">
+        @if (canTarget()) {
+          <form class="inline-form" [formGroup]="targetForm" (ngSubmit)="addTarget()">
+            <strong class="form-title">Nouvelle cible</strong>
+            <label>
+              Période
+              <select formControlName="periodType">
+                @for (option of periodTypes; track option[0]) {
+                  <option [value]="option[0]">{{ option[1] }}</option>
+                }
+              </select>
+            </label>
+            <label>Du * <input nz-input type="date" formControlName="periodStart" /></label>
+            <label>Au * <input nz-input type="date" formControlName="periodEnd" /></label>
+            <label
+              >Valeur cible * <input nz-input type="number" formControlName="targetValue"
+            /></label>
+            <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">Ajouter</button>
+          </form>
+        }
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Période</th>
+              <th>Du</th>
+              <th>Au</th>
+              <th class="num">Cible</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (target of activeTargets(); track target.id) {
+              <tr>
+                <td>{{ label(labels.periods, target.periodType) }}</td>
+                <td>{{ target.periodStart | displayDate: context.dateFormat() }}</td>
+                <td>{{ target.periodEnd | displayDate: context.dateFormat() }}</td>
+                <td class="num">{{ format(target.targetValue) }} {{ item.unit }}</td>
+                <td class="actions">
+                  @if (canTarget()) {
+                    <button class="text-action danger" (click)="deactivateTarget(target)">
+                      Désactiver
+                    </button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="empty">Aucune cible active.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+
+    @case ('disaggregations') {
+      <section class="panel">
+        @if (canDisaggregate()) {
+          <form
+            class="inline-form"
+            [formGroup]="disaggregationForm"
+            (ngSubmit)="addDisaggregation()"
+          >
+            <strong class="form-title">Nouvelle désagrégation</strong>
+            <label
+              >Dimension * <input nz-input formControlName="dimension" placeholder="Ex. Sexe"
+            /></label>
+            <label class="wide">
+              Valeurs, séparées par des virgules *
+              <input nz-input formControlName="values" placeholder="Ex. Femmes, Hommes" />
+            </label>
+            <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">Ajouter</button>
+          </form>
+        }
+        <ul class="dimensions">
+          @for (dimension of disaggregations(); track dimension.id) {
+            <li>
+              <div>
+                <strong>{{ dimension.dimension }}</strong>
+                <span>{{ values(dimension).join(' · ') || '—' }}</span>
+              </div>
+              @if (canDisaggregate()) {
+                <button class="text-action danger" (click)="removeDisaggregation(dimension)">
+                  Supprimer
+                </button>
+              }
+            </li>
+          } @empty {
+            <li class="empty">Aucune désagrégation : les mesures sont saisies globalement.</li>
+          }
+        </ul>
+      </section>
+    }
+
+    @case ('history') {
+      <section class="panel">
+        <ol class="timeline">
+          @for (event of history(); track event.id) {
+            <li>
+              <small
+                >{{
+                  event.occurredAt
+                    | displayDate: context.dateFormat() + ' HH:mm' : context.timezone()
+                }}
+                · {{ event.actorName || 'Système' }}</small
+              >
+              <strong>{{ label(historyLabels, event.action) }}</strong>
+              @if (event.details) {
+                <p>{{ event.details }}</p>
+              }
+            </li>
+          } @empty {
+            <li class="empty">Aucun événement.</li>
+          }
+        </ol>
+      </section>
+    }
+  }
+} @else if (error()) {
+  <p class="feedback error" role="alert">{{ error() }}</p>
+} @else {
+  <p class="empty">Chargement de l’indicateur…</p>
+}

@@ -1,0 +1,309 @@
+@if (store.error()) {
+  <p class="error" role="alert">
+    {{ store.error() }}
+    <button nz-button nzSize="small" (click)="store.refresh()">Réessayer</button>
+  </p>
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (success()) {
+  <p class="success" role="status">{{ success() }}</p>
+}
+
+@if (mode() === 'form') {
+  <section class="editor">
+    <button class="back" type="button" (click)="back()">Revenir aux engagements</button>
+    <h3>
+      {{ selected() ? 'Modifier l’engagement ' + selected()!.reference : 'Nouvel engagement' }}
+    </h3>
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <div class="form-grid">
+        <label>Référence *<input nz-input formControlName="reference" maxlength="40" /></label>
+        <label>Fournisseur *<input nz-input formControlName="supplier" maxlength="160" /></label>
+        <label class="wide"
+          >Description<textarea
+            nz-input
+            formControlName="description"
+            maxlength="2000"
+            rows="2"
+          ></textarea>
+        </label>
+        <label
+          >Ligne budgétaire *<select formControlName="lineId">
+            <option value="">Choisir une ligne</option>
+            @for (line of lines(); track line.id) {
+              <option [value]="line.id">{{ line.code }} · {{ line.label }}</option>
+            }
+          </select>
+          @if (formAvailable() !== null) {
+            <small [class.neg]="formAvailable()! < 0"
+              >Disponible sur la ligne :
+              {{
+                formAvailable()
+                  | currency: currencyOf(form.controls.lineId.value) : 'code' : '1.0-0' : 'fr'
+              }}</small
+            >
+          }
+        </label>
+        <label
+          >Activité liée<select formControlName="activityId">
+            <option value="">Aucune</option>
+            @for (activity of activityList(); track activity.id) {
+              <option [value]="activity.id">{{ activity.code }} · {{ activity.name }}</option>
+            }
+          </select></label
+        >
+        <label [class.invalid]="overAvailable()"
+          >Montant engagé *<input
+            nz-input
+            type="number"
+            formControlName="amount"
+            min="0"
+            step="0.01"
+          />
+          @if (overAvailable()) {
+            <small class="neg">Ce montant dépasse le disponible de la ligne.</small>
+          }
+        </label>
+        <label>Date *<input nz-input type="date" formControlName="date" /></label>
+      </div>
+      <footer>
+        <button nz-button type="button" (click)="back()">Annuler</button
+        ><button nz-button nzType="primary" type="submit">Enregistrer l’engagement</button>
+      </footer>
+    </form>
+  </section>
+} @else if (mode() === 'detail' && detail(); as d) {
+  <section class="editor">
+    <button class="back" type="button" (click)="back()">Revenir aux engagements</button>
+    <h3>{{ d.item.reference }} · {{ d.item.supplier }}</h3>
+    <p>
+      <binov-status-badge [label]="statusLabel(d.item.status)" [tone]="tone(d.item.status)" />
+      @if (isStale(d.item)) {
+        <span class="stale">Ouvert depuis plus de {{ staleDays }} jours</span>
+      }
+    </p>
+    @if (d.item.description) {
+      <p class="hint">{{ d.item.description }}</p>
+    }
+    @if (store.can('update') && d.item.status === 'open' && !pending()) {
+      <div class="row-actions">
+        <button nz-button (click)="edit(d.item)">Modifier</button
+        ><button nz-button (click)="ask('settled')">Solder</button
+        ><button nz-button nzDanger (click)="ask('cancelled')">Annuler l’engagement</button>
+      </div>
+    }
+    @if (pending()) {
+      <div class="decision">
+        <strong>{{
+          pending() === 'settled'
+            ? 'Solder cet engagement'
+            : 'Annuler cet
+      engagement'
+        }}</strong>
+        <label
+          >Motif *<textarea nz-input [formControl]="reason" maxlength="1000" rows="2"></textarea>
+        </label>
+        <div class="row">
+          <button nz-button nzType="primary" (click)="confirmStatus()">Confirmer</button
+          ><button nz-button (click)="cancelAsk()">Renoncer</button>
+        </div>
+      </div>
+    }
+    <div class="facts">
+      <div>
+        <span>Ligne</span><strong>{{ lineText(d.item.lineId) }}</strong>
+      </div>
+      <div>
+        <span>Activité</span><strong>{{ activityText(d.item.activityId) }}</strong>
+      </div>
+      <div>
+        <span>Date</span><strong>{{ d.item.date | displayDate }}</strong>
+      </div>
+      <div>
+        <span>Montant engagé</span
+        ><strong>{{
+          d.item.amount | currency: currencyOf(d.item.lineId) : 'code' : '1.0-0' : 'fr'
+        }}</strong>
+      </div>
+      <div>
+        <span>Déjà liquidé</span
+        ><strong>{{
+          liquidated(d.item) | currency: currencyOf(d.item.lineId) : 'code' : '1.0-0' : 'fr'
+        }}</strong>
+      </div>
+      <div>
+        <span>Reste à liquider</span
+        ><strong>{{
+          remaining(d.item) | currency: currencyOf(d.item.lineId) : 'code' : '1.0-0' : 'fr'
+        }}</strong>
+      </div>
+    </div>
+    <h4>Dépenses imputées</h4>
+    @if (d.expenses.length) {
+      <div class="table-wrap sub-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Pièce</th>
+              <th>Bénéficiaire</th>
+              <th class="num">Montant</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (expense of d.expenses; track expense.id) {
+              <tr>
+                <td>{{ expense.date | displayDate }}</td>
+                <td>{{ expense.reference }}</td>
+                <td>{{ expense.payee }}</td>
+                <td class="num">
+                  {{ expense.amount | currency: expense.currency : 'code' : '1.0-0' : 'fr' }}
+                </td>
+                <td>{{ expenseStatuses[expense.status] }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="hint">Aucune dépense n’est encore imputée à cet engagement.</p>
+    }
+    <h4>Historique</h4>
+    @if (d.item.history.length) {
+      <ul class="history">
+        @for (event of d.item.history; track event.id) {
+          <li>
+            <small>{{ event.date | displayDate: 'dd/MM/yyyy HH:mm' }} · {{ event.actor }}</small
+            ><strong>{{ event.action }}</strong>
+            @if (event.reason) {
+              <p>{{ event.reason }}</p>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="hint">Aucun événement enregistré.</p>
+    }
+  </section>
+} @else {
+  <header class="head">
+    <h2>Engagements</h2>
+    <div class="actions">
+      @if (store.can('create') && lines().length) {
+        <button nz-button nzType="primary" (click)="create()">Nouvel engagement</button>
+      }
+    </div>
+  </header>
+  @if (staleCount()) {
+    <p class="warning" role="status">
+      {{ staleCount() }} engagement(s) ouvert(s) depuis plus de {{ staleDays }} jours : vérifiez
+      s’ils doivent être soldés ou annulés.
+    </p>
+  }
+  @if (!commitments().length) {
+    <section class="empty">
+      @if (lines().length) {
+        <p>Aucun engagement n’est encore enregistré pour ce projet.</p>
+        @if (store.can('create')) {
+          <button nz-button nzType="primary" (click)="create()">Enregistrer un engagement</button>
+        }
+      } @else {
+        <p>Créez d’abord une ligne budgétaire pour pouvoir engager des montants.</p>
+      }
+    </section>
+  } @else {
+    <div class="toolbar">
+      <input
+        nz-input
+        [formControl]="search"
+        placeholder="Rechercher une référence ou un fournisseur"
+        aria-label="Rechercher un engagement"
+        (input)="page.set(1)"
+      />
+      <select [formControl]="statusFilter" aria-label="Filtrer par statut" (change)="page.set(1)">
+        <option value="">Tous les statuts</option>
+        @for (item of statuses; track item[0]) {
+          <option [value]="item[0]">{{ item[1] }}</option>
+        }
+      </select>
+      <select [formControl]="lineFilter" aria-label="Filtrer par ligne" (change)="page.set(1)">
+        <option value="">Toutes les lignes</option>
+        @for (line of lines(); track line.id) {
+          <option [value]="line.id">{{ line.code }} · {{ line.label }}</option>
+        }
+      </select>
+    </div>
+    @if (!filtered().length) {
+      <section class="empty">
+        <p>Aucun engagement ne correspond à ces filtres.</p>
+        <button nz-button (click)="resetFilters()">Réinitialiser les filtres</button>
+      </section>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Référence</th>
+              <th>Fournisseur</th>
+              <th>Ligne</th>
+              <th class="num">Montant</th>
+              <th class="num">Déjà liquidé</th>
+              <th class="num">Reste à liquider</th>
+              <th>Date</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of rows(); track item.id) {
+              <tr class="clickable" tabindex="0" (click)="open(item)" (keydown.enter)="open(item)">
+                <td>
+                  <strong>{{ item.reference }}</strong>
+                </td>
+                <td>{{ item.supplier }}</td>
+                <td>{{ lineText(item.lineId) }}</td>
+                <td class="num">
+                  {{ item.amount | currency: currencyOf(item.lineId) : 'code' : '1.0-0' : 'fr' }}
+                </td>
+                <td class="num">
+                  {{
+                    liquidated(item) | currency: currencyOf(item.lineId) : 'code' : '1.0-0' : 'fr'
+                  }}
+                </td>
+                <td class="num">
+                  {{
+                    remaining(item) | currency: currencyOf(item.lineId) : 'code' : '1.0-0' : 'fr'
+                  }}
+                </td>
+                <td>
+                  {{ item.date | displayDate }}
+                  @if (isStale(item)) {
+                    <span class="stale">Ouvert depuis plus de {{ staleDays }} jours</span>
+                  }
+                </td>
+                <td>
+                  <binov-status-badge
+                    [label]="statusLabel(item.status)"
+                    [tone]="tone(item.status)"
+                  />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (filtered().length > 12) {
+        <div class="pagination">
+          <nz-pagination
+            [nzPageIndex]="shownPage()"
+            [nzTotal]="filtered().length"
+            [nzPageSize]="12"
+            (nzPageIndexChange)="page.set($event)"
+          />
+        </div>
+      }
+    }
+  }
+}

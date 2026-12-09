@@ -1,0 +1,178 @@
+<a href="#tenant-content" class="skip-link">Aller au contenu principal</a>
+<binov-sidebar
+  [groups]="groups()"
+  [collapsed]="collapsed()"
+  [mobileOpen]="mobileOpen()"
+  homePath="/tenant-workspace"
+  subtitle="ESPACE ORGANISATION"
+  navigationId="tenant-navigation"
+  (toggle)="collapsed.set(!collapsed())"
+  (closeMenu)="mobileOpen.set(false)"
+  (navigate)="mobileOpen.set(false)"
+>
+  <div class="organization-context" [class.compact-context]="collapsed() && !mobileOpen()">
+    <span
+      class="organization-monogram"
+      [style.border-left]="'3px solid ' + context.primaryColor()"
+      [title]="context.organization()?.name ?? 'Organisation'"
+    >
+      @if (context.logoDataUrl()) {
+        <img
+          [src]="context.logoDataUrl()"
+          alt=""
+          style="width: 28px; height: 28px; object-fit: contain"
+        />
+      } @else {
+        {{ context.organization()?.acronym?.slice(0, 2) || 'OR' }}
+      }
+    </span>
+    <div>
+      <label for="active-organization">Organisation</label
+      ><select
+        id="active-organization"
+        [value]="context.organization()?.id ?? ''"
+        (change)="changeOrganization($event)"
+        [disabled]="context.loading()"
+      >
+        @for (org of context.organizations(); track org.id) {
+          <option [value]="org.id">{{ org.name }}</option>
+        }
+      </select>
+    </div>
+  </div>
+</binov-sidebar>
+@if (mobileOpen()) {
+  <button
+    class="backdrop"
+    aria-label="Fermer la navigation"
+    (click)="mobileOpen.set(false)"
+  ></button>
+}
+<div
+  class="workspace"
+  [class.compact]="collapsed()"
+  [class.compact-lists]="context.compactTables()"
+  [attr.inert]="mobileOpen() ? '' : null"
+>
+  <header class="tenant-header">
+    <div class="header-left">
+      <button
+        class="icon-button mobile-toggle"
+        aria-label="Ouvrir la navigation"
+        aria-controls="tenant-navigation"
+        [attr.aria-expanded]="mobileOpen()"
+        (click)="mobileOpen.set(true)"
+      >
+        <binov-icon name="menu" />
+      </button>
+      <nav aria-label="Fil d’Ariane">
+        <a routerLink="/tenant-workspace">Mon espace</a><binov-icon name="chevron" /><span
+          aria-current="page"
+          >{{ breadcrumb() }}</span
+        >
+      </nav>
+    </div>
+    <div class="header-actions">
+      <div class="project-context">
+        <binov-icon name="folder" /><select
+          aria-label="Projet actif"
+          [value]="context.activeProject()?.id ?? ''"
+          (change)="changeProject($event)"
+          [disabled]="!context.projects().length"
+        >
+          <option value="" [selected]="!context.activeProject()?.id">
+            {{ context.projects().length ? 'Tous les projets' : 'Aucun projet disponible' }}
+          </option>
+          @for (project of context.projects(); track project.id) {
+            <option [value]="project.id" [selected]="project.id === context.activeProject()?.id">
+              {{ project.name }}
+            </option>
+          }
+        </select>
+      </div>
+      <button
+        class="icon-button"
+        nz-dropdown
+        nzTrigger="click"
+        [nzDropdownMenu]="notifications"
+        nzPlacement="bottomRight"
+        aria-label="Consulter les notifications"
+      >
+        <binov-icon name="bell" />
+        @if (context.unreadNotifications()) {
+          <span class="notification-count">{{ context.unreadNotifications() }}</span>
+        }</button
+      ><button
+        class="tenant-profile"
+        nz-dropdown
+        nzTrigger="click"
+        [nzDropdownMenu]="profile"
+        nzPlacement="bottomRight"
+        aria-label="Ouvrir le menu utilisateur"
+      >
+        <span class="profile-avatar">{{ initials() }}</span
+        ><span class="profile-label"
+          ><strong>{{ context.user()?.name ?? 'Mon compte' }}</strong
+          ><small>{{ context.user()?.roleLabel }}</small></span
+        ><binov-icon name="down" />
+      </button>
+    </div>
+  </header>
+  <main id="tenant-content" tabindex="-1">
+    @if (context.loading()) {
+      <binov-loading-state />
+    } @else if (context.error()) {
+      <binov-empty-state title="Espace indisponible" [description]="context.error()"
+        ><button nz-button (click)="context.load()">Réessayer</button></binov-empty-state
+      >
+    } @else if (!context.organization()) {
+      <binov-empty-state
+        title="Aucune organisation associée"
+        description="Contactez votre administrateur pour rejoindre une organisation."
+      />
+    } @else if (!context.canWork()) {
+      <binov-empty-state
+        title="Votre espace n’est pas accessible"
+        description="La licence, l’activation de l’organisation et la préparation de l’environnement doivent être valides."
+        ><button nz-button (click)="context.load()">
+          Actualiser la situation
+        </button></binov-empty-state
+      >
+    } @else if (!pageAllowed()) {
+      <binov-empty-state
+        title="Accès refusé"
+        description="Vos permissions ne permettent pas de consulter cette page."
+        ><a nz-button routerLink="/tenant-workspace">Revenir à mon espace</a></binov-empty-state
+      >
+    } @else {
+      <router-outlet />
+    }
+  </main>
+</div>
+<nz-dropdown-menu #notifications="nzDropdownMenu"
+  ><div class="tenant-notifications">
+    <binov-icon name="bell" /><strong>{{
+      context.unreadNotifications()
+        ? context.unreadNotifications() + ' notification(s) non lue(s)'
+        : 'Vous êtes à jour'
+    }}</strong>
+    <p>Les changements récents de votre organisation.</p>
+    <a routerLink="/tenant-workspace/notifications">Consulter les notifications</a>
+  </div></nz-dropdown-menu
+>
+<nz-dropdown-menu #profile="nzDropdownMenu"
+  ><ul nz-menu>
+    <li nz-menu-item><a routerLink="/tenant-workspace/profil">Mon profil</a></li>
+    @if (context.can('settings.read')) {
+      <li nz-menu-item>
+        <a routerLink="/tenant-workspace/parametres">Paramètres de l’organisation</a>
+      </li>
+    }
+    <li nz-menu-divider></li>
+    <li nz-menu-item>
+      <button class="signout-action" (click)="signOut()">
+        <binov-icon name="logout" /> Se déconnecter
+      </button>
+    </li>
+  </ul></nz-dropdown-menu
+>

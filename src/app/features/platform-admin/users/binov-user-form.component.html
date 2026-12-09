@@ -1,0 +1,86 @@
+<a
+  class="back-link text-action"
+  [routerLink]="
+    editing() && user()
+      ? ['/platform-admin/utilisateurs', user()!.id]
+      : '/platform-admin/utilisateurs'
+  "
+>
+  Retour</a
+>
+<binov-page-header
+  [title]="editing() ? 'Modifier l’utilisateur' : 'Inviter un utilisateur BINOV'"
+  [description]="
+    editing()
+      ? 'Mettez à jour le nom et l’email professionnel. Les rôles se modifient depuis la fiche.'
+      : 'Enregistrez un membre de l’équipe BINOV. Aucun email n’est envoyé et aucun mot de passe n’est défini.'
+  "
+/>
+@if (store.loading() && !ready()) {
+  <binov-loading-state />
+} @else if (!ready()) {
+  <binov-empty-state
+    title="Utilisateur introuvable"
+    description="Cet utilisateur BINOV n’existe pas ou n’est plus disponible."
+    ><a nz-button routerLink="/platform-admin/utilisateurs">Retour à la liste</a></binov-empty-state
+  >
+} @else {
+  <form class="panel section form-narrow" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (error()) {
+      <p class="notice error" role="alert">{{ error() }}</p>
+    }
+    <div class="field">
+      <label for="user-name">Nom complet</label
+      ><input
+        nz-input
+        id="user-name"
+        formControlName="name"
+        autocomplete="off"
+        [attr.aria-invalid]="invalid('name')"
+      />
+      @if (invalid('name')) {
+        <small class="error">Saisissez un nom de 2 à 120 caractères.</small>
+      }
+    </div>
+    <div class="field">
+      <label for="user-email">Email professionnel</label
+      ><input
+        nz-input
+        id="user-email"
+        formControlName="email"
+        type="email"
+        autocomplete="off"
+        [attr.aria-invalid]="invalid('email')"
+      />
+      @if (invalid('email')) {
+        <small class="error">Saisissez un email professionnel valide.</small>
+      }
+    </div>
+    @if (!editing()) {
+      <fieldset class="field checks">
+        <legend class="sr-only">Rôles</legend>
+        <span class="role-title">Rôle</span>
+        @for (role of roles; track role.id) {
+          <label
+            ><input
+              type="checkbox"
+              [checked]="hasRole(role.id)"
+              (change)="toggleRole(role.id)"
+            /><span
+              >{{ role.name }}<small>{{ role.description }}</small></span
+            ></label
+          >
+        }
+        @if (invalid('roleIds')) {
+          <small class="error">Attribuez au moins un rôle.</small>
+        }
+      </fieldset>
+    }
+    <div class="form-actions">
+      <a nz-button routerLink="/platform-admin/utilisateurs">Annuler</a
+      ><button nz-button nzType="primary" type="submit" [disabled]="saving()">
+        {{ saving() ? 'Enregistrement…' : editing() ? 'Enregistrer' : 'Enregistrer l’invitation' }}
+      </button>
+    </div>
+  </form>
+}

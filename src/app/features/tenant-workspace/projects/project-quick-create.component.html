@@ -1,0 +1,474 @@
+<nz-modal
+  [nzVisible]="true"
+  [nzTitle]="kind() === 'project' ? 'Créer un projet' : 'Créer un programme'"
+  [nzFooter]="footer"
+  [nzWidth]="960"
+  nzWrapClassName="project-quick-create-modal"
+  (nzOnCancel)="created.emit()"
+>
+  <ng-container *nzModalContent>
+    <form [formGroup]="form" (ngSubmit)="submit()" class="quick-form">
+      @if (resumedAt(); as savedAt) {
+        <div class="draft-banner" role="status">
+          <span>
+            Saisie reprise là où vous l’aviez laissée ({{ savedAt | date: 'dd/MM/yyyy à HH:mm' }}).
+          </span>
+          <button type="button" (click)="discardDraft()">Tout effacer et recommencer</button>
+        </div>
+      }
+      <div class="steps-head">
+        <ol class="steps" [attr.aria-label]="'Étape ' + (step() + 1) + ' sur ' + steps().length">
+          @for (title of steps(); track title; let i = $index) {
+            <li [class.done]="i < step()" [class.current]="i === step()">
+              <button
+                type="button"
+                (click)="goToStep(i)"
+                [attr.aria-current]="i === step() ? 'step' : null"
+              >
+                <span class="step-number">{{ i < step() ? '✓' : i + 1 }}</span
+                ><span class="step-title">{{ title }}</span>
+              </button>
+            </li>
+          }
+        </ol>
+        <div class="step-caption">
+          <span>Étape {{ step() + 1 }} sur {{ steps().length }}</span
+          ><strong>{{ steps()[step()] }}</strong>
+        </div>
+      </div>
+      @if (error()) {
+        <p class="form-error" role="alert">{{ error() }}</p>
+      }
+
+      <div class="step-body">
+        @switch (stepKey()) {
+          @case ('general') {
+            <div class="fields">
+              <label class="wide"
+                >Nom du {{ noun() }} *<input
+                  nz-input
+                  formControlName="name"
+                  maxlength="180"
+                  placeholder="Ex. Sécurité alimentaire et résilience"
+                  [attr.aria-invalid]="invalid('name')"
+                />
+                @if (invalid('name')) {
+                  <small class="error-text">Donnez un nom de 3 à 180 caractères.</small>
+                }
+              </label>
+              <label class="wide"
+                >Objectif principal *<textarea
+                  nz-input
+                  formControlName="objective"
+                  rows="3"
+                  maxlength="3000"
+                  placeholder="Décrivez le changement que vous souhaitez obtenir."
+                  [attr.aria-invalid]="invalid('objective')"
+                ></textarea>
+                @if (invalid('objective')) {
+                  <small class="error-text">Précisez l’objectif de cette intervention.</small>
+                }
+              </label>
+              <div class="field-row">
+                <label
+                  >Référence *<input
+                    nz-input
+                    formControlName="code"
+                    maxlength="30"
+                    [attr.aria-invalid]="invalid('code')"
+                  /><small>Proposée automatiquement, vous pouvez l’ajuster.</small>
+                  @if (invalid('code')) {
+                    <small class="error-text">2 à 30 lettres, chiffres ou tirets.</small>
+                  }
+                </label>
+                @if (kind() === 'project') {
+                  <label
+                    >Programme<select formControlName="programId">
+                      <option value="">Aucun — projet autonome</option>
+                      @for (program of programs(); track program.id) {
+                        <option [value]="program.id">{{ program.name }}</option>
+                      }
+                    </select></label
+                  >
+                }
+              </div>
+              <div class="field-row">
+                <label
+                  >Début prévu *<input
+                    nz-input
+                    type="date"
+                    formControlName="startDate"
+                    [attr.aria-invalid]="invalid('startDate')"
+                /></label>
+                <label
+                  >Fin prévue *<input
+                    nz-input
+                    type="date"
+                    formControlName="endDate"
+                    [min]="form.controls.startDate.value"
+                    [attr.aria-invalid]="invalid('endDate')"
+                /></label>
+              </div>
+              @if (form.touched && form.hasError('period')) {
+                <small class="error-text" role="alert"
+                  >La date de fin doit être postérieure ou égale à la date de début.</small
+                >
+              }
+              <label class="wide"
+                >Description<textarea
+                  nz-input
+                  formControlName="description"
+                  rows="3"
+                  maxlength="5000"
+                  placeholder="Contexte, enjeux, particularités…"
+                ></textarea>
+              </label>
+            </div>
+          }
+          @case ('scope') {
+            <div class="fields">
+              <div class="field-row">
+                <label
+                  >Zones d’intervention<nz-select
+                    nzMode="multiple"
+                    formControlName="zoneIds"
+                    nzPlaceHolder="Régions, départements, communes ou villages"
+                  >
+                    @for (
+                      ref of options(['region', 'district', 'commune', 'village']);
+                      track ref.id
+                    ) {
+                      <nz-option [nzValue]="ref.id" [nzLabel]="ref.name" />
+                    }</nz-select
+                ></label>
+              </div>
+              <div class="field-row">
+                <label
+                  >Partenaires et bailleurs<nz-select
+                    nzMode="multiple"
+                    formControlName="partnerIds"
+                    nzPlaceHolder="Choisir les partenaires"
+                  >
+                    @for (ref of options(['partner']); track ref.id) {
+                      <nz-option [nzValue]="ref.id" [nzLabel]="ref.name" />
+                    }</nz-select
+                ></label>
+                <label
+                  >Sources de financement<nz-select
+                    nzMode="multiple"
+                    formControlName="fundingIds"
+                    nzPlaceHolder="Choisir les financements"
+                  >
+                    @for (ref of options(['funding']); track ref.id) {
+                      <nz-option [nzValue]="ref.id" [nzLabel]="ref.name" />
+                    }</nz-select
+                ></label>
+              </div>
+              <p class="hint">
+                Ces référentiels sont ceux définis dans l’administration de votre organisation.
+              </p>
+            </div>
+          }
+          @case ('resources') {
+            <div class="fields">
+              <div class="field-row">
+                <label
+                  >Budget prévisionnel<span class="input-group"
+                    ><input
+                      nz-input
+                      type="number"
+                      formControlName="budget"
+                      min="0"
+                      step="0.01" /><nz-select
+                      class="currency"
+                      formControlName="currency"
+                      nzShowSearch
+                    >
+                      @for (currency of currencies; track currency) {
+                        <nz-option [nzValue]="currency" [nzLabel]="currency" />
+                      }</nz-select></span
+                ></label>
+                <label
+                  >Bénéficiaires cibles<input
+                    nz-input
+                    type="number"
+                    formControlName="beneficiaryTarget"
+                    min="0"
+                    step="1"
+                  /><small>Un nombre global, sans données nominatives.</small></label
+                >
+              </div>
+              <div class="field-row">
+                <label
+                  >Responsable *<nz-select
+                    formControlName="leaderId"
+                    nzPlaceHolder="Qui pilote cette intervention ?"
+                    nzShowSearch
+                  >
+                    @for (person of people(); track person.id) {
+                      <nz-option [nzValue]="person.id" [nzLabel]="person.name" />
+                    }
+                  </nz-select>
+                  @if (invalid('leaderId')) {
+                    <small class="error-text">Choisissez un responsable.</small>
+                  }
+                </label>
+                <label
+                  >Membres de l’équipe<nz-select
+                    nzMode="multiple"
+                    formControlName="teamIds"
+                    nzPlaceHolder="Ajouter des collaborateurs"
+                  >
+                    @for (person of people(); track person.id) {
+                      <nz-option [nzValue]="person.id" [nzLabel]="person.name" />
+                    }</nz-select
+                ></label>
+              </div>
+            </div>
+          }
+          @case ('structure') {
+            <div class="fields structure">
+              <binov-project-structure-editor
+                [nodes]="structure()"
+                [budget]="form.controls.budget.value"
+                [currency]="form.controls.currency.value"
+                [people]="people()"
+                (nodesChange)="setStructure($event)"
+              />
+            </div>
+          }
+          @case ('milestones') {
+            <div class="fields" formArrayName="milestones">
+              @for (
+                milestone of form.controls.milestones.controls;
+                track milestone;
+                let i = $index
+              ) {
+                <div class="milestone" [formGroupName]="i">
+                  <label
+                    >Jalon<input
+                      nz-input
+                      formControlName="title"
+                      maxlength="160"
+                      placeholder="Ex. Lancement de l’intervention" /></label
+                  ><label
+                    >Date<input
+                      nz-input
+                      type="date"
+                      formControlName="date"
+                      [min]="form.controls.startDate.value"
+                      [max]="form.controls.endDate.value" /></label
+                  ><button
+                    nz-button
+                    type="button"
+                    nzType="text"
+                    nzDanger
+                    (click)="removeMilestone(i)"
+                    [attr.aria-label]="'Retirer le jalon ' + (i + 1)"
+                  >
+                    Retirer
+                  </button>
+                </div>
+              } @empty {
+                <p class="hint">Aucun jalon pour le moment. Vous pourrez en ajouter plus tard.</p>
+              }
+              <div>
+                <button
+                  nz-button
+                  type="button"
+                  (click)="addMilestone()"
+                  [disabled]="form.controls.milestones.length >= 50"
+                >
+                  + Ajouter une échéance
+                </button>
+              </div>
+            </div>
+          }
+          @case ('review') {
+            <div class="review-grid">
+              <section>
+                <div class="review-title">
+                  <h3>Informations générales</h3>
+                  <button
+                    nz-button
+                    nzType="link"
+                    type="button"
+                    (click)="goToStep(stepIndex('general'))"
+                  >
+                    Modifier
+                  </button>
+                </div>
+                <h2>{{ values().name }}</h2>
+                <span class="reference">{{ values().code }}</span>
+                <p class="objective">{{ values().objective }}</p>
+                <dl>
+                  <div>
+                    <dt>Période</dt>
+                    <dd>
+                      {{ values().startDate | date: 'dd/MM/yyyy' }} —
+                      {{ values().endDate | date: 'dd/MM/yyyy' }}
+                    </dd>
+                  </div>
+                  @if (kind() === 'project') {
+                    <div>
+                      <dt>Programme</dt>
+                      <dd>{{ programName() }}</dd>
+                    </div>
+                  }
+                  <div>
+                    <dt>Description</dt>
+                    <dd>{{ values().description || 'Non renseignée' }}</dd>
+                  </div>
+                </dl>
+              </section>
+              <section>
+                <div class="review-title">
+                  <h3>Périmètre</h3>
+                  <button
+                    nz-button
+                    nzType="link"
+                    type="button"
+                    (click)="goToStep(stepIndex('scope'))"
+                  >
+                    Modifier
+                  </button>
+                </div>
+                <dl>
+                  <div>
+                    <dt>Zones</dt>
+                    <dd>{{ store.referenceNames(values().zoneIds) }}</dd>
+                  </div>
+                  <div>
+                    <dt>Partenaires</dt>
+                    <dd>{{ store.referenceNames(values().partnerIds) }}</dd>
+                  </div>
+                  <div>
+                    <dt>Financements</dt>
+                    <dd>{{ store.referenceNames(values().fundingIds) }}</dd>
+                  </div>
+                </dl>
+              </section>
+              <section>
+                <div class="review-title">
+                  <h3>Ressources et équipe</h3>
+                  <button
+                    nz-button
+                    nzType="link"
+                    type="button"
+                    (click)="goToStep(stepIndex('resources'))"
+                  >
+                    Modifier
+                  </button>
+                </div>
+                <dl>
+                  <div>
+                    <dt>Budget</dt>
+                    <dd>
+                      {{ values().budget | currency: values().currency : 'code' : '1.0-2' : 'fr' }}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Bénéficiaires</dt>
+                    <dd>{{ values().beneficiaryTarget }}</dd>
+                  </div>
+                  <div>
+                    <dt>Responsable</dt>
+                    <dd>{{ store.person(values().leaderId) }}</dd>
+                  </div>
+                  <div>
+                    <dt>Équipe</dt>
+                    <dd>
+                      @for (person of values().teamIds; track person) {
+                        <span>{{ store.person(person) }} </span>
+                      } @empty {
+                        Aucun membre supplémentaire
+                      }
+                    </dd>
+                  </div>
+                </dl>
+              </section>
+              @if (kind() === 'project') {
+                <section>
+                  <div class="review-title">
+                    <h3>Structure et budget</h3>
+                    <button
+                      nz-button
+                      nzType="link"
+                      type="button"
+                      (click)="goToStep(stepIndex('structure'))"
+                    >
+                      Modifier
+                    </button>
+                  </div>
+                  @if (structure().length) {
+                    <p>
+                      {{ structureCounts().axes }} axe(s),
+                      {{ structureCounts().components }} composante(s),
+                      {{ structureCounts().subcomponents }} sous-composante(s).
+                    </p>
+                  } @else {
+                    <p>Aucune structure définie. Elle peut être ajoutée plus tard.</p>
+                  }
+                </section>
+              }
+              <section>
+                <div class="review-title">
+                  <h3>Échéances</h3>
+                  <button
+                    nz-button
+                    nzType="link"
+                    type="button"
+                    (click)="goToStep(stepIndex('milestones'))"
+                  >
+                    Modifier
+                  </button>
+                </div>
+                @for (milestone of values().milestones; track $index) {
+                  <div class="review-milestone">
+                    <span>{{ milestone.title }}</span
+                    ><strong>{{ milestone.date | date: 'dd/MM/yyyy' }}</strong>
+                  </div>
+                } @empty {
+                  <p>Aucune échéance complémentaire.</p>
+                }
+              </section>
+            </div>
+          }
+        }
+      </div>
+    </form>
+  </ng-container>
+  <ng-template #footer>
+    <div class="modal-footer">
+      <div class="footer-left">
+        <button nz-button type="button" (click)="created.emit()">Fermer</button>
+        @if (kind() === 'project') {
+          <button nz-button nzType="dashed" type="button" (click)="saveForLater()">
+            Enregistrer et continuer plus tard
+          </button>
+        }
+      </div>
+      <div>
+        @if (step() > 0) {
+          <button nz-button type="button" (click)="goToStep(step() - 1)">Précédent</button>
+        }
+        <button
+          nz-button
+          nzType="primary"
+          type="button"
+          [nzLoading]="saving()"
+          [disabled]="saving()"
+          (click)="submit()"
+        >
+          {{
+            step() < steps().length - 1
+              ? 'Continuer'
+              : kind() === 'project'
+                ? 'Créer le projet'
+                : 'Créer le programme'
+          }}
+        </button>
+      </div>
+    </div>
+  </ng-template>
+</nz-modal>

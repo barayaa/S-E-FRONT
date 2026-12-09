@@ -1,0 +1,60 @@
+<a class="back-link text-action" routerLink="/platform-admin/utilisateurs"> Utilisateurs BINOV</a>
+<binov-page-header
+  title="Rôles et permissions"
+  description="Rôles prédéfinis de l’équipe BINOV. Leur attribution est réservée aux Super administrateurs."
+/>
+<p class="notice info">{{ rule }}</p>
+<section class="panel section">
+  <h2>Rôles</h2>
+  <ul class="role-cards">
+    @for (role of roles; track role.id) {
+      <li>
+        <strong>{{ role.name }}</strong
+        ><small>{{ role.description }}</small
+        ><small
+          >{{ count(role.id) }} utilisateur(s) actif(s) ·
+          {{ role.permissions.length }} permission(s)</small
+        >
+      </li>
+    }
+  </ul>
+</section>
+<section class="panel section matrix-panel">
+  <h2>Matrice des permissions administratives</h2>
+  <p>Lecture seule. Une coche indique que le rôle porte la permission.</p>
+  <div class="table-scroll" tabindex="0" aria-label="Matrice des permissions par rôle">
+    <table>
+      <caption class="sr-only">
+        Permissions administratives par rôle BINOV
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Permission</th>
+          @for (role of roles; track role.id) {
+            <th scope="col" class="center">{{ role.name }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (permission of permissions; track permission.code) {
+          <tr>
+            <th scope="row" class="row-head">
+              {{ permission.label }}<small>{{ permission.group }}</small>
+            </th>
+            @for (role of roles; track role.id; let index = $index) {
+              <td class="center">
+                @if (has(index, permission.code)) {
+                  <span class="yes"
+                    ><binov-icon name="check" /><span class="sr-only">Accordée</span></span
+                  >
+                } @else {
+                  <span class="no" aria-label="Non accordée">—</span>
+                }
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

@@ -1,0 +1,353 @@
+<binov-page-header
+  title="Bibliothèque documentaire"
+  description="Conservez les documents du projet, leurs versions successives et leurs fichiers."
+>
+  @if (store.context.activeProject() && store.can('create') && mode() === 'list') {
+    <button nz-button nzType="primary" type="button" (click)="edit()">Nouveau document</button>
+  }
+</binov-page-header>
+<div class="context">
+  <label for="documents-project">Projet</label
+  ><select
+    id="documents-project"
+    [value]="store.context.activeProject()?.id ?? ''"
+    (change)="chooseProject($event)"
+  >
+    <option value="" [selected]="!store.context.activeProject()?.id">Choisir un projet</option>
+    @for (project of store.context.projects(); track project.id) {
+      <option [value]="project.id" [selected]="project.id === store.context.activeProject()?.id">
+        {{ project.name }}
+      </option>
+    }
+  </select>
+</div>
+@if (store.error()) {
+  <p class="error" role="alert">
+    {{ store.error() }} <button nz-button type="button" (click)="store.refresh()">Réessayer</button>
+  </p>
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (success()) {
+  <p class="success" role="status">{{ success() }}</p>
+}
+@if (!store.context.activeProject()) {
+  <section class="empty">
+    <h2>Choisissez un projet pour commencer</h2>
+    <p>Ses documents, leurs versions et leurs fichiers apparaîtront ici.</p>
+    <a nz-button routerLink="/tenant-workspace/modules/M01">Accéder aux projets</a>
+  </section>
+} @else if (mode() === 'edit') {
+  <section class="editor">
+    <button class="back" type="button" (click)="back()">Revenir aux documents</button>
+    <h2>{{ selected() ? 'Modifier les informations' : 'Nouveau document' }}</h2>
+    <form [formGroup]="infoForm" (ngSubmit)="save()" novalidate>
+      <div class="form-grid">
+        <label class="wide">Titre *<input nz-input formControlName="title" maxlength="180" /></label
+        ><label
+          >Type<select formControlName="type">
+            @for (item of typeOptions; track item[0]) {
+              <option [value]="item[0]">{{ item[1] }}</option>
+            }
+          </select></label
+        ><label
+          >Étiquettes<input
+            nz-input
+            formControlName="tags"
+            maxlength="400"
+            placeholder="Séparées par des virgules"
+          /><small>10 étiquettes au plus, 30 caractères chacune.</small></label
+        ><label class="wide"
+          >Description<textarea
+            nz-input
+            formControlName="description"
+            maxlength="3000"
+            rows="3"
+          ></textarea>
+        </label>
+      </div>
+      @if (!selected()) {
+        <h3>Première version</h3>
+        <div class="form-grid">
+          <label class="wide"
+            >Commentaire de version<input
+              nz-input
+              [formControl]="versionForm.controls.comment"
+              maxlength="1000"
+              placeholder="Facultatif"
+          /></label>
+        </div>
+        <ng-container *ngTemplateOutlet="picker" />
+      }
+      <footer>
+        <button nz-button type="button" (click)="back()">Annuler</button
+        ><button nz-button nzType="primary" type="submit" [disabled]="reading()">
+          Enregistrer
+        </button>
+      </footer>
+    </form>
+  </section>
+} @else if (mode() === 'version' && selected(); as document) {
+  <section class="editor">
+    <button class="back" type="button" (click)="back()">Revenir au document</button>
+    <h2>Nouvelle version · {{ document.title }}</h2>
+    <p class="hint">
+      Version courante actuelle : {{ current(document)?.number }}. La nouvelle version la remplacera
+      ; les précédentes restent consultables.
+    </p>
+    <form [formGroup]="versionForm" (ngSubmit)="saveVersion()" novalidate>
+      <div class="form-grid">
+        <label class="wide"
+          >Commentaire de version *<textarea
+            nz-input
+            formControlName="comment"
+            maxlength="1000"
+            rows="3"
+            placeholder="Ce qui change par rapport à la version précédente"
+          ></textarea>
+        </label>
+      </div>
+      <ng-container *ngTemplateOutlet="picker" />
+      <footer>
+        <button nz-button type="button" (click)="back()">Annuler</button
+        ><button nz-button nzType="primary" type="submit" [disabled]="reading()">
+          Ajouter la version
+        </button>
+      </footer>
+    </form>
+  </section>
+} @else if (mode() === 'detail' && selected(); as document) {
+  <button class="back" type="button" (click)="back()">Tous les documents</button>
+  <section class="detail">
+    <div class="detail-heading">
+      <div>
+        <small>{{ types[document.type] }}</small>
+        <h2>{{ document.title }}</h2>
+      </div>
+      <binov-status-badge
+        [label]="statuses[document.status]"
+        [tone]="document.status === 'active' ? 'success' : 'neutral'"
+      />
+      @if (store.can('update')) {
+        <div class="actions">
+          @if (document.status === 'active') {
+            <button nz-button type="button" (click)="edit(document)">Modifier</button
+            ><button nz-button nzType="primary" type="button" (click)="newVersion(document)">
+              Nouvelle version
+            </button>
+          }
+          <button nz-button type="button" (click)="toggleArchive()">
+            {{ document.status === 'active' ? 'Archiver' : 'Restaurer' }}
+          </button>
+        </div>
+      }
+    </div>
+    @if (document.description) {
+      <p class="prose">{{ document.description }}</p>
+    }
+    <div class="facts">
+      <div>
+        <span>Version courante</span
+        ><strong>{{ current(document)?.number }} sur {{ document.versions.length }}</strong>
+      </div>
+      <div>
+        <span>Dernière mise à jour</span
+        ><strong>{{ document.updatedAt | displayDate: store.context.dateFormat() }}</strong>
+      </div>
+      <div>
+        <span>Étiquettes</span
+        ><strong>{{ document.tags.length ? document.tags.join(', ') : 'Aucune' }}</strong>
+      </div>
+      <div>
+        <span>Créé le</span
+        ><strong>{{ document.createdAt | displayDate: store.context.dateFormat() }}</strong>
+      </div>
+    </div>
+    @if (store.can('update')) {
+      <label class="reason"
+        >Motif d’archivage ou de restauration (facultatif)<input
+          nz-input
+          [formControl]="archiveReason"
+          maxlength="1000"
+      /></label>
+    }
+    <h3>Versions</h3>
+    <ol class="versions">
+      @for (version of document.versions.slice().reverse(); track version.id) {
+        <li [class.current]="version.number === current(document)?.number">
+          <div class="version-head">
+            <strong>Version {{ version.number }}</strong>
+            @if (version.number === current(document)?.number) {
+              <binov-status-badge label="Courante" tone="info" />
+            }
+            <small
+              >{{ version.author || '—' }} ·
+              {{ version.createdAt | displayDate: store.context.dateFormat() }}</small
+            >
+          </div>
+          @if (version.comment) {
+            <p class="prose">{{ version.comment }}</p>
+          }
+          <ul class="file-list">
+            @for (file of version.files; track $index) {
+              <li>
+                <span
+                  >{{ file.name }}<small>{{ sizeLabel(file.size) }}</small></span
+                >
+                @if (store.can('export')) {
+                  <button nz-button nzType="link" type="button" (click)="download(file)">
+                    Télécharger
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        </li>
+      }
+    </ol>
+    <h3>Historique des actions</h3>
+    <ul class="history">
+      @for (event of document.history; track event.id) {
+        <li>
+          <small
+            >{{ event.date | displayDate: store.context.dateFormat() }} ·
+            {{ event.actor || '—' }}</small
+          ><strong>{{ event.action }}</strong>
+          @if (event.reason) {
+            <p>{{ event.reason }}</p>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+} @else {
+  <div class="summary">
+    <span>{{ store.documents().length }} documents</span><span>{{ archivedCount() }} archivés</span
+    ><span>{{ allTags().length }} étiquettes</span>
+  </div>
+  <div class="toolbar">
+    <input
+      nz-input
+      [formControl]="search"
+      placeholder="Rechercher dans les titres, descriptions, étiquettes et noms de fichiers"
+      aria-label="Rechercher un document"
+      (input)="page.set(1)"
+    /><select [formControl]="type" aria-label="Filtrer par type" (change)="page.set(1)">
+      <option value="">Tous les types</option>
+      @for (item of typeOptions; track item[0]) {
+        <option [value]="item[0]">{{ item[1] }}</option>
+      }</select
+    ><select [formControl]="tag" aria-label="Filtrer par étiquette" (change)="page.set(1)">
+      <option value="">Toutes les étiquettes</option>
+      @for (item of allTags(); track item) {
+        <option [value]="item">{{ item }}</option>
+      }</select
+    ><select [formControl]="status" aria-label="Filtrer par statut" (change)="page.set(1)">
+      <option value="active">Actifs</option>
+      <option value="archived">Archivés</option>
+      <option value="">Tous les statuts</option>
+    </select>
+  </div>
+  @if (rows().length) {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Document</th>
+            <th scope="col">Type</th>
+            <th scope="col">Étiquettes</th>
+            <th scope="col">Version courante</th>
+            <th scope="col">Mis à jour</th>
+            <th scope="col">Statut</th>
+            <th scope="col"><span class="sr">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (document of rows(); track document.id) {
+            <tr>
+              <td>
+                <strong>{{ document.title }}</strong>
+                @if (document.description) {
+                  <small
+                    >{{ document.description.slice(0, 110)
+                    }}{{ document.description.length > 110 ? '…' : '' }}</small
+                  >
+                }
+              </td>
+              <td>{{ types[document.type] }}</td>
+              <td>{{ document.tags.join(', ') || '—' }}</td>
+              <td>V{{ current(document)?.number }}</td>
+              <td>{{ document.updatedAt | displayDate: store.context.dateFormat() }}</td>
+              <td>
+                <binov-status-badge
+                  [label]="statuses[document.status]"
+                  [tone]="document.status === 'active' ? 'success' : 'neutral'"
+                />
+              </td>
+              <td>
+                <button nz-button nzType="link" type="button" (click)="detail(document)">
+                  Consulter
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination">
+      <nz-pagination
+        [nzPageIndex]="shownPage()"
+        [nzTotal]="filtered().length"
+        [nzPageSize]="10"
+        (nzPageIndexChange)="page.set($event)"
+      />
+    </div>
+  } @else {
+    <section class="empty">
+      <h2>
+        {{
+          store.documents().length
+            ? 'Aucun document ne correspond à votre recherche'
+            : 'Ajoutez votre premier document'
+        }}
+      </h2>
+      <p>
+        Enregistrez les rapports, conventions, comptes rendus et preuves du projet, puis gardez la
+        trace de chaque version.
+      </p>
+      @if (store.can('create')) {
+        <button nz-button nzType="primary" type="button" (click)="edit()">Nouveau document</button>
+      }
+    </section>
+  }
+}
+<ng-template #picker
+  ><div class="picker">
+    <label
+      >Fichiers *<input
+        type="file"
+        multiple
+        accept=".pdf,.png,.jpg,.jpeg,.csv,.txt,application/pdf,image/png,image/jpeg,text/csv,text/plain"
+        [disabled]="reading() || files().length >= 5"
+        (change)="addFiles($event)"
+      /><small>5 fichiers au plus, 2 Mo chacun : PDF, PNG, JPEG, CSV ou texte.</small></label
+    >
+    @if (reading()) {
+      <p class="hint" role="status">Lecture des fichiers…</p>
+    }
+    @if (files().length) {
+      <ul class="file-list">
+        @for (file of files(); track $index) {
+          <li>
+            <span
+              >{{ file.name }}<small>{{ sizeLabel(file.size) }}</small></span
+            ><button nz-button nzType="link" type="button" (click)="removeFile($index)">
+              Retirer
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div></ng-template
+>

@@ -1,0 +1,236 @@
+binov-finance-reports {
+  display: block;
+  color: #2d435f;
+}
+.fr-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.fr-tabs button {
+  padding: 7px 14px;
+  border: 1px solid #dde3ec;
+  border-radius: 6px;
+  background: #fff;
+  color: #5a6a80;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.fr-tabs button.active {
+  background: #12284a;
+  border-color: #12284a;
+  color: #fff;
+}
+.fr-toolbar {
+  display: flex;
+  gap: 14px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  background: #fff;
+  border: 1px solid #dde3ec;
+  border-radius: 6px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.fr-toolbar label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #12284a;
+}
+.fr-toolbar select,
+.fr-toolbar input {
+  padding: 7px 10px;
+  border: 1px solid #dde3ec;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  color: #2d435f;
+  background: #fff;
+  min-width: 160px;
+}
+.fr-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.fr-actions button {
+  padding: 8px 14px;
+  border: 1px solid #1f5fd6;
+  border-radius: 6px;
+  background: #fff;
+  color: #1f5fd6;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.fr-actions button:first-child {
+  background: #1f5fd6;
+  color: #fff;
+}
+.fr-sheet {
+  background: #fff;
+  border: 1px solid #dde3ec;
+  border-radius: 6px;
+  padding: 22px;
+}
+.fr-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #12284a;
+  margin: 0 0 8px;
+}
+.fr-note {
+  font-size: 13px;
+  color: #5a6a80;
+  margin: 0 0 16px;
+  line-height: 1.6;
+}
+.fr-warn {
+  font-size: 13px;
+  color: #7a5410;
+  background: #fdf5e6;
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin: 0 0 16px;
+}
+.fr-scroll {
+  overflow: auto;
+  margin-bottom: 18px;
+}
+.fr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.fr-table caption {
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  color: #12284a;
+  padding: 0 0 8px;
+}
+.fr-table th,
+.fr-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid #eef1f6;
+  text-align: left;
+  vertical-align: top;
+}
+.fr-table thead th {
+  font-size: 12px;
+  font-weight: 600;
+  color: #5a6a80;
+  border-bottom: 1px solid #dde3ec;
+  white-space: nowrap;
+}
+.fr-table tbody th {
+  font-weight: 500;
+}
+.fr-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.fr-table tfoot th,
+.fr-table tfoot td {
+  font-weight: 600;
+  color: #12284a;
+  border-top: 1px solid #dde3ec;
+  background: #f6f8fb;
+}
+.fr-table .neg {
+  color: #a4201f;
+  font-weight: 600;
+}
+.fr-recap {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  border: 1px solid #dde3ec;
+  border-radius: 6px;
+}
+.fr-recap dt {
+  font-size: 12px;
+  color: #5a6a80;
+  margin-bottom: 4px;
+}
+.fr-recap dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #12284a;
+}
+.fr-total {
+  font-size: 13px;
+  text-align: right;
+  margin: 0 0 6px;
+}
+.fr-signatures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  margin-top: 36px;
+}
+.fr-signatures span {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #12284a;
+}
+.fr-signatures i {
+  display: block;
+  height: 64px;
+  border-bottom: 1px solid #12284a;
+}
+.fr-signatures small {
+  display: block;
+  font-size: 12px;
+  color: #5a6a80;
+  margin-top: 6px;
+}
+.fr-empty {
+  text-align: center;
+  padding: 48px 24px;
+  background: #fff;
+  border: 1px dashed #dde3ec;
+  border-radius: 6px;
+}
+.fr-empty h2 {
+  font-size: 18px;
+  font-weight: 600;
+  color: #12284a;
+  margin: 0 0 10px;
+}
+.fr-empty p {
+  font-size: 13px;
+  color: #5a6a80;
+  margin: 0 0 18px;
+}
+.fr-empty a {
+  display: inline-block;
+  padding: 8px 16px;
+  border-radius: 6px;
+  background: #1f5fd6;
+  color: #fff;
+  font-size: 13px;
+  text-decoration: none;
+}
+binov-finance-reports button:focus-visible,
+binov-finance-reports a:focus-visible {
+  outline: 2px solid #1f5fd6;
+  outline-offset: 2px;
+}
+@media (max-width: 700px) {
+  .fr-actions {
+    margin-left: 0;
+  }
+  .fr-signatures {
+    grid-template-columns: 1fr;
+  }
+}

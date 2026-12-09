@@ -1,0 +1,15 @@
+:host {
+  display: block;
+}
+header {
+  background: var(--binov-institutional);
+  padding: var(--binov-space-4) var(--binov-space-6);
+}
+header a {
+  color: var(--binov-surface);
+}
+main {
+  max-width: 64rem;
+  margin: var(--binov-space-8) auto;
+  padding: 0 var(--binov-space-6);
+}

@@ -1,0 +1,9 @@
+dist
+.angular
+node_modules
+coverage
+docs
+*.md
+# Fichiers générés par npm run tokens:generate
+src/styles/_colors.scss
+src/styles/*.less

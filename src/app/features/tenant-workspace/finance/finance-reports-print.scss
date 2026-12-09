@@ -1,0 +1,39 @@
+@media print {
+  @page {
+    margin: 16mm;
+  }
+  html:has(.fr-sheet),
+  body:has(.fr-sheet) {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  body:has(.fr-sheet) * {
+    visibility: hidden;
+  }
+  .fr-sheet,
+  .fr-sheet * {
+    visibility: visible;
+  }
+  .fr-sheet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+  }
+  .fr-sheet .fr-table tr {
+    break-inside: avoid;
+  }
+  .fr-sheet .fr-table tfoot th,
+  .fr-sheet .fr-table tfoot td {
+    background: #f1f1f1 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .fr-signatures {
+    break-inside: avoid;
+  }
+}

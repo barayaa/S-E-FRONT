@@ -1,0 +1,361 @@
+<div class="page-stack">
+  <binov-page-header
+    title="Cadre logique"
+    description="La chaîne de résultats du projet et la théorie du changement qui la justifie."
+  />
+
+  <!-- Projet et version ------------------------------------------------------------------- -->
+  <div class="surface context-bar">
+    <label>
+      Projet
+      <select [value]="project()?.id ?? ''" (change)="chooseProject($event)">
+        @for (item of context.projects(); track item.id) {
+          <option [value]="item.id" [selected]="item.id === project()?.id">
+            {{ item.code }} · {{ item.name }}
+          </option>
+        }
+      </select>
+    </label>
+    @if (logframe(); as current) {
+      <label>
+        Version
+        <select (change)="changeVersion($event)">
+          @for (item of versions(); track item.id) {
+            <option [value]="item.id" [selected]="item.id === current.id">
+              Version {{ item.versionNumber }} · {{ statusLabels[item.status] }}
+            </option>
+          }
+        </select>
+      </label>
+      <binov-status-badge [label]="statusLabels[current.status]" [tone]="statusTone()" />
+    }
+  </div>
+
+  @if (error()) {
+    <p class="notice-box is-error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="notice-box is-success" role="status">{{ success() }}</p>
+  }
+
+  @if (!project()) {
+    <section class="surface welcome">
+      <h2>Choisissez un projet</h2>
+      <p>Le cadre logique se construit pour un projet précis.</p>
+    </section>
+  } @else if (loading()) {
+    <p class="surface empty-hint">Chargement du cadre logique…</p>
+  } @else if (!logframe()) {
+    <section class="surface welcome">
+      <h2>Aucun cadre logique pour ce projet</h2>
+      <p>Décrivez l’impact visé, les effets attendus et les produits qui y contribuent.</p>
+      @if (canCreate()) {
+        <button nz-button nzType="primary" [nzLoading]="busy()" (click)="create()">
+          Créer le cadre logique
+        </button>
+      } @else {
+        <p class="hint">La création revient au responsable suivi-évaluation.</p>
+      }
+    </section>
+  } @else {
+    @let current = logframe()!;
+
+    <!-- Workflow --------------------------------------------------------------------------- -->
+    <section class="surface workflow" [attr.data-status]="current.status">
+      <div>
+        <strong>{{ statusLabels[current.status] }}</strong>
+        <span>
+          @switch (current.status) {
+            @case ('DRAFT') {
+              Modifiable. Soumettez-le quand la chaîne est complète.
+            }
+            @case ('SUBMITTED') {
+              En attente de validation : la version n’est plus modifiable.
+            }
+            @case ('VALIDATED') {
+              Validé : il peut être publié comme référence du projet.
+            }
+            @case ('PUBLISHED') {
+              Référence du projet. Toute évolution passe par une nouvelle version.
+            }
+          }
+        </span>
+      </div>
+      <ol class="stepper" aria-label="Circuit de validation">
+        @for (step of steps; track step.code; let index = $index) {
+          <li [class.done]="stepIndex(current.status) >= index">
+            <span>{{ index + 1 }}</span
+            >{{ step.label }}
+          </li>
+        }
+      </ol>
+      <div class="workflow-actions">
+        @if (canSubmit()) {
+          <button nz-button nzType="primary" [disabled]="busy() || !hasImpact()" (click)="submit()">
+            Soumettre pour validation
+          </button>
+        }
+        @if (canValidate()) {
+          @if (isOwnSubmission()) {
+            <span class="hint"
+              >Vous avez soumis cette version : un autre responsable doit la valider.</span
+            >
+          } @else {
+            <button nz-button [disabled]="busy()" (click)="returnForCorrection()">
+              Retourner pour correction
+            </button>
+            <button nz-button nzType="primary" [disabled]="busy()" (click)="validate()">
+              Valider
+            </button>
+          }
+        }
+        @if (canPublish()) {
+          <button nz-button nzType="primary" [disabled]="busy()" (click)="publish()">
+            Publier
+          </button>
+        }
+        @if (canRevise()) {
+          <button nz-button [disabled]="busy()" (click)="revise()">
+            Ouvrir une nouvelle version
+          </button>
+        }
+      </div>
+    </section>
+
+    <!-- Onglets ----------------------------------------------------------------------------- -->
+    <nav class="pill-tabs" role="tablist">
+      @for (item of tabs; track item.code) {
+        <button
+          type="button"
+          role="tab"
+          [class.active]="tab() === item.code"
+          [attr.aria-selected]="tab() === item.code"
+          (click)="tab.set(item.code)"
+        >
+          {{ item.label }}
+        </button>
+      }
+    </nav>
+
+    @switch (tab()) {
+      <!-- Chaîne de résultats -------------------------------------------------------------- -->
+      @case ('chain') {
+        <div class="chain-layout" [class.with-inspector]="inspector()">
+          <section class="surface panel">
+            <div class="counts">
+              @for (item of counts(); track item.level) {
+                <span [attr.data-level]="item.level"
+                  ><strong>{{ item.count }}</strong> {{ item.label }}</span
+                >
+              }
+            </div>
+
+            @if (tree().length) {
+              <ol class="tree">
+                @for (impact of tree(); track impact.result.id) {
+                  <li>
+                    <button
+                      type="button"
+                      class="node impact"
+                      [class.selected]="isSelected(impact.result)"
+                      (click)="select(impact.result)"
+                    >
+                      <small>Impact {{ impact.result.code }}</small>
+                      <span>{{ impact.result.title }}</span>
+                    </button>
+                    <ol>
+                      @for (effect of impact.children; track effect.result.id) {
+                        <li>
+                          <button
+                            type="button"
+                            class="node effect"
+                            [class.selected]="isSelected(effect.result)"
+                            (click)="select(effect.result)"
+                          >
+                            <small>Effet {{ effect.result.code }}</small>
+                            <span>{{ effect.result.title }}</span>
+                          </button>
+                          <ol>
+                            @for (product of effect.children; track product.result.id) {
+                              <li>
+                                <button
+                                  type="button"
+                                  class="node product"
+                                  [class.selected]="isSelected(product.result)"
+                                  (click)="select(product.result)"
+                                >
+                                  <small>
+                                    Produit {{ product.result.code }} ·
+                                    {{ product.result.activityIds.length }} activité(s)
+                                  </small>
+                                  <span>{{ product.result.title }}</span>
+                                </button>
+                              </li>
+                            }
+                            @if (canEdit()) {
+                              <li>
+                                <button
+                                  type="button"
+                                  class="add"
+                                  (click)="addChild('PRODUIT', effect.result.id)"
+                                >
+                                  + Produit
+                                </button>
+                              </li>
+                            }
+                          </ol>
+                        </li>
+                      }
+                      @if (canEdit()) {
+                        <li>
+                          <button
+                            type="button"
+                            class="add"
+                            (click)="addChild('EFFET', impact.result.id)"
+                          >
+                            + Effet
+                          </button>
+                        </li>
+                      }
+                    </ol>
+                  </li>
+                }
+              </ol>
+            } @else {
+              <div class="welcome">
+                <h2>Quel changement durable le projet vise-t-il ?</h2>
+                <p>Le cadre logique commence par un impact unique.</p>
+                @if (canEdit()) {
+                  <button nz-button nzType="primary" (click)="addChild('IMPACT')">
+                    Définir l’impact
+                  </button>
+                }
+              </div>
+            }
+          </section>
+
+          @if (inspector(); as target) {
+            <binov-logframe-inspector
+              [target]="target"
+              [logframe]="current"
+              [canEdit]="canEdit()"
+              (changed)="reload()"
+              (closed)="inspector.set(null)"
+              (addChild)="addChild($event.level, $event.parentId)"
+            />
+          }
+        </div>
+      }
+
+      <!-- Théorie du changement ------------------------------------------------------------ -->
+      @case ('theory') {
+        <form
+          class="surface panel narrative"
+          [formGroup]="narrativeForm"
+          (ngSubmit)="saveNarrative()"
+        >
+          <label class="wide">
+            Titre de la version
+            <input nz-input formControlName="title" />
+          </label>
+          <label>
+            Problème à résoudre
+            <textarea nz-input rows="4" formControlName="problemStatement"></textarea>
+          </label>
+          <label>
+            Causes identifiées
+            <textarea nz-input rows="4" formControlName="causes"></textarea>
+          </label>
+          <label>
+            Changements attendus
+            <textarea nz-input rows="4" formControlName="expectedChanges"></textarea>
+          </label>
+          <label>
+            Logique de la chaîne de résultats
+            <textarea nz-input rows="4" formControlName="resultChain"></textarea>
+          </label>
+          <label class="wide">
+            Conditions externes nécessaires
+            <textarea nz-input rows="3" formControlName="externalConditions"></textarea>
+          </label>
+          @if (canEdit()) {
+            <div class="wide actions">
+              <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+                Enregistrer la théorie du changement
+              </button>
+            </div>
+          }
+        </form>
+      }
+
+      <!-- Objectifs ---------------------------------------------------------------------------- -->
+      @case ('objectives') {
+        <section class="surface panel">
+          <h2>Objectif général</h2>
+          <p class="objective">{{ generalObjective()?.text || 'Non renseigné.' }}</p>
+          <h2>Objectifs spécifiques</h2>
+          <ol class="objectives">
+            @for (objective of specificObjectives(); track objective.id) {
+              <li>{{ objective.text }}</li>
+            } @empty {
+              <li class="empty">Aucun objectif spécifique.</li>
+            }
+          </ol>
+          @if (admin.can('module.M01.update')) {
+            <form class="objective-form" [formGroup]="objectiveForm" (ngSubmit)="addObjective()">
+              <select formControlName="type" aria-label="Type d’objectif">
+                <option value="SPECIFIC">Objectif spécifique</option>
+                <option value="GENERAL">Objectif général</option>
+              </select>
+              <input nz-input formControlName="text" placeholder="Formulez l’objectif" />
+              <button nz-button type="submit" [nzLoading]="busy()">
+                {{
+                  objectiveForm.controls.type.value === 'GENERAL' && generalObjective()
+                    ? 'Remplacer'
+                    : 'Ajouter'
+                }}
+              </button>
+            </form>
+          }
+          <p class="hint">
+            Les objectifs appartiennent au projet et valent pour toutes les versions du cadre.
+          </p>
+        </section>
+      }
+
+      <!-- Versions et historique ------------------------------------------------------------ -->
+      @case ('history') {
+        <section class="surface panel">
+          <h2>Versions</h2>
+          <ul class="versions">
+            @for (item of versions(); track item.id) {
+              <li [class.current]="item.id === current.id">
+                <button type="button" (click)="openVersion(item.id)">
+                  Version {{ item.versionNumber }} · {{ statusLabels[item.status] }}
+                </button>
+                <small>Créée le {{ item.createdAt | displayDate: context.dateFormat() }}</small>
+              </li>
+            }
+          </ul>
+          <h2>Historique de la version {{ current.versionNumber }}</h2>
+          <ol class="timeline">
+            @for (event of history(); track event.id) {
+              <li>
+                <small>{{
+                  event.occurredAt
+                    | displayDate: context.dateFormat() + ' HH:mm' : context.timezone()
+                }}</small>
+                <strong>{{ historyLabel(event) }}</strong>
+                @if (event.comment) {
+                  <p>{{ event.comment }}</p>
+                }
+              </li>
+            } @empty {
+              <li class="empty">Aucun événement.</li>
+            }
+          </ol>
+        </section>
+      }
+    }
+  }
+</div>

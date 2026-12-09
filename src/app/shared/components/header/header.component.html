@@ -1,0 +1,73 @@
+<header>
+  <div class="header-left">
+    <button
+      class="icon-button mobile-toggle"
+      aria-label="Ouvrir la navigation"
+      aria-controls="platform-navigation"
+      [attr.aria-expanded]="menuOpen()"
+      (click)="openMenu.emit()"
+    >
+      <binov-icon name="menu" />
+    </button>
+    <nav aria-label="Fil d’Ariane">
+      <a routerLink="/platform-admin">Administration</a><binov-icon name="chevron" /><span
+        aria-current="page"
+        >{{ breadcrumb() }}</span
+      >
+    </nav>
+  </div>
+  <div class="header-right">
+    <button
+      class="icon-button notification-button"
+      nz-dropdown
+      nzTrigger="click"
+      [nzDropdownMenu]="notifications"
+      nzPlacement="bottomRight"
+      aria-label="Notifications"
+    >
+      <binov-icon name="bell" /></button
+    ><span class="divider"></span
+    ><button
+      class="profile"
+      nz-dropdown
+      nzTrigger="click"
+      [nzDropdownMenu]="profile"
+      nzPlacement="bottomRight"
+      aria-label="Ouvrir le menu d’Aïcha Moussa"
+    >
+      <span class="avatar">AM</span
+      ><span class="profile-text"
+        ><strong>Aïcha Moussa</strong><small>Administratrice BINOV</small></span
+      ><binov-icon name="down" />
+    </button>
+  </div>
+</header>
+<nz-dropdown-menu #notifications="nzDropdownMenu"
+  ><div class="notification-panel">
+    <div class="notification-title">Notifications</div>
+    <a routerLink="/platform-admin/licences"
+      ><span class="notification-icon"><binov-icon name="clock" /></span>
+      <div>
+        <strong>Licences à échéance</strong>
+        <p>Suivre les renouvellements</p>
+      </div></a
+    ><a routerLink="/platform-admin/provisionnement"
+      ><span class="notification-icon danger"><binov-icon name="alert" /></span>
+      <div>
+        <strong>Provisionnement</strong>
+        <p>Suivre la préparation des environnements</p>
+      </div></a
+    >
+  </div></nz-dropdown-menu
+>
+<nz-dropdown-menu #profile="nzDropdownMenu"
+  ><ul nz-menu>
+    <li nz-menu-item>
+      <a routerLink="/platform-admin/parametres"
+        ><binov-icon name="settings" /> Paramètres de l’espace</a
+      >
+    </li>
+    <li nz-menu-divider></li>
+    <li nz-menu-item (click)="signOut.emit()"><binov-icon name="logout" /> Se déconnecter</li>
+  </ul></nz-dropdown-menu
+>

@@ -1,0 +1,318 @@
+<binov-page-header
+  title="Tableau de bord"
+  description="Suivez vos organisations et les opérations de la plateforme."
+>
+  <button nz-button (click)="refresh()" [disabled]="loading()" [nzLoading]="loading()">
+    @if (!loading()) {
+      <binov-icon name="refresh" />
+    }
+    Actualiser
+  </button>
+</binov-page-header>
+<div class="dashboard-status" aria-live="polite">
+  {{ refreshed() ? 'Données actualisées.' : '' }}
+</div>
+@if (store.error()) {
+  <p role="alert">
+    {{ store.error() }} <button nz-button (click)="store.load(true)">Réessayer</button>
+  </p>
+}
+@if (licenses.error()) {
+  <p role="alert">
+    {{ licenses.error() }} <button nz-button (click)="licenses.load(true)">Réessayer</button>
+  </p>
+}
+@if (loading()) {
+  <binov-loading-state />
+} @else if (store.loaded()) {
+  <section class="stats" aria-label="Chiffres clés de la plateforme">
+    <binov-stat-card
+      label="Organisations clientes"
+      [value]="demo().organizations.total"
+      icon="building"
+      ><span class="positive">+{{ demo().organizations.newThisMonth }} ce mois-ci</span
+      ><span class="stat-separator">·</span> Toutes organisations</binov-stat-card
+    >
+    <binov-stat-card
+      label="Organisations actives"
+      [value]="demo().organizations.active"
+      [suffix]="'/ ' + demo().organizations.total"
+      icon="shield"
+      >{{ demo().organizations.suspended }} suspendues <span class="stat-separator">·</span>
+      {{ demo().organizations.preparing }} en préparation</binov-stat-card
+    >
+    @if (licenses.loaded()) {
+      <binov-stat-card label="Licences actives" [value]="demo().licenses.active" icon="key"
+        ><span class="attention"
+          >{{ demo().licenses.expiringWithin30Days }} arrivent à expiration</span
+        >
+        sous 30 jours</binov-stat-card
+      >
+    }
+    <binov-stat-card
+      label="Provisionnements en cours"
+      [value]="demo().provisioning.running"
+      icon="server"
+      ><span class="failure">{{ demo().provisioning.failed }} échec à examiner</span
+      ><span class="stat-separator">·</span> Reprise nécessaire</binov-stat-card
+    >
+  </section>
+}
+@if (store.loaded()) {
+  <div class="overview-grid">
+    <section class="panel evolution" aria-labelledby="evolution-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="evolution-title">Évolution des organisations</h2>
+          <p>Nombre total d’organisations enregistrées</p>
+        </div>
+        <div class="range" aria-label="Période du graphique">
+          <button
+            [class.selected]="range() === 6"
+            [attr.aria-pressed]="range() === 6"
+            (click)="range.set(6)"
+          >
+            6 mois</button
+          ><button
+            [class.selected]="range() === 3"
+            [attr.aria-pressed]="range() === 3"
+            (click)="range.set(3)"
+          >
+            3 mois
+          </button>
+        </div>
+      </div>
+      <div class="chart-summary">
+        <strong>{{ demo().organizations.total }}</strong
+        ><span> +{{ growth() }} sur la période</span
+        ><small>{{ series()[0]?.month }} – {{ series()[series().length - 1]?.month }}</small>
+      </div>
+      <figure>
+        <svg viewBox="0 0 650 215" role="img" aria-labelledby="chart-title chart-description">
+          <title id="chart-title">Organisations enregistrées sur {{ range() }} mois</title>
+          <desc id="chart-description">
+            Le total passe de {{ series()[0]?.total }} à
+            {{ demo().organizations.total }} organisations. Les données mensuelles sont disponibles
+            dans le tableau suivant.
+          </desc>
+          @for (tick of chartTicks(); track tick) {
+            <line
+              x1="48"
+              x2="624"
+              [attr.y1]="180 - (tick / chartMaximum()) * 140"
+              [attr.y2]="180 - (tick / chartMaximum()) * 140"
+              stroke="#edf0f5"
+              stroke-dasharray="3 4"
+            />
+            <text
+              x="24"
+              [attr.y]="184 - (tick / chartMaximum()) * 140"
+              class="axis"
+              text-anchor="middle"
+            >
+              {{ tick }}
+            </text>
+          }
+          <path [attr.d]="area()" fill="#1f5fd6" fill-opacity=".045" />
+          <path [attr.d]="line()" fill="none" stroke="#3972e3" stroke-width="2.5" />
+          @for (point of points(); track point.month; let last = $last) {
+            <circle
+              [attr.cx]="point.x"
+              [attr.cy]="point.y"
+              [attr.r]="last ? 5 : 3.5"
+              fill="white"
+              stroke="#3972e3"
+              stroke-width="2"
+            >
+              <title>{{ point.month }} : {{ point.total }} organisations</title>
+            </circle>
+            <text [attr.x]="point.x" y="207" class="axis" text-anchor="middle">
+              {{ point.month }}
+            </text>
+            @if (last) {
+              <rect
+                [attr.x]="point.x - 15"
+                [attr.y]="point.y - 31"
+                width="30"
+                height="21"
+                rx="4"
+                fill="#edf3ff"
+              />
+              <text
+                [attr.x]="point.x"
+                [attr.y]="point.y - 17"
+                class="chart-label"
+                text-anchor="middle"
+              >
+                {{ point.total }}
+              </text>
+            }
+          }
+        </svg>
+        <table class="sr-only">
+          <caption>
+            Historique mensuel des organisations
+          </caption>
+          <thead>
+            <tr>
+              <th>Mois</th>
+              <th>Organisations</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (point of series(); track point.month) {
+              <tr>
+                <th>{{ point.month }}</th>
+                <td>{{ point.total }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </figure>
+      <div class="chart-foot">
+        <span><i></i> Organisations clientes</span><span>Valeurs cumulées</span>
+      </div>
+    </section>
+    <section class="panel alerts" aria-labelledby="alerts-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="alerts-title">À votre attention</h2>
+          <p>Les actions à prioriser</p>
+        </div>
+        <span class="alert-count">{{
+          (demo().licenses.expiringWithin30Days > 0 ? 1 : 0) +
+            (demo().provisioning.failed > 0 ? 1 : 0)
+        }}</span>
+      </div>
+      @if (licenses.loaded() && demo().licenses.expiringWithin30Days > 0) {
+        <a
+          class="alert-item"
+          routerLink="/platform-admin/licences"
+          [queryParams]="{ status: 'expiring' }"
+          ><span class="alert-symbol"><binov-icon name="clock" /></span>
+          <div>
+            <strong>{{ demo().licenses.expiringWithin30Days }} licences à renouveler</strong>
+            <p>Une échéance dans les 30 prochains jours.</p>
+            <span>Consulter les licences</span>
+          </div>
+        </a>
+      }
+      <a
+        class="alert-item"
+        [routerLink]="
+          failedOrganization()
+            ? ['/platform-admin/organisations', failedOrganization()?.id]
+            : ['/platform-admin/organisations']
+        "
+        [queryParams]="{ section: 'provisioning' }"
+        ><span class="alert-symbol red"><binov-icon name="alert" /></span>
+        <div>
+          <strong>{{ demo().provisioning.failed }} provisionnement(s) interrompu(s)</strong>
+          <p>{{ failedOrganization()?.name ?? 'Aucun échec signalé' }}.</p>
+          <span>Examiner le provisionnement</span>
+        </div>
+      </a>
+      @if (catalog.error()) {
+        <div class="module-foot" role="alert">
+          <div>
+            <strong>Catalogue indisponible</strong><small>{{ catalog.error() }}</small
+            ><button nz-button (click)="catalog.load(true)">Réessayer</button>
+          </div>
+        </div>
+      } @else if (catalog.loaded()) {
+        <a class="module-foot" routerLink="/platform-admin/catalogue"
+          ><span class="module-icon"><binov-icon name="layers" /></span>
+          <div>
+            <strong>{{ demo().modules.total }} modules référencés</strong
+            ><small
+              >{{ demo().modules.base }} de base ·
+              {{ demo().modules.complementary }} complémentaires</small
+            ><small
+              >{{ demo().modules.published }} {{ catalog.commercial.publishedCountLabel }}</small
+            >
+          </div>
+        </a>
+      }
+    </section>
+  </div>
+  <div class="detail-grid">
+    <section class="panel recent" aria-labelledby="recent-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="recent-title">Organisations récentes</h2>
+          <p>Les dernières organisations enregistrées</p>
+        </div>
+        <a class="text-link" routerLink="/platform-admin/organisations">Tout voir</a>
+      </div>
+      <div class="table-scroll" tabindex="0" aria-label="Organisations récentes, tableau défilant">
+        <table>
+          <caption class="sr-only">
+            Cinq dernières organisations, statut et date d’enregistrement
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Organisation</th>
+              <th scope="col">Statut</th>
+              <th scope="col">Création</th>
+              <th scope="col"><span class="sr-only">Consulter</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (org of organizations(); track org.code) {
+              <tr>
+                <td>
+                  <a class="org-link" [routerLink]="['/platform-admin/organisations', org.id]"
+                    ><span [class]="'org-avatar ' + org.color">{{ org.initials }}</span
+                    ><span
+                      ><strong>{{ org.name }}</strong
+                      ><small>{{ org.country }} <span>·</span> {{ org.code }}</small></span
+                    ></a
+                  >
+                </td>
+                <td><binov-status-badge [label]="org.status" [tone]="org.tone" /></td>
+                <td class="date">{{ org.date | date: 'dd/MM/yyyy' }}</td>
+                <td>
+                  <a
+                    class="row-link"
+                    [routerLink]="['/platform-admin/organisations', org.id]"
+                    [attr.aria-label]="'Consulter la rubrique organisations pour ' + org.name"
+                  ></a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="table-foot">
+        <span
+          >{{ organizations().length }} dernières organisations sur
+          {{ demo().organizations.total }}</span
+        ><span>Enregistrement le plus récent en premier</span>
+      </div>
+    </section>
+    <section class="panel activity" aria-labelledby="activity-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="activity-title">Activité récente</h2>
+          <p>Événements du répertoire commun</p>
+        </div>
+        <binov-icon name="clock" />
+      </div>
+      <ol>
+        @for (event of activity(); track event.id) {
+          <li>
+            <span class="event-icon blue"><binov-icon name="building" /></span>
+            <div>
+              <div class="event-title">
+                <strong>{{ event.title }}</strong
+                ><time>{{ event.date | date: 'dd/MM à HH:mm' }}</time>
+              </div>
+              <p>{{ event.detail }}</p>
+            </div>
+          </li>
+        }
+      </ol>
+      <a class="activity-link" routerLink="/platform-admin/audit">Consulter le journal d’audit</a>
+    </section>
+  </div>
+}

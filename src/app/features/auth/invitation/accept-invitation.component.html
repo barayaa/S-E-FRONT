@@ -1,0 +1,163 @@
+<div class="invitation-shell">
+  <header><binov-brand /><a routerLink="/connexion">Se connecter</a></header>
+  <main>
+    @if (loading()) {
+      <binov-loading-state />
+    } @else if (accepted()) {
+      <section class="result">
+        <span class="result-icon"><binov-icon name="check" /></span>
+        <h1>Votre compte est configuré</h1>
+        <p>Votre invitation à rejoindre {{ invitation()?.organizationName }} a été acceptée.</p>
+        <p>L’organisation doit encore être activée par BINOV avant l’accès à son espace.</p>
+        <a nz-button nzType="primary" routerLink="/tenant-workspace"
+          >Consulter l’ouverture de mon espace</a
+        >
+      </section>
+    } @else if (invitation(); as item) {
+      @if (status() === 'pending' && item.ready) {
+        <div class="invitation-layout">
+          <section class="welcome">
+            <span class="welcome-icon"><binov-icon name="building" /></span>
+            <p class="eyebrow">Votre espace de travail</p>
+            <h1>Bienvenue chez<br />{{ item.organizationName }}</h1>
+            <p>
+              Vous avez été désigné pour administrer l’espace de suivi-évaluation de votre
+              organisation.
+            </p>
+            <div class="recipient">
+              <span>Invitation adressée à</span><strong>{{ item.email }}</strong
+              ><small>Valable jusqu’au {{ item.expiresAt | date: 'dd MMM yyyy à HH:mm' }}</small>
+            </div>
+            <ol>
+              <li><span>1</span>Complétez vos informations.</li>
+              <li><span>2</span>Définissez votre accès personnel.</li>
+              <li><span>3</span>Rejoignez votre organisation après son activation.</li>
+            </ol>
+          </section>
+          <form class="setup-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+            <h2>Configurez votre compte</h2>
+            <p>Votre adresse électronique est celle de l’invitation.</p>
+            <div class="field">
+              <label for="invite-name">Nom complet *</label
+              ><input
+                nz-input
+                id="invite-name"
+                formControlName="name"
+                autocomplete="name"
+                [readOnly]="saving()"
+              />
+            </div>
+            <div class="field-grid">
+              <div class="field">
+                <label for="invite-job">Fonction</label
+                ><input
+                  nz-input
+                  id="invite-job"
+                  formControlName="jobTitle"
+                  autocomplete="organization-title"
+                  [readOnly]="saving()"
+                />
+              </div>
+              <div class="field">
+                <label for="invite-phone">Téléphone</label
+                ><input
+                  nz-input
+                  id="invite-phone"
+                  type="tel"
+                  formControlName="phone"
+                  autocomplete="tel"
+                  [readOnly]="saving()"
+                />
+              </div>
+            </div>
+            <div class="field">
+              <label for="invite-password">Mot de passe *</label>
+              <div class="password-field">
+                <input
+                  nz-input
+                  id="invite-password"
+                  [type]="visible() ? 'text' : 'password'"
+                  formControlName="password"
+                  autocomplete="new-password"
+                  [readOnly]="saving()"
+                /><button
+                  type="button"
+                  [attr.aria-label]="
+                    visible() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'
+                  "
+                  (click)="visible.set(!visible())"
+                >
+                  <binov-icon [name]="visible() ? 'eyeOff' : 'eye'" />
+                </button>
+              </div>
+              <small>De 12 à 128 caractères.</small>
+            </div>
+            <div class="field">
+              <label for="invite-confirmation">Confirmer le mot de passe *</label
+              ><input
+                nz-input
+                id="invite-confirmation"
+                type="password"
+                formControlName="confirmation"
+                autocomplete="new-password"
+                [readOnly]="saving()"
+              />
+            </div>
+            @if (form.touched && form.invalid && !saving()) {
+              <p class="field-error" role="alert">
+                Vérifiez vos informations et saisissez deux mots de passe identiques d’au moins 12
+                caractères.
+              </p>
+            }
+            @if (error()) {
+              <p class="field-error" role="alert">{{ error() }}</p>
+            }
+            <button
+              nz-button
+              nzType="primary"
+              type="submit"
+              class="submit"
+              [nzLoading]="saving()"
+              [disabled]="saving()"
+            >
+              Accepter l’invitation
+            </button>
+          </form>
+        </div>
+      } @else {
+        <section class="result">
+          <span class="result-icon muted"><binov-icon name="mail" /></span>
+          <h1>
+            {{
+              status() === 'accepted'
+                ? 'Invitation déjà acceptée'
+                : status() === 'expired'
+                  ? 'Cette invitation a expiré'
+                  : status() === 'revoked'
+                    ? 'Cette invitation a été révoquée'
+                    : 'Votre espace n’est pas encore prêt'
+            }}
+          </h1>
+          <p>
+            {{
+              status() === 'accepted'
+                ? 'Connectez-vous pour retrouver votre organisation.'
+                : 'Contactez votre interlocuteur BINOV pour poursuivre l’ouverture de votre espace.'
+            }}
+          </p>
+          <a nz-button routerLink="/connexion" [queryParams]="{ espace: 'tenant' }"
+            >Revenir à la connexion</a
+          >
+        </section>
+      }
+    } @else {
+      <section class="result">
+        <span class="result-icon muted"><binov-icon name="alert" /></span>
+        <h1>Invitation indisponible</h1>
+        <p role="alert">{{ error() }}</p>
+        <a nz-button routerLink="/connexion">Revenir à la connexion</a>
+      </section>
+    }
+  </main>
+  <footer>BINOV · Suivi, évaluation et impact</footer>
+</div>

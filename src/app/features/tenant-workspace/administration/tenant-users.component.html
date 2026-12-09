@@ -1,0 +1,357 @@
+@if (mode() !== 'list') {
+  <a class="back-link" routerLink="/tenant-workspace/utilisateurs">Tous les utilisateurs</a>
+}
+
+<binov-page-header
+  [title]="
+    mode() === 'list'
+      ? 'Utilisateurs'
+      : mode() === 'create'
+        ? 'Ajouter un utilisateur'
+        : mode() === 'edit'
+          ? 'Modifier l’utilisateur'
+          : user()
+            ? fullName(user()!)
+            : 'Utilisateur'
+  "
+  description="Les comptes et les responsabilités au sein de votre organisation."
+>
+  @if (mode() === 'list' && store.can('users.create')) {
+    <a nz-button nzType="primary" routerLink="nouveau">Ajouter un utilisateur</a>
+  }
+  @if (mode() === 'detail' && user() && store.can('users.update')) {
+    <a nz-button [routerLink]="['modifier']">Modifier</a>
+  }
+</binov-page-header>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (success()) {
+  <p class="notice" role="status">{{ success() }}</p>
+}
+
+@switch (mode()) {
+  <!-- Liste --------------------------------------------------------------- -->
+  @case ('list') {
+    <section class="panel">
+      <div class="toolbar">
+        <div class="search">
+          <label for="user-search">Rechercher</label>
+          <input
+            nz-input
+            id="user-search"
+            type="search"
+            [formControl]="search"
+            placeholder="Nom ou adresse électronique"
+          />
+        </div>
+        <div>
+          <label for="user-status">État du compte</label>
+          <select id="user-status" [formControl]="statusFilter">
+            <option value="">Tous</option>
+            <option value="active">Actifs</option>
+            <option value="inactive">Désactivés</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Utilisateur</th>
+              <th>Dernière connexion</th>
+              <th>État</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of rows(); track item.id) {
+              <tr>
+                <td>
+                  <a [routerLink]="[item.id]"
+                    ><strong>{{ fullName(item) }}</strong></a
+                  >
+                  <small>{{ item.email }}</small>
+                </td>
+                <td>
+                  {{
+                    item.lastLoginAt
+                      ? (item.lastLoginAt
+                        | displayDate
+                          : store.context.dateFormat() + ' HH:mm'
+                          : store.context.timezone())
+                      : 'Jamais'
+                  }}
+                </td>
+                <td>
+                  <binov-status-badge
+                    [label]="status(item)"
+                    [tone]="!item.active ? 'neutral' : item.mustChangePassword ? 'info' : 'success'"
+                  />
+                </td>
+                <td>
+                  <div class="row-actions">
+                    <a [routerLink]="[item.id]">Consulter</a>
+                    @if (store.can('users.activate') && !isSelf(item.id)) {
+                      @if (item.active) {
+                        <button class="text-action danger" (click)="deactivate(item)">
+                          Désactiver
+                        </button>
+                      } @else {
+                        <button class="text-action" (click)="activate(item)">Réactiver</button>
+                      }
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="4" class="empty">Aucun utilisateur ne correspond à la recherche.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pager">
+        <span>{{ total() }} utilisateur(s)</span>
+        <nz-pagination
+          [nzTotal]="total()"
+          [nzPageSize]="pageSize"
+          [nzPageIndex]="page()"
+          (nzPageIndexChange)="goToPage($event)"
+        />
+      </div>
+    </section>
+  }
+
+  <!-- Création et modification ------------------------------------------- -->
+  @case ('create') {
+    <ng-container *ngTemplateOutlet="accountForm" />
+  }
+  @case ('edit') {
+    @if (loadingUser()) {
+      <p class="empty">Chargement du compte…</p>
+    } @else if (user()) {
+      <ng-container *ngTemplateOutlet="accountForm" />
+    }
+  }
+
+  <!-- Fiche ------------------------------------------------------------------ -->
+  @case ('detail') {
+    @if (created(); as account) {
+      <section class="panel credentials" role="status">
+        <h2>Compte créé</h2>
+        <p>
+          Transmettez ces informations à la personne par un canal sûr. Le mot de passe temporaire ne
+          sera plus affiché : il devra être changé à la première connexion.
+        </p>
+        <dl>
+          <div>
+            <dt>Adresse électronique</dt>
+            <dd>{{ account.email }}</dd>
+          </div>
+          <div>
+            <dt>Mot de passe temporaire</dt>
+            <dd>
+              <code>{{ account.temporaryPassword }}</code>
+            </dd>
+          </div>
+        </dl>
+        <button nz-button type="button" (click)="created.set(null)">
+          J’ai noté ces informations
+        </button>
+      </section>
+    }
+
+    @if (loadingUser()) {
+      <p class="empty">Chargement du compte…</p>
+    } @else if (user(); as item) {
+      <div class="detail-grid">
+        <section class="panel">
+          <h2>Informations du compte</h2>
+          <dl>
+            <div>
+              <dt>Adresse électronique</dt>
+              <dd>{{ item.email }}</dd>
+            </div>
+            <div>
+              <dt>Téléphone</dt>
+              <dd>{{ item.phone || 'Non renseigné' }}</dd>
+            </div>
+            <div>
+              <dt>État</dt>
+              <dd>{{ status(item) }}{{ isLocked(item) ? ' · verrouillé' : '' }}</dd>
+            </div>
+            <div>
+              <dt>Dernière connexion</dt>
+              <dd>
+                {{
+                  item.lastLoginAt
+                    ? (item.lastLoginAt
+                      | displayDate
+                        : store.context.dateFormat() + ' HH:mm'
+                        : store.context.timezone())
+                    : 'Jamais'
+                }}
+              </dd>
+            </div>
+            <div>
+              <dt>Création</dt>
+              <dd>
+                {{
+                  item.createdAt
+                    | displayDate: store.context.dateFormat() : store.context.timezone()
+                }}
+              </dd>
+            </div>
+          </dl>
+
+          @if (!isSelf(item.id)) {
+            <div class="row-actions">
+              @if (store.can('users.activate')) {
+                @if (item.active) {
+                  <button nz-button nzDanger [disabled]="busy()" (click)="deactivate(item)">
+                    Désactiver le compte
+                  </button>
+                } @else {
+                  <button nz-button [disabled]="busy()" (click)="activate(item)">
+                    Réactiver le compte
+                  </button>
+                }
+              }
+              @if (store.can('users.unlock') && isLocked(item)) {
+                <button nz-button [disabled]="busy()" (click)="unlock(item)">Déverrouiller</button>
+              }
+            </div>
+          }
+        </section>
+
+        <section class="panel">
+          <h2>Rôles et périmètres</h2>
+          <p class="hint">
+            Chaque rôle s’applique à toute l’organisation, à un projet ou à une région.
+          </p>
+
+          <ul class="assignments">
+            @for (assignment of item.roles; track assignment.assignmentId) {
+              <li>
+                <div>
+                  <strong>{{ assignment.roleName }}</strong>
+                  <small>{{ scope(assignment) }}</small>
+                </div>
+                @if (store.can('users.revoke_role')) {
+                  <button
+                    class="text-action danger"
+                    [disabled]="busy()"
+                    (click)="revokeRole(assignment)"
+                  >
+                    Retirer
+                  </button>
+                }
+              </li>
+            } @empty {
+              <li class="empty">Aucun rôle : ce compte n’a accès à rien pour le moment.</li>
+            }
+          </ul>
+
+          @if (store.can('users.assign_role')) {
+            <form class="assignment-form" [formGroup]="assignmentForm" (ngSubmit)="assignRole()">
+              <div class="field">
+                <label for="assign-role">Rôle</label>
+                <select id="assign-role" formControlName="roleId">
+                  <option value="">Choisir un rôle</option>
+                  @for (role of roles(); track role.id) {
+                    <option [value]="role.id">{{ role.name }}</option>
+                  }
+                </select>
+              </div>
+              <div class="field">
+                <label for="assign-level">Périmètre</label>
+                <select id="assign-level" formControlName="level">
+                  <option value="organization">Toute l’organisation</option>
+                  <option value="project">Un projet</option>
+                  <option value="region">Une région</option>
+                </select>
+              </div>
+              @if (assignmentForm.controls.level.value === 'project') {
+                <div class="field">
+                  <label for="assign-project">Projet</label>
+                  <select id="assign-project" formControlName="targetId">
+                    <option value="">Choisir un projet</option>
+                    @for (project of projectChoices(); track project.id) {
+                      <option [value]="project.id">{{ project.code }} · {{ project.name }}</option>
+                    }
+                  </select>
+                </div>
+              }
+              @if (assignmentForm.controls.level.value === 'region') {
+                <div class="field">
+                  <label for="assign-region">Région</label>
+                  <select id="assign-region" formControlName="targetId">
+                    <option value="">Choisir une région</option>
+                    @for (region of regions(); track region.id) {
+                      <option [value]="region.id">{{ region.name }}</option>
+                    }
+                  </select>
+                </div>
+              }
+              <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+                Attribuer
+              </button>
+            </form>
+          }
+        </section>
+      </div>
+    } @else {
+      <binov-empty-state
+        title="Utilisateur introuvable"
+        description="Ce compte n’existe pas ou ne fait pas partie de votre organisation."
+      />
+    }
+  }
+}
+
+<ng-template #accountForm>
+  <form class="panel editor" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="section-heading">
+      <h2>Identité</h2>
+      <p>
+        @if (mode() === 'create') {
+          Un mot de passe temporaire sera généré ; les rôles s’attribuent ensuite depuis la fiche.
+        } @else {
+          Prénom, nom et adresse électronique sont obligatoires.
+        }
+      </p>
+    </div>
+    <div class="field-grid">
+      <div class="field">
+        <label for="user-first-name">Prénom *</label>
+        <input nz-input id="user-first-name" formControlName="firstName" />
+      </div>
+      <div class="field">
+        <label for="user-last-name">Nom *</label>
+        <input nz-input id="user-last-name" formControlName="lastName" />
+      </div>
+      <div class="field">
+        <label for="user-email">Adresse électronique *</label>
+        <input nz-input type="email" id="user-email" formControlName="email" />
+      </div>
+      <div class="field">
+        <label for="user-phone">Téléphone</label>
+        <input nz-input id="user-phone" formControlName="phone" />
+      </div>
+    </div>
+    @if (form.touched && form.invalid) {
+      <p class="error" role="alert">Vérifiez le prénom, le nom et l’adresse électronique.</p>
+    }
+    <div class="form-actions">
+      <a nz-button routerLink="/tenant-workspace/utilisateurs">Annuler</a>
+      <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+        {{ mode() === 'create' ? 'Créer le compte' : 'Enregistrer' }}
+      </button>
+    </div>
+  </form>
+</ng-template>

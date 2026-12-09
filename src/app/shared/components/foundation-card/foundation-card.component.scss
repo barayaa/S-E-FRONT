@@ -1,0 +1,14 @@
+:host {
+  display: block;
+}
+.eyebrow {
+  color: var(--binov-institutional);
+  font-weight: 600;
+}
+h1 {
+  color: var(--binov-text-primary);
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+}
+p {
+  color: var(--binov-text-secondary);
+}

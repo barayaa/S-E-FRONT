@@ -1,0 +1,669 @@
+<binov-page-header
+  title="Collecte de données"
+  description="Concevez vos formulaires, lancez des campagnes et validez les données collectées."
+>
+  @if (store.context.activeProject() && mode() === 'list') {
+    @if (view() === 'forms' && store.can('create')) {
+      <button nz-button nzType="primary" (click)="editForm()">Nouveau formulaire</button>
+    }
+    @if (view() === 'campaigns' && store.can('create') && publishedForms().length) {
+      <button nz-button nzType="primary" (click)="editCampaign()">Nouvelle campagne</button>
+    }
+    @if (view() === 'submissions' && store.can('export') && store.submissions().length) {
+      <button nz-button (click)="exportCsv()">Exporter (CSV)</button>
+    }
+  }
+</binov-page-header>
+<div class="context">
+  <label for="collection-project">Projet</label
+  ><select
+    id="collection-project"
+    [value]="store.context.activeProject()?.id ?? ''"
+    (change)="chooseProject($event)"
+  >
+    <option value="" [selected]="!store.context.activeProject()?.id">Choisir un projet</option>
+    @for (project of store.context.projects(); track project.id) {
+      <option [value]="project.id" [selected]="project.id === store.context.activeProject()?.id">
+        {{ project.name }}
+      </option>
+    }
+  </select>
+</div>
+@if (store.error()) {
+  <p class="error" role="alert">
+    {{ store.error() }} <button nz-button (click)="store.refresh()">Réessayer</button>
+  </p>
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (success()) {
+  <p class="success" role="status">{{ success() }}</p>
+}
+@if (!store.context.activeProject()) {
+  <section class="empty">
+    <h2>Choisissez un projet pour commencer</h2>
+    <p>Ses formulaires, campagnes et soumissions apparaîtront ici.</p>
+    <a nz-button routerLink="/tenant-workspace/modules/M01">Accéder aux projets</a>
+  </section>
+} @else if (mode() === 'form-edit') {
+  <section class="editor">
+    <button class="back" (click)="back()">Revenir aux formulaires</button>
+    <h2>{{ boundFormTitle() }}</h2>
+    <form [formGroup]="formEditor" (ngSubmit)="saveForm()">
+      <div class="form-grid">
+        <label>Nom du formulaire *<input nz-input formControlName="name" maxlength="160" /></label>
+        <label class="wide"
+          >Description<textarea
+            nz-input
+            formControlName="description"
+            maxlength="2000"
+            rows="2"
+          ></textarea>
+        </label>
+      </div>
+      @for (section of sections(); track section; let i = $index) {
+        <fieldset class="builder-section" [formGroup]="section">
+          <div class="section-head">
+            <label
+              >Section {{ i + 1 }} *<input
+                nz-input
+                formControlName="title"
+                maxlength="120"
+                placeholder="Titre de la section"
+            /></label>
+            @if (sections().length > 1) {
+              <button nz-button type="button" nzDanger (click)="removeSection(i)">
+                Retirer la section
+              </button>
+            }
+          </div>
+          @for (field of section.controls.fields.controls; track field; let j = $index) {
+            <div class="field-row" [formGroup]="field">
+              <label
+                >Intitulé du champ *<input nz-input formControlName="label" maxlength="160"
+              /></label>
+              <label
+                >Type<select formControlName="type">
+                  @for (type of fieldTypes; track type[0]) {
+                    <option [value]="type[0]">{{ type[1] }}</option>
+                  }
+                </select></label
+              >
+              <label class="check"
+                ><input type="checkbox" formControlName="required" />Obligatoire</label
+              >
+              @if (section.controls.fields.length > 1) {
+                <button
+                  nz-button
+                  type="button"
+                  nzType="link"
+                  nzDanger
+                  (click)="removeField(section, j)"
+                >
+                  Retirer
+                </button>
+              }
+              @if (field.controls.type.value === 'choice') {
+                <label class="wide"
+                  >Choix proposés (un par ligne, deux au minimum)<textarea
+                    nz-input
+                    formControlName="options"
+                    rows="3"
+                    maxlength="2000"
+                  ></textarea>
+                </label>
+              }
+            </div>
+          }
+          <button nz-button type="button" (click)="addField(section)">Ajouter un champ</button>
+        </fieldset>
+      }
+      <button nz-button type="button" (click)="addSection()">Ajouter une section</button>
+      <footer>
+        <button nz-button type="button" (click)="back()">Annuler</button
+        ><button nz-button nzType="primary" type="submit">Enregistrer le brouillon</button>
+      </footer>
+    </form>
+  </section>
+} @else if (mode() === 'campaign-edit') {
+  <section class="editor">
+    <button class="back" (click)="back()">Revenir aux campagnes</button>
+    <h2>{{ campaignId() ? 'Modifier la campagne' : 'Nouvelle campagne' }}</h2>
+    <form [formGroup]="campaignForm" (ngSubmit)="saveCampaign()">
+      <div class="form-grid">
+        <label>Nom de la campagne *<input nz-input formControlName="name" maxlength="160" /></label>
+        <label
+          >Formulaire publié *<select formControlName="formId">
+            <option value="">Choisir un formulaire</option>
+            @for (form of publishedForms(); track form.id) {
+              <option [value]="form.id">{{ form.name }} · v{{ form.version }}</option>
+            }
+          </select></label
+        >
+        <label>Début *<input nz-input type="date" formControlName="startDate" /></label>
+        <label
+          >Fin *<input
+            nz-input
+            type="date"
+            formControlName="endDate"
+            [min]="campaignForm.controls.startDate.value"
+        /></label>
+        <label
+          >Objectif de soumissions *<input
+            nz-input
+            type="number"
+            formControlName="target"
+            min="1"
+            step="1"
+        /></label>
+        <div class="wide agents">
+          <span>Agents affectés *</span>
+          @for (person of agents(); track person.id) {
+            <label class="check"
+              ><input
+                type="checkbox"
+                [checked]="campaignForm.controls.agentIds.value.includes(person.id)"
+                (change)="toggleAgent(person.id)"
+              />{{ person.name }}</label
+            >
+          } @empty {
+            <small>Aucun agent disponible dans l’organisation.</small>
+          }
+        </div>
+      </div>
+      <footer>
+        <button nz-button type="button" (click)="back()">Annuler</button
+        ><button nz-button nzType="primary" type="submit">Enregistrer la campagne</button>
+      </footer>
+    </form>
+  </section>
+} @else if (mode() === 'entry' && selectedCampaign(); as campaign) {
+  <section class="editor">
+    <button class="back" (click)="back()">Revenir à la campagne</button>
+    <h2>Saisir une soumission · {{ campaign.name }}</h2>
+    <form (submit)="$event.preventDefault(); saveEntry()">
+      <div class="form-grid" [formGroup]="entryMeta">
+        <label
+          >Agent collecteur *<select formControlName="agentId">
+            <option value="">Choisir un agent</option>
+            @for (person of entryAgents(); track person.id) {
+              <option [value]="person.id">{{ person.name }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Date de collecte *<input
+            nz-input
+            type="date"
+            formControlName="date"
+            [min]="campaign.startDate"
+            [max]="campaign.endDate"
+        /></label>
+      </div>
+      @for (section of formOf(campaign.formId)?.sections ?? []; track section.id) {
+        <fieldset class="entry-section" [formGroup]="answers">
+          <legend>{{ section.title }}</legend>
+          <div class="form-grid">
+            @for (field of section.fields; track field.id) {
+              <label
+                >{{ field.label }}{{ field.required ? ' *' : '' }}
+                @switch (field.type) {
+                  @case ('number') {
+                    <input nz-input type="number" step="any" [formControlName]="field.id" />
+                  }
+                  @case ('date') {
+                    <input nz-input type="date" [formControlName]="field.id" />
+                  }
+                  @case ('choice') {
+                    <select [formControlName]="field.id">
+                      <option value="">Choisir</option>
+                      @for (option of field.options; track option) {
+                        <option [value]="option">{{ option }}</option>
+                      }
+                    </select>
+                  }
+                  @default {
+                    <input nz-input [formControlName]="field.id" maxlength="2000" />
+                  }
+                }
+              </label>
+            }
+          </div>
+        </fieldset>
+      }
+      <footer>
+        <button nz-button type="button" (click)="back()">Annuler</button
+        ><button nz-button nzType="primary" type="submit">Enregistrer la soumission</button>
+      </footer>
+    </form>
+  </section>
+} @else if (mode() === 'form' && selectedForm(); as form) {
+  <button class="back" (click)="back()">Tous les formulaires</button>
+  <section class="detail">
+    <div class="detail-heading">
+      <div>
+        <small>Version {{ form.version }} · {{ fieldCount(form) }} champs</small>
+        <h2>{{ form.name }}</h2>
+      </div>
+      <binov-status-badge
+        [label]="formStatuses[form.status]"
+        [tone]="form.status === 'published' ? 'success' : 'neutral'"
+      />
+      <div class="actions">
+        @if (form.status === 'draft' && store.can('update')) {
+          <button nz-button (click)="editForm(form)">Modifier</button
+          ><button nz-button nzType="primary" (click)="publish(form)">Publier</button>
+        }
+        @if (form.status === 'published' && store.can('create')) {
+          <button nz-button (click)="newVersion(form)">Créer une nouvelle version</button>
+        }
+      </div>
+    </div>
+    <p class="prose">{{ form.description || 'Aucune description.' }}</p>
+    @if (form.status === 'published') {
+      <p class="notice">
+        Ce formulaire est publié : il est figé. Une nouvelle version en est une copie modifiable.
+      </p>
+    }
+    @for (section of form.sections; track section.id) {
+      <h3>{{ section.title }}</h3>
+      <ul class="fields">
+        @for (field of section.fields; track field.id) {
+          <li>
+            <strong>{{ field.label }}</strong
+            ><span>{{ typeLabel(field.type) }}{{ field.required ? ' · obligatoire' : '' }}</span>
+            @if (field.options.length) {
+              <small>{{ field.options.join(' · ') }}</small>
+            }
+          </li>
+        }
+      </ul>
+    }
+    @if (versions().length > 1) {
+      <h3>Versions</h3>
+      <ul class="fields">
+        @for (item of versions(); track item.id) {
+          <li>
+            <strong>Version {{ item.version }}</strong
+            ><span>{{ formStatuses[item.status] }}</span>
+            @if (item.id !== form.id) {
+              <button nz-button nzType="link" (click)="showForm(item)">Consulter</button>
+            }
+          </li>
+        }
+      </ul>
+    }
+    <h3>Historique</h3>
+    <ol class="history">
+      @for (event of form.history; track event.id) {
+        <li>
+          <small
+            >{{
+              event.date
+                | displayDate: store.context.dateFormat() + ' HH:mm' : store.context.timezone()
+            }}
+            · {{ event.actor }}</small
+          ><strong>{{ event.action }}</strong>
+          <p>{{ event.reason }}</p>
+        </li>
+      }
+    </ol>
+  </section>
+} @else if (mode() === 'campaign' && selectedCampaign(); as campaign) {
+  <button class="back" (click)="back()">Toutes les campagnes</button>
+  <section class="detail">
+    <div class="detail-heading">
+      <div>
+        <small>{{ formLabel(campaign.formId) }}</small>
+        <h2>{{ campaign.name }}</h2>
+      </div>
+      <binov-status-badge
+        [label]="period(campaign)"
+        [tone]="period(campaign) === 'En cours' ? 'info' : 'neutral'"
+      />
+      <div class="actions">
+        @if (store.can('update')) {
+          <button nz-button (click)="editCampaign(campaign)">Modifier</button>
+        }
+        @if (store.can('create')) {
+          <button nz-button nzType="primary" (click)="startEntry(campaign)">
+            Saisir une soumission
+          </button>
+        }
+      </div>
+    </div>
+    <div class="facts">
+      <div>
+        <span>Période</span
+        ><strong
+          >{{ campaign.startDate | displayDate: store.context.dateFormat() }} —
+          {{ campaign.endDate | displayDate: store.context.dateFormat() }}</strong
+        >
+      </div>
+      <div>
+        <span>Taux de soumission</span
+        ><strong
+          >{{ stats(campaign).count }} / {{ campaign.target }} ·
+          {{ stats(campaign).rate }} %</strong
+        >
+        <div class="progress">
+          <span [style.width.%]="stats(campaign).rate > 100 ? 100 : stats(campaign).rate"></span>
+        </div>
+      </div>
+      <div>
+        <span>Validées</span><strong>{{ stats(campaign).validated }}</strong>
+      </div>
+      <div>
+        <span>En attente de validation</span><strong>{{ stats(campaign).pending }}</strong>
+      </div>
+    </div>
+    <h3>Agents affectés</h3>
+    <ul class="fields">
+      @for (id of campaign.agentIds; track id) {
+        <li>
+          <strong>{{ person(id) }}</strong
+          ><span>{{ agentCount(campaign, id) }} soumission(s)</span>
+        </li>
+      }
+    </ul>
+  </section>
+} @else if (mode() === 'submission' && selectedSubmission(); as item) {
+  <button class="back" (click)="back()">Toutes les soumissions</button>
+  <section class="detail">
+    <div class="detail-heading">
+      <div>
+        <small>{{ campaignName(item.campaignId) }} · {{ formLabel(item.formId) }}</small>
+        <h2>Soumission du {{ item.date | displayDate: store.context.dateFormat() }}</h2>
+      </div>
+      <binov-status-badge
+        [label]="states[item.state]"
+        [tone]="
+          item.state === 'validated' ? 'success' : item.state === 'rejected' ? 'danger' : 'warning'
+        "
+      />
+    </div>
+    <div class="facts">
+      <div>
+        <span>Agent collecteur</span><strong>{{ person(item.agentId) }}</strong>
+      </div>
+      <div>
+        <span>Synchronisation</span
+        ><strong>{{ item.synced ? 'Synchronisée' : 'Non synchronisée' }}</strong>
+      </div>
+    </div>
+    <p class="notice">
+      Une soumission synchronisée n’est pas encore validée : seule la décision d’un validateur la
+      rend exploitable.
+    </p>
+    @if (item.state !== 'pending') {
+      <p class="prose">
+        {{ states[item.state] }} par {{ item.decidedBy }} le
+        {{ item.decidedOn | displayDate: store.context.dateFormat() }}.
+        @if (item.comment) {
+          « {{ item.comment }} »
+        }
+      </p>
+    }
+    @for (section of formOf(item.formId)?.sections ?? []; track section.id) {
+      <h3>{{ section.title }}</h3>
+      <dl class="answers">
+        @for (field of section.fields; track field.id) {
+          <dt>{{ field.label }}</dt>
+          <dd>{{ answer(item, field) }}</dd>
+        }
+      </dl>
+    }
+    @if (store.can('validate') && item.state === 'pending') {
+      <div class="validation-form">
+        <label
+          >Commentaire de décision<textarea
+            nz-input
+            [formControl]="decisionComment"
+            rows="2"
+            maxlength="1000"
+            placeholder="Obligatoire pour rejeter la soumission."
+          ></textarea>
+        </label>
+        <div class="actions">
+          <button nz-button nzType="primary" (click)="decide('validated')">
+            Valider la soumission</button
+          ><button nz-button (click)="decide('rejected')">Rejeter</button>
+        </div>
+      </div>
+    }
+  </section>
+} @else {
+  <div class="summary">
+    <span>{{ store.forms().length }} formulaires</span
+    ><span>{{ store.campaigns().length }} campagnes</span
+    ><span>{{ store.submissions().length }} soumissions</span
+    ><span>Taux de soumission global {{ rate() }} %</span>
+  </div>
+  <nav class="tabs">
+    <button [class.active]="view() === 'forms'" (click)="setView('forms')">Formulaires</button
+    ><button [class.active]="view() === 'campaigns'" (click)="setView('campaigns')">
+      Campagnes</button
+    ><button [class.active]="view() === 'submissions'" (click)="setView('submissions')">
+      Soumissions
+    </button>
+  </nav>
+  <div class="toolbar">
+    <input
+      nz-input
+      [formControl]="search"
+      placeholder="Rechercher"
+      aria-label="Rechercher"
+      (input)="page.set(1)"
+    />
+    @if (view() === 'forms') {
+      <select [formControl]="stateFilter" aria-label="Filtrer par statut" (change)="page.set(1)">
+        <option value="">Tous les statuts</option>
+        <option value="draft">Brouillon</option>
+        <option value="published">Publié</option>
+      </select>
+    }
+    @if (view() === 'submissions') {
+      <select
+        [formControl]="campaignFilter"
+        aria-label="Filtrer par campagne"
+        (change)="page.set(1)"
+      >
+        <option value="">Toutes les campagnes</option>
+        @for (item of store.campaigns(); track item.id) {
+          <option [value]="item.id">{{ item.name }}</option>
+        }</select
+      ><select
+        [formControl]="stateFilter"
+        aria-label="Filtrer par validation"
+        (change)="page.set(1)"
+      >
+        <option value="">Tous les statuts</option>
+        @for (state of stateOptions; track state[0]) {
+          <option [value]="state[0]">{{ state[1] }}</option>
+        }
+      </select>
+    }
+  </div>
+  @if (view() === 'forms') {
+    @if (formRows().length) {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Formulaire</th>
+              <th>Version</th>
+              <th>Champs</th>
+              <th>Statut</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of formRows(); track item.id) {
+              <tr>
+                <td>
+                  <strong>{{ item.name }}</strong>
+                </td>
+                <td>v{{ item.version }}</td>
+                <td>{{ fieldCount(item) }}</td>
+                <td>
+                  <binov-status-badge
+                    [label]="formStatuses[item.status]"
+                    [tone]="item.status === 'published' ? 'success' : 'neutral'"
+                  />
+                </td>
+                <td><button nz-button nzType="link" (click)="showForm(item)">Consulter</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <section class="empty">
+        <h2>
+          {{
+            store.forms().length
+              ? 'Aucun formulaire ne correspond à votre recherche'
+              : 'Créez votre premier formulaire'
+          }}
+        </h2>
+        <p>
+          Définissez des sections et des champs, puis publiez le formulaire pour l’utiliser dans une
+          campagne.
+        </p>
+        @if (store.can('create')) {
+          <button nz-button nzType="primary" (click)="editForm()">Nouveau formulaire</button>
+        }
+      </section>
+    }
+  } @else if (view() === 'campaigns') {
+    @if (campaignRows().length) {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Campagne</th>
+              <th>Période</th>
+              <th>Agents</th>
+              <th>Taux de soumission</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of campaignRows(); track item.id) {
+              <tr>
+                <td>
+                  <small>{{ formLabel(item.formId) }}</small
+                  ><strong>{{ item.name }}</strong>
+                </td>
+                <td>
+                  {{ item.startDate | displayDate: store.context.dateFormat() }} —
+                  {{ item.endDate | displayDate: store.context.dateFormat()
+                  }}<small>{{ period(item) }}</small>
+                </td>
+                <td>{{ item.agentIds.length }}</td>
+                <td>
+                  <div class="progress">
+                    <span [style.width.%]="stats(item).rate > 100 ? 100 : stats(item).rate"></span>
+                  </div>
+                  {{ stats(item).count }} / {{ item.target }} · {{ stats(item).rate }} %
+                </td>
+                <td>
+                  <button nz-button nzType="link" (click)="showCampaign(item)">Consulter</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <section class="empty">
+        <h2>
+          {{
+            store.campaigns().length
+              ? 'Aucune campagne ne correspond à votre recherche'
+              : 'Lancez votre première campagne'
+          }}
+        </h2>
+        <p>
+          {{
+            publishedForms().length
+              ? 'Choisissez un formulaire publié, une période et les agents qui collecteront les données.'
+              : 'Publiez d’abord un formulaire pour pouvoir lancer une campagne.'
+          }}
+        </p>
+        @if (store.can('create') && publishedForms().length) {
+          <button nz-button nzType="primary" (click)="editCampaign()">Nouvelle campagne</button>
+        }
+      </section>
+    }
+  } @else {
+    @if (submissionRows().length) {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Campagne</th>
+              <th>Agent</th>
+              <th>Date</th>
+              <th>Synchronisation</th>
+              <th>Validation</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of submissionRows(); track item.id) {
+              <tr>
+                <td>
+                  <strong>{{ campaignName(item.campaignId) }}</strong>
+                </td>
+                <td>{{ person(item.agentId) }}</td>
+                <td>{{ item.date | displayDate: store.context.dateFormat() }}</td>
+                <td>{{ item.synced ? 'Synchronisée' : 'Non synchronisée' }}</td>
+                <td>
+                  <binov-status-badge
+                    [label]="states[item.state]"
+                    [tone]="
+                      item.state === 'validated'
+                        ? 'success'
+                        : item.state === 'rejected'
+                          ? 'danger'
+                          : 'warning'
+                    "
+                  />
+                </td>
+                <td>
+                  <button nz-button nzType="link" (click)="showSubmission(item)">Consulter</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <section class="empty">
+        <h2>
+          {{
+            store.submissions().length
+              ? 'Aucune soumission ne correspond à votre recherche'
+              : 'Aucune soumission pour le moment'
+          }}
+        </h2>
+        <p>Ouvrez une campagne pour saisir les données collectées sur le terrain.</p>
+        <button nz-button nzType="primary" (click)="setView('campaigns')">
+          Voir les campagnes
+        </button>
+      </section>
+    }
+  }
+  @if (total() > 12) {
+    <div class="pagination">
+      <nz-pagination
+        [nzPageIndex]="shownPage()"
+        [nzTotal]="total()"
+        [nzPageSize]="12"
+        (nzPageIndexChange)="page.set($event)"
+      />
+    </div>
+  }
+}

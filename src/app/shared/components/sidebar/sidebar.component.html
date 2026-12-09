@@ -1,0 +1,53 @@
+<aside
+  [id]="navigationId()"
+  aria-label="Navigation principale"
+  [attr.inert]="hiddenOnMobile() ? '' : null"
+  [attr.aria-hidden]="hiddenOnMobile() ? 'true' : null"
+  [cdkTrapFocus]="mobileOpen()"
+  [cdkTrapFocusAutoCapture]="mobileOpen()"
+>
+  <div class="brand-row">
+    <a [routerLink]="homePath()" aria-label="BINOV, tableau de bord" (click)="navigate.emit()"
+      ><binov-brand [compact]="collapsed() && !mobileOpen()" [subtitle]="subtitle()" /></a
+    ><button
+      class="icon-button mobile-close"
+      aria-label="Fermer la navigation"
+      (click)="closeMenu.emit()"
+    >
+      <binov-icon name="close" />
+    </button>
+  </div>
+
+  <ng-content />
+  <nav>
+    @for (group of groups(); track group.label) {
+      <div class="nav-group">
+        <p>{{ group.label }}</p>
+        @for (item of group.items; track item.path) {
+          <a
+            [routerLink]="item.path"
+            [attr.aria-label]="item.label"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: !!item.exact }"
+            ariaCurrentWhenActive="page"
+            [attr.title]="collapsed() ? item.label : null"
+            (click)="navigate.emit()"
+            ><binov-icon [name]="item.icon" /><span>{{ item.label }}</span
+            ><i aria-hidden="true"></i
+          ></a>
+        }
+      </div>
+    }
+  </nav>
+  <div class="sidebar-footer">
+    <button
+      type="button"
+      class="collapse-button"
+      [attr.aria-label]="collapsed() ? 'Développer la navigation' : 'Réduire la navigation'"
+      [attr.aria-expanded]="!collapsed()"
+      (click)="toggle.emit()"
+    >
+      <binov-icon name="collapse" /><span>Réduire le menu</span>
+    </button>
+  </div>
+</aside>

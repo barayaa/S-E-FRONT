@@ -1,0 +1,324 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { forkJoin, type Observable } from 'rxjs';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzInputModule } from 'ng-zorro-antd/input';
+import { ApiError } from '../../../core/models/api-response';
+import { TenantWorkspaceContext } from '../../../core/services/tenant-workspace-context';
+import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
+import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
+import { TenantAdministrationStore } from '../administration/tenant-administration.store';
+import { TrendChartComponent } from '../home/charts/trend-chart.component';
+import type { TrendView } from '../home/dashboard/project-dashboard.model';
+import {
+  CALCULATION_METHODS,
+  FREQUENCIES,
+  HISTORY_LABELS,
+  INDICATOR_LEVELS,
+  INDICATOR_TYPES,
+  PERIOD_TYPES,
+  REALISATION_STATUSES,
+  disaggregationValues,
+  label,
+  type Disaggregation,
+  type IndicatorDetail,
+  type IndicatorEvent,
+  type Performance,
+  type Realisation,
+  type Target,
+} from './indicator-api.model';
+import { IndicatorApiService } from './indicator-api.service';
+
+type Tab = 'measures' | 'targets' | 'disaggregations' | 'history';
+
+/** Fiche d'un indicateur : performance, mesures, cibles, désagrégations et historique. */
+@Component({
+  selector: 'binov-indicator-view',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    NzButtonModule,
+    NzInputModule,
+    PageHeaderComponent,
+    DisplayDatePipe,
+    TrendChartComponent,
+  ],
+  templateUrl: './indicator-view.component.html',
+  styleUrls: ['./indicators.scss', './indicator-view.scss'],
+})
+export class IndicatorViewComponent {
+  readonly context = inject(TenantWorkspaceContext);
+  readonly admin = inject(TenantAdministrationStore);
+  private readonly api = inject(IndicatorApiService);
+  private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
+
+  readonly labels = {
+    types: INDICATOR_TYPES,
+    levels: INDICATOR_LEVELS,
+    frequencies: FREQUENCIES,
+    methods: CALCULATION_METHODS,
+    periods: PERIOD_TYPES,
+  };
+  readonly realisationStatuses = REALISATION_STATUSES;
+  readonly historyLabels = HISTORY_LABELS;
+  readonly periodTypes = Object.entries(PERIOD_TYPES);
+  readonly label = label;
+  readonly values = disaggregationValues;
+
+  readonly indicator = signal<IndicatorDetail | null>(null);
+  readonly performance = signal<Performance | null>(null);
+  readonly realisations = signal<readonly Realisation[]>([]);
+  readonly targets = signal<readonly Target[]>([]);
+  readonly disaggregations = signal<readonly Disaggregation[]>([]);
+  readonly history = signal<readonly IndicatorEvent[]>([]);
+  readonly tab = signal<Tab>('measures');
+  /** Mesure rejetée en cours de correction. */
+  readonly correcting = signal<Realisation | null>(null);
+  readonly busy = signal(false);
+  readonly error = signal('');
+  readonly success = signal('');
+
+  // Droits -------------------------------------------------------------------------
+
+  readonly canEdit = computed(() => this.admin.can('module.M03.update'));
+  readonly canMeasure = computed(() => this.admin.can('indicator.measure'));
+  readonly canValidate = computed(() => this.admin.can('module.M03.validate'));
+  readonly canTarget = computed(() => this.admin.can('indicator.targets'));
+  readonly canDisaggregate = computed(() => this.admin.can('indicator.disaggregations'));
+
+  // Lecture ------------------------------------------------------------------------
+
+  readonly pending = computed(() =>
+    this.realisations().filter((item) => item.status === 'SUBMITTED'),
+  );
+  readonly activeTargets = computed(() => this.targets().filter((item) => item.active));
+  readonly selectedDisaggregation = computed(() =>
+    this.disaggregations().find(
+      (item) => item.id === this.measureForm.controls.disaggregationId.value,
+    ),
+  );
+
+  /** Cumul mensuel des mesures validées, comparé à la cible principale. */
+  readonly trend = computed<TrendView | null>(() => {
+    const validated = this.realisations()
+      .filter((item) => item.status === 'VALIDATED' && item.periodEnd)
+      .sort((a, b) => a.periodEnd!.localeCompare(b.periodEnd!));
+    if (validated.length < 2) return null;
+
+    let total = 0;
+    const points = validated.map((item) => ({
+      period: item.periodEnd!.slice(0, 7),
+      value: (total += item.value),
+    }));
+    const target = this.performance()?.target;
+
+    return {
+      title: 'Progression des mesures validées',
+      subtitle: 'Cumul par période de mesure',
+      unit: 'count',
+      todayPeriod: new Date().toISOString().slice(0, 7),
+      lines: [
+        { key: 'realised', label: 'Mesures validées (cumul)', tone: 'primary', points },
+        ...(target != null
+          ? [
+              {
+                key: 'target',
+                label: 'Cible',
+                tone: 'muted' as const,
+                dashed: true,
+                points: points.map((point) => ({ period: point.period, value: target })),
+              },
+            ]
+          : []),
+      ],
+    };
+  });
+
+  // Formulaires ----------------------------------------------------------------------
+
+  readonly measureForm = new FormGroup({
+    value: new FormControl<number | null>(null, [Validators.required]),
+    periodStart: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    periodEnd: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    source: new FormControl('', { nonNullable: true }),
+    zoneLabel: new FormControl('', { nonNullable: true }),
+    justification: new FormControl('', { nonNullable: true }),
+    disaggregationId: new FormControl('', { nonNullable: true }),
+    disaggregationValue: new FormControl('', { nonNullable: true }),
+  });
+
+  readonly targetForm = new FormGroup({
+    periodType: new FormControl('ANNUAL', { nonNullable: true }),
+    periodStart: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    periodEnd: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    targetValue: new FormControl<number | null>(null, [Validators.required]),
+  });
+
+  readonly disaggregationForm = new FormGroup({
+    dimension: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    values: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+  });
+
+  constructor() {
+    this.load();
+  }
+
+  load(): void {
+    forkJoin({
+      indicator: this.api.getById(this.id),
+      realisations: this.api.getRealisations(this.id),
+      targets: this.api.getTargets(this.id),
+      disaggregations: this.api.getDisaggregations(this.id),
+      history: this.api.getHistory(this.id),
+    }).subscribe({
+      next: (data) => {
+        this.indicator.set(data.indicator);
+        this.realisations.set(data.realisations);
+        this.targets.set(data.targets);
+        this.disaggregations.set(data.disaggregations);
+        this.history.set(data.history);
+      },
+      error: (error: unknown) => this.error.set(ApiError.from(error).message),
+    });
+    // Pas de performance sans cible : on n'en fait pas une erreur de chargement.
+    this.api.getPerformance(this.id).subscribe({
+      next: (performance) => this.performance.set(performance),
+      error: () => this.performance.set(null),
+    });
+  }
+
+  // Mesures --------------------------------------------------------------------------
+
+  saveMeasure(): void {
+    this.measureForm.markAllAsTouched();
+    const value = this.measureForm.getRawValue();
+    if (this.measureForm.invalid || value.value === null) return;
+    if (value.periodEnd < value.periodStart) {
+      this.error.set('La fin de période doit suivre son début.');
+      return;
+    }
+
+    const input = { ...value, value: value.value };
+    const correcting = this.correcting();
+    const request$ = correcting
+      ? this.api.updateRealisation(correcting.id, input)
+      : this.api.createRealisation(this.id, input);
+
+    this.run(
+      request$,
+      correcting
+        ? 'La mesure corrigée est de nouveau à valider.'
+        : 'La mesure est enregistrée et attend sa validation.',
+      () => {
+        this.measureForm.reset();
+        this.correcting.set(null);
+      },
+    );
+  }
+
+  correct(realisation: Realisation): void {
+    this.correcting.set(realisation);
+    this.measureForm.reset({
+      value: realisation.value,
+      periodStart: realisation.periodStart ?? '',
+      periodEnd: realisation.periodEnd ?? '',
+      source: realisation.source ?? '',
+      zoneLabel: realisation.zoneLabel ?? '',
+      justification: realisation.justification ?? '',
+      disaggregationId: realisation.disaggregationId ?? '',
+      disaggregationValue: realisation.disaggregationValue ?? '',
+    });
+  }
+
+  validate(realisation: Realisation): void {
+    this.run(this.api.validateRealisation(realisation.id), 'La mesure est validée.');
+  }
+
+  reject(realisation: Realisation): void {
+    const reason = globalThis.prompt('Motif du rejet (il sera transmis à l’auteur de la mesure) :');
+    if (!reason?.trim()) return;
+    this.run(this.api.rejectRealisation(realisation.id, reason), 'La mesure est rejetée.');
+  }
+
+  /** Séparation des tâches : on ne valide pas sa propre mesure. */
+  isOwn(realisation: Realisation): boolean {
+    return realisation.submittedBy === this.context.user()?.id;
+  }
+
+  // Cibles -----------------------------------------------------------------------------
+
+  addTarget(): void {
+    this.targetForm.markAllAsTouched();
+    const value = this.targetForm.getRawValue();
+    if (this.targetForm.invalid || value.targetValue === null) return;
+
+    this.run(
+      this.api.createTarget(this.id, { ...value, targetValue: value.targetValue }),
+      'La cible est enregistrée.',
+      () => this.targetForm.reset({ periodType: 'ANNUAL' }),
+    );
+  }
+
+  deactivateTarget(target: Target): void {
+    if (!globalThis.confirm('Désactiver cette cible ? Elle restera visible dans l’historique.'))
+      return;
+    this.run(this.api.deactivateTarget(target.id), 'La cible est désactivée.');
+  }
+
+  // Désagrégations --------------------------------------------------------------------
+
+  addDisaggregation(): void {
+    this.disaggregationForm.markAllAsTouched();
+    if (this.disaggregationForm.invalid) return;
+
+    const { dimension, values } = this.disaggregationForm.getRawValue();
+    const list = values
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
+    this.run(
+      this.api.addDisaggregation(this.id, dimension, list),
+      'La désagrégation est ajoutée.',
+      () => this.disaggregationForm.reset(),
+    );
+  }
+
+  removeDisaggregation(item: Disaggregation): void {
+    if (!globalThis.confirm(`Supprimer la désagrégation « ${item.dimension} » ?`)) return;
+    this.run(this.api.deleteDisaggregation(this.id, item.id), 'La désagrégation est supprimée.');
+  }
+
+  // Outils -----------------------------------------------------------------------------
+
+  format(value: number | null | undefined): string {
+    return value == null
+      ? '—'
+      : new Intl.NumberFormat('fr', { maximumFractionDigits: 2 }).format(value);
+  }
+
+  width(rate: number | null | undefined): number {
+    return rate == null ? 0 : Math.min(100, Math.max(0, rate));
+  }
+
+  private run(request$: Observable<unknown>, message: string, done?: () => void): void {
+    this.busy.set(true);
+    this.error.set('');
+    this.success.set('');
+
+    request$.subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.success.set(message);
+        done?.();
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.busy.set(false);
+        this.error.set(ApiError.from(error).message);
+      },
+    });
+  }
+}

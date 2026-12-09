@@ -1,0 +1,188 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzInputModule } from 'ng-zorro-antd/input';
+import { ApiError } from '../../../../core/models/api-response';
+import { PageHeaderComponent } from '../../../../shared/components/page-header/page-header.component';
+import { ProjectStore } from '../project.store';
+import {
+  PARTNER_TYPES,
+  FundingPartnersService,
+  type FundingPartner,
+  type PartnerKind,
+} from './funding-partners.service';
+
+const LABELS: Record<PartnerKind, { plural: string; singular: string; article: string }> = {
+  donors: { plural: 'Bailleurs', singular: 'bailleur', article: 'le bailleur' },
+  partners: { plural: 'Partenaires', singular: 'partenaire', article: 'le partenaire' },
+};
+
+/** Page « Bailleurs et partenaires » : référentiel utilisé dans les fiches projet. */
+@Component({
+  selector: 'binov-funding-partners',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, RouterLink, NzButtonModule, NzInputModule, PageHeaderComponent],
+  templateUrl: './funding-partners.component.html',
+  styleUrls: ['../details/project-tab.scss', './funding-partners.component.scss'],
+})
+export class FundingPartnersComponent {
+  private readonly store = inject(ProjectStore);
+  private readonly service = inject(FundingPartnersService);
+
+  readonly kinds: readonly PartnerKind[] = ['donors', 'partners'];
+  readonly labels = LABELS;
+  readonly types = PARTNER_TYPES;
+
+  readonly kind = signal<PartnerKind>('donors');
+  readonly items = signal<readonly FundingPartner[]>([]);
+  readonly showArchived = signal(false);
+  readonly loading = signal(false);
+  readonly saving = signal(false);
+  readonly error = signal('');
+  readonly success = signal('');
+  readonly formOpen = signal(false);
+  readonly editing = signal<FundingPartner | null>(null);
+
+  readonly canEdit = computed(() => this.store.admin.can('module.M01.update'));
+  readonly typeOptions = computed(() => Object.entries(PARTNER_TYPES[this.kind()]));
+
+  readonly visible = computed(() =>
+    this.items().filter((item) => this.showArchived() || item.active),
+  );
+
+  readonly form = new FormGroup({
+    name: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(200)],
+    }),
+    code: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(50)] }),
+    type: new FormControl('', { nonNullable: true }),
+    country: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(100)] }),
+    contactName: new FormControl('', { nonNullable: true }),
+    contactEmail: new FormControl('', { nonNullable: true, validators: [Validators.email] }),
+    contactPhone: new FormControl('', { nonNullable: true }),
+    website: new FormControl('', { nonNullable: true }),
+  });
+
+  constructor() {
+    effect(() => {
+      const kind = this.kind();
+      untracked(() => this.load(kind));
+    });
+  }
+
+  select(kind: PartnerKind): void {
+    this.cancel();
+    this.success.set('');
+    this.kind.set(kind);
+  }
+
+  load(kind = this.kind()): void {
+    this.loading.set(true);
+    this.error.set('');
+
+    this.service.getAll(kind).subscribe({
+      next: (items) => {
+        this.items.set([...items].sort((a, b) => a.name.localeCompare(b.name, 'fr')));
+        this.loading.set(false);
+      },
+      error: (error: unknown) => {
+        this.loading.set(false);
+        this.error.set(ApiError.from(error).message);
+      },
+    });
+  }
+
+  openCreate(): void {
+    this.editing.set(null);
+    this.form.reset();
+    this.formOpen.set(true);
+  }
+
+  openEdit(item: FundingPartner): void {
+    this.editing.set(item);
+    this.form.reset({
+      name: item.name,
+      code: item.code ?? '',
+      type: item.type ?? '',
+      country: item.country ?? '',
+      contactName: item.contactName ?? '',
+      contactEmail: item.contactEmail ?? '',
+      contactPhone: item.contactPhone ?? '',
+      website: item.website ?? '',
+    });
+    this.formOpen.set(true);
+  }
+
+  cancel(): void {
+    this.formOpen.set(false);
+    this.editing.set(null);
+  }
+
+  save(): void {
+    this.form.markAllAsTouched();
+    if (this.form.invalid || this.saving()) return;
+
+    const kind = this.kind();
+    const item = this.editing();
+    const request$ = item
+      ? this.service.update(kind, item.id, this.form.getRawValue())
+      : this.service.create(kind, this.form.getRawValue());
+
+    this.execute(request$, `${capitalize(LABELS[kind].article)} a été enregistré.`, () =>
+      this.cancel(),
+    );
+  }
+
+  archive(item: FundingPartner): void {
+    const reason = globalThis.prompt(`Motif d’archivage de « ${item.name} » (facultatif) :`);
+    if (reason === null) return;
+    this.execute(
+      this.service.archive(this.kind(), item.id, reason),
+      `« ${item.name} » est archivé.`,
+    );
+  }
+
+  restore(item: FundingPartner): void {
+    this.execute(this.service.restore(this.kind(), item.id), `« ${item.name} » est restauré.`);
+  }
+
+  /** Après chaque modification, les listes des formulaires projet sont rechargées. */
+  private execute(
+    request$: ReturnType<FundingPartnersService['restore']>,
+    message: string,
+    done?: () => void,
+  ): void {
+    this.saving.set(true);
+    this.error.set('');
+    this.success.set('');
+
+    request$.subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.success.set(message);
+        done?.();
+        this.load();
+        this.store.admin.refreshCurrent();
+      },
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.error.set(ApiError.from(error).message);
+      },
+    });
+  }
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

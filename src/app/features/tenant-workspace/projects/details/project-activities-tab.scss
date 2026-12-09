@@ -1,0 +1,76 @@
+.inline-form .wide {
+  grid-column: span 2;
+}
+
+.group-title {
+  margin: 22px 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1f5fd6;
+}
+
+.activity {
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  border: 1px solid #e3e8f0;
+  border-left: 3px solid #1f5fd6;
+  border-radius: 8px;
+  background: #fff;
+
+  &.closed {
+    border-left-color: #94a3b8;
+    background: #f8fafc;
+  }
+
+  small {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748b;
+  }
+
+  strong {
+    font-size: 14px;
+    color: #0f1f38;
+  }
+
+  p {
+    margin: 4px 0 0;
+  }
+
+  .blocked {
+    color: #b91c1c;
+  }
+}
+
+.activity-main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.status {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #e8f0fe;
+  color: #1846a3;
+
+  &[data-status='EN_RETARD'] {
+    background: #fdeaea;
+    color: #991b1b;
+  }
+
+  &[data-status='ACHEVEE'] {
+    background: #e7f7ed;
+    color: #166534;
+  }
+
+  &[data-status='ANNULEE'] {
+    background: #f1f5f9;
+    color: #475569;
+  }
+}

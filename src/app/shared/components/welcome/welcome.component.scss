@@ -1,0 +1,11 @@
+main {
+  max-width: 52rem;
+  margin: clamp(2rem, 10vh, 6rem) auto;
+  padding: var(--binov-space-6);
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--binov-space-4);
+  margin-bottom: var(--binov-space-4);
+}

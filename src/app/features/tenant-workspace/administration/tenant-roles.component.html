@@ -1,0 +1,147 @@
+<binov-page-header
+  title="Rôles et permissions"
+  description="Les responsabilités et les droits accordés dans votre organisation."
+>
+  @if (canManage()) {
+    <button nz-button nzType="primary" (click)="startCreate()">Nouveau rôle</button>
+  }
+</binov-page-header>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (success()) {
+  <p class="notice" role="status">{{ success() }}</p>
+}
+
+<div class="roles-layout">
+  <nav class="role-directory" aria-label="Rôles de l’organisation">
+    @for (item of roles(); track item.id) {
+      <button [class.selected]="role()?.id === item.id" (click)="select(item)">
+        <strong>{{ item.name }}</strong>
+        <small>{{ item.system ? 'Rôle système' : 'Rôle personnalisé' }} · {{ item.code }}</small>
+      </button>
+    }
+  </nav>
+
+  <section class="panel">
+    @if (editMode(); as mode) {
+      <!-- Création, duplication ou modification -------------------------------- -->
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div class="section-heading">
+          <h2>
+            {{
+              mode === 'edit'
+                ? 'Modifier le rôle'
+                : mode === 'duplicate'
+                  ? 'Dupliquer le rôle'
+                  : 'Nouveau rôle'
+            }}
+          </h2>
+          <p>{{ selected().size }} permission(s) sélectionnée(s).</p>
+        </div>
+        <div class="field-grid">
+          <div class="field">
+            <label for="role-code">Code *</label>
+            <input nz-input id="role-code" formControlName="code" placeholder="Ex. RESP_ZONE" />
+          </div>
+          <div class="field">
+            <label for="role-name">Nom *</label>
+            <input nz-input id="role-name" formControlName="name" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="role-description">Description</label>
+          <textarea
+            nz-input
+            id="role-description"
+            formControlName="description"
+            rows="2"
+          ></textarea>
+        </div>
+
+        @for (group of catalog(); track group.resource) {
+          <fieldset class="permission-group">
+            <legend>
+              {{ resource(group) }}
+              <button type="button" class="text-action" (click)="toggleGroup(group)">
+                {{
+                  groupCount(group, selected()) === group.permissions.length
+                    ? 'Tout retirer'
+                    : 'Tout accorder'
+                }}
+              </button>
+            </legend>
+            <div class="check-list">
+              @for (permission of group.permissions; track permission.code) {
+                <label>
+                  <input
+                    type="checkbox"
+                    [checked]="selected().has(permission.code)"
+                    (change)="toggle(permission.code)"
+                  />
+                  <span>
+                    {{ permission.description || permission.action }}
+                    <small>{{ permission.code }}</small>
+                  </span>
+                </label>
+              }
+            </div>
+          </fieldset>
+        }
+
+        @if (form.touched && form.invalid) {
+          <p class="error">Vérifiez le code (lettres, chiffres, _) et le nom.</p>
+        }
+        <div class="form-actions">
+          <button nz-button type="button" (click)="cancel()">Annuler</button>
+          <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+            Enregistrer le rôle
+          </button>
+        </div>
+      </form>
+    } @else if (role(); as item) {
+      <!-- Consultation ------------------------------------------------------------ -->
+      <div class="section-heading">
+        <h2>{{ item.name }}</h2>
+        <p>{{ item.description || 'Pas de description.' }}</p>
+      </div>
+      @if (canManage()) {
+        <div class="row-actions role-actions">
+          <button nz-button (click)="startDuplicate(item)">Dupliquer</button>
+          @if (!item.system) {
+            <button nz-button (click)="startEdit(item)">Modifier</button>
+          }
+        </div>
+      }
+      @if (item.system) {
+        <p class="hint">Rôle système protégé : dupliquez-le pour l’adapter.</p>
+      }
+
+      <table class="permission-matrix">
+        <thead>
+          <tr>
+            <th>Domaine</th>
+            <th>Permissions accordées</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (group of catalog(); track group.resource) {
+            @if (groupCount(group, item.permissions)) {
+              <tr>
+                <td>{{ resource(group) }}</td>
+                <td>{{ groupCount(group, item.permissions) }} / {{ group.permissions.length }}</td>
+              </tr>
+            }
+          } @empty {
+            <tr>
+              <td colspan="2" class="empty">Catalogue de permissions indisponible.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p class="empty">Choisissez un rôle ou créez une nouvelle responsabilité.</p>
+    }
+  </section>
+</div>

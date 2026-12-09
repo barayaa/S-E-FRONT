@@ -1,0 +1,502 @@
+:host {
+  display: block;
+}
+
+.hint,
+.empty {
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+// Projet et version ----------------------------------------------------------------------
+
+.context-bar {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 14px 18px;
+
+  label {
+    display: flex;
+    flex: 0 1 320px;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 200px;
+    font-size: 12px;
+    font-weight: 650;
+    color: #475569;
+  }
+
+  select {
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #d9dee7;
+    border-radius: 6px;
+    background: #fff;
+  }
+
+  binov-status-badge {
+    margin-left: auto;
+    align-self: center;
+  }
+}
+
+// Accueil (aucun cadre, aucun projet) ---------------------------------------------------
+
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 48px 24px;
+  text-align: center;
+
+  h2 {
+    margin: 0;
+    font-size: 18px;
+  }
+
+  p {
+    max-width: 460px;
+    color: #64748b;
+  }
+}
+
+// Circuit de validation ---------------------------------------------------------------------
+
+.workflow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'text actions'
+    'steps steps';
+  gap: 16px 20px;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: #94a3b8;
+  }
+
+  > div:first-child {
+    grid-area: text;
+  }
+
+  strong {
+    display: block;
+    font-size: 15px;
+    color: #0f1f38;
+  }
+
+  span {
+    font-size: 12.5px;
+    color: #526178;
+  }
+
+  &[data-status='SUBMITTED']::before {
+    background: #e08a0b;
+  }
+
+  &[data-status='VALIDATED']::before {
+    background: #1f5fd6;
+  }
+
+  &[data-status='PUBLISHED']::before {
+    background: #16a34a;
+  }
+}
+
+.workflow-actions {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.stepper {
+  grid-area: steps;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 4px solid #e2e8f0;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #94a3b8;
+
+    span {
+      display: grid;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #eef2f7;
+      font-size: 11px;
+      color: #64748b;
+    }
+
+    &.done {
+      border-color: #1f5fd6;
+      color: #1f3b66;
+
+      span {
+        background: #1f5fd6;
+        color: #fff;
+      }
+    }
+  }
+}
+
+// Chaîne de résultats ------------------------------------------------------------------------
+
+.chain-layout {
+  display: grid;
+  gap: 16px;
+
+  &.with-inspector {
+    grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr);
+    align-items: start;
+  }
+}
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: #f5f3ff;
+    color: #5b21b6;
+    font-size: 12.5px;
+
+    &[data-level='EFFET'] {
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+
+    &[data-level='PRODUIT'] {
+      background: #f0fdfa;
+      color: #0f766e;
+    }
+  }
+
+  strong {
+    font-size: 15px;
+  }
+}
+
+.tree,
+.tree ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tree ol {
+  margin-left: 18px;
+  padding-left: 18px;
+  border-left: 2px dashed #dbe3ee;
+}
+
+.tree li {
+  margin: 10px 0;
+}
+
+.node {
+  display: block;
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid #e6ebf2;
+  border-left: 5px solid #7c3aed;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(15 31 56 / 4%);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+
+  &:hover {
+    transform: translateX(2px);
+    box-shadow: 0 8px 18px -12px rgb(15 31 56 / 35%);
+  }
+
+  small {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #7c3aed;
+  }
+
+  span {
+    font-size: 14px;
+    font-weight: 500;
+    color: #0f1f38;
+  }
+
+  &.impact {
+    background: #faf8ff;
+  }
+
+  &.effect {
+    border-left-color: #1f5fd6;
+
+    small {
+      color: #1f5fd6;
+    }
+  }
+
+  &.product {
+    border-left-color: #0d9488;
+
+    small {
+      color: #0d9488;
+    }
+  }
+
+  &.selected {
+    background: #f4f8ff;
+    box-shadow: 0 0 0 2px #bfd4fb;
+  }
+}
+
+.add {
+  padding: 7px 12px;
+  border: 1px dashed #c3d0e2;
+  border-radius: 8px;
+  background: #fbfcfe;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1f5fd6;
+  cursor: pointer;
+
+  &:hover {
+    border-color: #1f5fd6;
+    background: #eff6ff;
+  }
+}
+
+// Théorie du changement ------------------------------------------------------------------------
+
+.narrative {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 650;
+    color: #475569;
+  }
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+  }
+}
+
+// Objectifs et historique -----------------------------------------------------------------------
+
+.panel h2 {
+  margin: 0 0 10px;
+  font-size: 15.5px;
+  font-weight: 650;
+}
+
+.objective {
+  margin-bottom: 22px;
+  padding: 14px 16px;
+  border-left: 4px solid #1f5fd6;
+  border-radius: 8px;
+  background: #f8fafc;
+  font-size: 15px;
+  color: #243f64;
+}
+
+.objectives {
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+  counter-reset: objective;
+
+  li {
+    display: flex;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 13.5px;
+
+    &::before {
+      counter-increment: objective;
+      content: counter(objective);
+      display: grid;
+      place-items: center;
+      flex: 0 0 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #eef4ff;
+      color: #1f5fd6;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    &.empty::before {
+      display: none;
+    }
+  }
+}
+
+.objective-form {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-bottom: 8px;
+
+  select {
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #d9dee7;
+    border-radius: 6px;
+    background: #fff;
+  }
+}
+
+.versions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 22px;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 8px 12px;
+    border: 1px solid #e6ebf2;
+    border-radius: 10px;
+
+    &.current {
+      border-color: #1f5fd6;
+      background: #f4f8ff;
+    }
+  }
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1f5fd6;
+    cursor: pointer;
+  }
+
+  small {
+    display: block;
+    font-size: 11.5px;
+    color: #64748b;
+  }
+}
+
+.timeline {
+  margin: 0;
+  padding: 0 0 0 18px;
+  border-left: 2px solid #e2e8f0;
+  list-style: none;
+
+  li {
+    position: relative;
+    padding: 8px 0 12px;
+    font-size: 13px;
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: -24px;
+      top: 13px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #1f5fd6;
+      box-shadow: 0 0 0 3px #fff;
+    }
+
+    &.empty::before {
+      display: none;
+    }
+  }
+
+  small {
+    display: block;
+    color: #64748b;
+  }
+
+  p {
+    margin-top: 2px;
+    color: #475569;
+  }
+}
+
+@media (max-width: 1100px) {
+  .chain-layout.with-inspector {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .workflow {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'text'
+      'actions'
+      'steps';
+  }
+
+  .workflow-actions {
+    justify-content: flex-start;
+  }
+
+  .stepper {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .narrative,
+  .objective-form {
+    grid-template-columns: 1fr;
+  }
+}

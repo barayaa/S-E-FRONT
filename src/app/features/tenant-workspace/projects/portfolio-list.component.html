@@ -1,0 +1,268 @@
+<div class="page-stack">
+  <binov-page-header
+    title="Projets"
+    description="Le portefeuille de l’organisation : avancement, échéances et financement."
+  >
+    <a nz-button routerLink="/tenant-workspace/modules/M01/bailleurs-et-partenaires">
+      <binov-icon name="users" /> Bailleurs et partenaires
+    </a>
+    @if (canCreate()) {
+      <button nz-button nzType="primary" (click)="openCreate()">
+        <binov-icon name="plus" /> Nouveau projet
+      </button>
+    }
+  </binov-page-header>
+
+  <!-- Chiffres clés -------------------------------------------------------------------- -->
+  <section class="stat-strip" aria-label="Chiffres clés du portefeuille">
+    <div class="surface stat">
+      <span>Projets</span>
+      <strong>{{ stats().total }}</strong>
+      <small>au portefeuille</small>
+    </div>
+    <div class="surface stat accent-green">
+      <span>En cours</span>
+      <strong>{{ stats().active }}</strong>
+      <small>en exécution</small>
+    </div>
+    <div class="surface stat accent-amber">
+      <span>À faire avancer</span>
+      <strong>{{ stats().waiting }}</strong>
+      <small>soumis ou approuvés</small>
+    </div>
+    <div class="surface stat accent-blue">
+      <span>Budget total</span>
+      <strong>{{ stats().budget }}</strong>
+      <small>tous projets confondus</small>
+    </div>
+  </section>
+
+  @if (store.error()) {
+    <div class="notice-box is-error" role="alert">
+      {{ store.error() }}
+      <button nz-button nzSize="small" (click)="store.refresh()">Réessayer</button>
+    </div>
+  }
+
+  @if (drafts.savedAt() && canCreate() && !quickCreate()) {
+    <div class="surface draft-notice" role="status">
+      <span class="draft-icon"><binov-icon name="files" /></span>
+      <div>
+        <strong>Un projet est en cours de saisie</strong>
+        <small>Dernier enregistrement le {{ drafts.savedAt() | date: 'dd/MM/yyyy à HH:mm' }}</small>
+      </div>
+      <button nz-button nzType="primary" (click)="openCreate()">Reprendre la saisie</button>
+    </div>
+  }
+
+  <!-- Filtres ------------------------------------------------------------------------------ -->
+  <section class="surface filters" aria-label="Filtres">
+    <div class="search">
+      <binov-icon name="compass" />
+      <input
+        nz-input
+        aria-label="Rechercher un projet"
+        placeholder="Rechercher un code, un intitulé, un objectif…"
+        [formControl]="search"
+        (input)="page.set(1)"
+      />
+    </div>
+    <select aria-label="État du projet" [formControl]="status" (change)="page.set(1)">
+      <option value="">Tous les états</option>
+      @for (state of filterStatuses; track state) {
+        <option [value]="state">{{ statuses[state] }}</option>
+      }
+    </select>
+    <span class="count">{{ cards().length }} projet(s)</span>
+    <div class="view-switch" role="group" aria-label="Mode d’affichage">
+      <button
+        type="button"
+        title="Afficher en cartes"
+        [class.active]="view() === 'cards'"
+        [attr.aria-pressed]="view() === 'cards'"
+        (click)="setView('cards')"
+      >
+        <binov-icon name="grid" /> Cartes
+      </button>
+      <button
+        type="button"
+        title="Afficher en tableau"
+        [class.active]="view() === 'table'"
+        [attr.aria-pressed]="view() === 'table'"
+        (click)="setView('table')"
+      >
+        <binov-icon name="menu" /> Tableau
+      </button>
+    </div>
+  </section>
+
+  @if (cards().length) {
+    @if (view() === 'cards') {
+      <!-- Vue cartes ------------------------------------------------------------------------------ -->
+      <div class="card-grid">
+        @for (card of pagedCards(); track card.record.id) {
+          <a
+            class="surface surface--interactive project-card"
+            [routerLink]="['projets', card.record.id]"
+          >
+            <header>
+              <span class="code">{{ card.record.code }}</span>
+              <binov-status-badge
+                [label]="statuses[card.record.status]"
+                [tone]="card.late ? 'danger' : tone(card.record.status)"
+              />
+            </header>
+
+            <h2>{{ card.record.name }}</h2>
+            <p class="objective">{{ card.record.objective || 'Objectif général à préciser.' }}</p>
+
+            <dl class="facts">
+              <div>
+                <dt>Budget</dt>
+                <dd>{{ money(card.record) }}</dd>
+              </div>
+              <div>
+                <dt>Bailleur</dt>
+                <dd>{{ card.funder }}</dd>
+              </div>
+              <div>
+                <dt>Zones</dt>
+                <dd>{{ card.record.zoneIds.length }}</dd>
+              </div>
+            </dl>
+
+            <footer>
+              <div class="timeline-head">
+                <span>
+                  {{ card.record.startDate | displayDate: store.context.dateFormat() }} →
+                  {{ card.record.endDate | displayDate: store.context.dateFormat() }}
+                </span>
+                <strong [class.late]="card.late">
+                  @if (card.daysLeft < 0) {
+                    Échéance dépassée
+                  } @else {
+                    J-{{ card.daysLeft }}
+                  }
+                </strong>
+              </div>
+              <span class="progress" [attr.aria-label]="card.elapsed + ' % du temps écoulé'">
+                <i [class.late]="card.late" [style.width.%]="card.elapsed"></i>
+              </span>
+              <small>{{ card.elapsed }} % de la durée écoulée</small>
+            </footer>
+          </a>
+        }
+      </div>
+    } @else {
+      <!-- Vue tableau ----------------------------------------------------------------------------- -->
+      <section class="surface surface--flush">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Projet</th>
+                <th>État</th>
+                <th>Bailleur</th>
+                <th class="num">Budget</th>
+                <th>Période</th>
+                <th>Durée écoulée</th>
+                <th class="actions"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (card of pagedCards(); track card.record.id) {
+                <tr class="clickable" (click)="openProject(card.record.id)">
+                  <td>
+                    <a
+                      class="project-link"
+                      [routerLink]="['projets', card.record.id]"
+                      (click)="$event.stopPropagation()"
+                    >
+                      <span class="code">{{ card.record.code }}</span>
+                      <strong>{{ card.record.name }}</strong>
+                    </a>
+                  </td>
+                  <td>
+                    <binov-status-badge
+                      [label]="statuses[card.record.status]"
+                      [tone]="card.late ? 'danger' : tone(card.record.status)"
+                    />
+                  </td>
+                  <td>{{ card.funder }}</td>
+                  <td class="num">{{ money(card.record) }}</td>
+                  <td class="period">
+                    {{ card.record.startDate | displayDate: store.context.dateFormat() }} →
+                    {{ card.record.endDate | displayDate: store.context.dateFormat() }}
+                  </td>
+                  <td class="elapsed">
+                    <span class="progress">
+                      <i [class.late]="card.late" [style.width.%]="card.elapsed"></i>
+                    </span>
+                    <small [class.late]="card.late">
+                      {{ card.elapsed }} %
+                      @if (card.daysLeft < 0) {
+                        · échéance dépassée
+                      } @else {
+                        · J-{{ card.daysLeft }}
+                      }
+                    </small>
+                  </td>
+                  <td class="actions">
+                    <a
+                      nz-button
+                      nzSize="small"
+                      [routerLink]="['projets', card.record.id]"
+                      (click)="$event.stopPropagation()"
+                    >
+                      Voir le détail
+                    </a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    <!-- Pagination commune aux deux vues -------------------------------------------------------- -->
+    <nav class="pager" aria-label="Pagination des projets">
+      <span>
+        {{ (shownPage() - 1) * pageSize() + 1 }}–{{
+          (shownPage() - 1) * pageSize() + pagedCards().length
+        }}
+        sur {{ cards().length }}
+      </span>
+      <nz-pagination
+        [nzPageIndex]="shownPage()"
+        [nzPageSize]="pageSize()"
+        [nzTotal]="cards().length"
+        [nzPageSizeOptions]="pageSizes"
+        nzShowSizeChanger
+        (nzPageIndexChange)="page.set($event)"
+        (nzPageSizeChange)="changePageSize($event)"
+      />
+    </nav>
+  } @else {
+    <section class="surface empty-state">
+      <span class="empty-icon"><binov-icon name="folder" /></span>
+      <h2>
+        {{
+          filtering()
+            ? 'Aucun projet ne correspond à votre recherche'
+            : 'Aucun projet pour le moment'
+        }}
+      </h2>
+      <p>Rassemblez les objectifs, les ressources et les échéances de chaque intervention.</p>
+      @if (filtering()) {
+        <button nz-button (click)="reset()">Effacer les filtres</button>
+      } @else if (canCreate()) {
+        <button nz-button nzType="primary" (click)="openCreate()">Créer un projet</button>
+      }
+    </section>
+  }
+</div>
+
+@if (quickCreate()) {
+  <binov-project-quick-create kind="project" initialProgram="" (created)="closeCreate()" />
+}

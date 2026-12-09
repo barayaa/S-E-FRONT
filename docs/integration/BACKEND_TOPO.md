@@ -1,0 +1,145 @@
+# Topo du backend S&E et écarts avec le frontend
+
+État au 9 décembre 2026, établi en lisant le code du backend (contrôleurs, DTO, migrations)
+et les modèles et formulaires du front. Liste complète des routes : `BACKEND_ROUTES.md`.
+
+## 1. Le backend en bref
+- Java 21, Spring Boot 4.2, PostgreSQL ≥ 15, Flyway (68 migrations), JWT RS256 de 15 min
+  et refresh token à rotation, OpenAPI sur `/swagger-ui.html`.
+- **428 routes, 45 contrôleurs**, toutes sous `/api/v1`. Réponses `{ data, meta }`,
+  pages `{ content, page }`, erreurs RFC 7807 avec `code` et `fieldErrors`.
+- Autorisation fine par permission (`projet:action`, environ 200 codes) et par périmètre
+  (organisation, projet, région → village). Rôles système : ADMIN, DIR, COORD, SUP, AGENT,
+  FIN, BAIL.
+- **Une seule organisation par déploiement, en pratique** : pas d'administration SaaS
+  multi-organisations, pas de licence, pas de catalogue commercial de modules.
+- Workflows de validation partout : soumission → validation → publication, avec historique.
+
+## 2. Inventaire par domaine
+| Domaine | Routes | Points forts |
+|---|---|---|
+| Authentification, sessions, MFA, mot de passe | 15 | login, refresh, `/auth/me`, sessions, MFA TOTP, mot de passe oublié |
+| Utilisateurs, rôles, permissions, délégations | 18 | création de comptes, affectation de rôles avec périmètre, rôles personnalisés |
+| Paramètres, référentiels, notifications, audit | 24 | régions, départements, communes, villages ; matrice des risques ; journal d'audit |
+| M1 Projets | 70 | projets, workflow de statut, zones, équipe, composantes et sous-composantes, objectifs, activités et jalons, bailleurs, partenaires, lignes budgétaires, partages, calendrier |
+| M2 Cadre logique | 32 | versions, résultats IMPACT/EFFET/PRODUIT, hypothèses, liens vers activités, indicateurs, risques et objectifs, théorie du changement, export |
+| M3 Indicateurs | 25 | cibles par période, désagrégations, réalisations à valider, performance, statistiques, export |
+| M4 Collecte | 38 | formulaires versionnés, soumissions à double validation, synchronisation mobile, pièces jointes par morceaux, imports CSV/Excel |
+| M5 Exécution | 26 | avancement par quantité, validation, écarts, activités en retard, actions correctives, missions terrain |
+| M6 Tableaux de bord et rapports | 34 | 17 vues agrégées, séries, répartitions, exports ; rapports avec workflow et partage |
+| M7 Évaluations | 49 | évaluations OCDE-CAD, équipe, questions, méthodes, constats, preuves, recommandations suivies jusqu'à clôture, exports PDF/DOCX |
+| M8 Bénéficiaires | 46 | individus, ménages (scission, transfert, lignage), inscriptions projet, interventions validées, doublons et fusion, effacement RGPD |
+| M9 Risques | 18 | évaluations successives, risque résiduel, mitigations vérifiées, heatmap |
+| M10 Documents | 23 | upload reprenable, versions, comparaison, intégrité, archivage, confidentialité |
+| Imports transversaux, exports | 11 | projets, bénéficiaires, indicateurs, référentiels |
+
+## 3. Correspondance avec le front
+Légende : ✅ aligné · 🟡 adaptable par simple traduction · 🔴 écart de fond, décision nécessaire · ➕ le backend fait plus que le front.
+
+### Administration et accès
+| Sujet | Front | Backend | Verdict |
+|---|---|---|---|
+| Connexion | session simulée | JWT, déjà raccordé | ✅ |
+| Organisations, licences, catalogue (espace BINOV) | complets en démo | **absents** | 🔴 rester en démo ou demander l'évolution |
+| Utilisateurs | invitation par lien | création de compte, rôles avec périmètre géographique et projet | 🟡 adapter le formulaire |
+| Rôles et permissions | `module.Mxx.action` | `ressource:action`, environ 200 codes | 🟡 pont de permissions déjà écrit |
+| Paramètres (nom affiché, couleur, logo, format de date) | oui | paramètres génériques, matrice des risques | 🟡 vérifier les clés disponibles |
+| Référentiels | listes libres (zones, secteurs, partenaires, financements) | géographie hiérarchique, bailleurs, partenaires | 🔴 voir « secteurs » et « zones » |
+
+### M01 Projets
+| Champ ou concept | Front | Backend | Verdict |
+|---|---|---|---|
+| Code, nom, description, objectif, dates, budget, devise | oui | oui (`generalObjective`) | ✅ |
+| Programme (projet parent) | `kind: program`, `programId` | **absent** | 🔴 |
+| Secteurs | `sectorIds` | **absent** | 🔴 |
+| Zones | identifiants d'un référentiel plat | région, département, commune, village | 🟡 sélecteur hiérarchique à faire |
+| Partenaires et financements | listes d'identifiants | bailleur principal (`donorId`) et partenaires associés | 🟡 un seul bailleur principal côté backend |
+| Responsable et équipe | `leaderId`, `teamIds` | `managerId`, équipe avec rôle, zone et dates | ➕ |
+| Cible de bénéficiaires | une valeur | bénéficiaires et ménages directs | ➕ |
+| Objectifs | un texte | liste d'objectifs généraux et spécifiques | ➕ |
+| Jalons du projet | liste titre et date | calendrier projet | 🟡 |
+| Statuts | brouillon, planifié, en cours, en pause, clôturé, archivé | EN_PREPARATION → SOUMIS → APPROUVE → EN_COURS ↔ SUSPENDU → CLOTURE | 🔴 workflow d'approbation à adopter ; pas d'« archivé » |
+| Structure | axe > composante > sous-composante, **budget par niveau** | composante > sous-composante, **sans axe ni budget** | 🔴 |
+
+### M02 Cadre logique
+| Sujet | Front | Backend | Verdict |
+|---|---|---|---|
+| Niveaux | impact, effet (outcome), résultat, produit, activité | IMPACT, EFFET, PRODUIT ; les activités sont celles du projet, liées | 🔴 le niveau « résultat » n'existe pas ; les activités ne sont pas des nœuds |
+| Versions et validation | brouillon, approuvé, révision | DRAFT → SUBMITTED → VALIDATED → PUBLISHED, nouvelle version par copie | 🟡 |
+| Hypothèses, risques, sources de vérification | champs texte par nœud | hypothèses typées, risques liés au registre M9 | ➕ |
+
+### M03 Indicateurs
+| Sujet | Front | Backend | Verdict |
+|---|---|---|---|
+| Fiche (code, titre, définition, unité, sens, fréquence, source, responsable, baseline) | oui | oui, plus niveau et moyens de vérification | ✅ |
+| Type | quantitatif, pourcentage, ratio, qualitatif | texte libre `type` | 🟡 |
+| Agrégation | somme, moyenne, dernière, **pondérée** | SUM, AVERAGE, LAST, COUNT, MIN, MAX (mesures validées) | 🟡 « pondérée » n'existe pas côté backend |
+| Cible finale et intermédiaires | une cible et des cibles datées | cibles par période, éventuellement désagrégées | ➕ |
+| Mesure | valeur, **texte qualitatif, numérateur et dénominateur**, pièces jointes, ventilation multiple | valeur, période, source, justification, zone, **une** désagrégation par réalisation | 🔴 indicateurs qualitatifs et ratios à revoir |
+| Validation des mesures | brouillon, à valider, validée, à corriger | SUBMITTED, VALIDATED, REJECTED | ✅ |
+
+### M05 Exécution et finances
+| Sujet | Front | Backend | Verdict |
+|---|---|---|---|
+| Rattachement de l'activité | structure facultative | **sous-composante obligatoire** | 🔴 |
+| Avancement | pourcentage déclaré et dépense déclarée | quantité réalisée sur quantité prévue, pondération, validation | 🔴 logique différente |
+| Budget d'activité | montant par activité | **aucun** ; le budget est porté par des lignes budgétaires du projet | 🔴 |
+| Jalons et livrables | oui | oui, avec pondération et preuves | ✅ |
+| Retards et actions correctives | texte libre | actions correctives suivies (affectation, vérification, clôture), missions terrain | ➕ |
+| **Module Budget et finances** (conventions bailleurs, tranches, lignes par catégorie et bailleur, réallocations, engagements, dépenses avec pièces) | complet | **lignes budgétaires seules** (prévu, engagé, réalisé, sans bailleur, catégorie ni composante) | 🔴 écart le plus important |
+
+### Compléments
+| Module | Verdict | Principal écart |
+|---|---|---|
+| M04 Collecte | ➕ | backend bien plus riche (versions, double validation, mobile, imports) ; le formulaire front devra être étendu |
+| M06 Tableaux de bord | ✅ | client déjà prêt ; manque une série financière côté backend |
+| M07 Évaluations | ➕ | backend structuré OCDE-CAD ; le front est plus simple |
+| M08 Bénéficiaires | 🟡 | front : nom, sexe, âge, taille, lieu ; backend : identité, village, vulnérabilité, ménages, inscriptions, interventions |
+| M09 Risques | 🟡 / 🔴 | catégories et statuts à traduire ; le registre d'**incidents** du front n'existe pas côté backend |
+| M10 Documents | 🟡 | backend : catégorie, confidentialité, upload par morceaux ; front : type, description, étiquettes |
+
+## 4. Décisions à prendre avant de brancher les formulaires
+1. **Finances** : faire évoluer le backend (conventions, tranches, engagements, dépenses) ou réduire l'écran Finances aux lignes budgétaires ?
+2. **Structure du projet** : supprimer l'axe et le budget par composante côté front, ou les ajouter au backend ?
+3. **Programmes et secteurs** : à ajouter au backend, ou à retirer du front ?
+4. **Statuts de projet** : adopter le workflow d'approbation du backend (recommandé : c'est un vrai besoin de contrôle).
+5. **Cadre logique** : passer aux 3 niveaux du backend, les activités devenant des liens.
+6. **Avancement des activités** : passer à la quantité réalisée validée (plus robuste), ou garder le pourcentage déclaré ?
+7. **Indicateurs qualitatifs et ratios** et **incidents** : évolution backend ou retrait.
+8. **Espace « Administration BINOV »** (organisations, licences, catalogue) : reste en démonstration tant que le backend n'a pas de gestion SaaS.
+
+Recommandation : là où le backend est plus riche ou plus rigoureux (workflows, quantités
+validées, cadre logique, M4, M7, M8), **aligner le front sur le backend**. Pour les écarts
+où le front porte un vrai besoin exprimé en réunion (finances de A à Z, structure budgétée,
+programmes), **demander l'évolution du backend** à son équipe, avec ce document à l'appui.
+
+## 5. Retours à faire à l'équipe backend (constatés en intégration)
+| # | Constat | Proposition |
+|---|---|---|
+| B1 | Pas d'endpoint « organisation courante » : le front ne peut pas afficher son nom | `GET /api/v1/organization` ou nom dans `/auth/me` |
+| B2 | Objectif général stocké deux fois (`generalObjective` et liste `objectives`), la soumission exige la liste | Une seule source de vérité |
+| B3 | Afficher le portefeuille demande 4 à 5 appels par projet (détail, zones, partenaires, composantes, sous-composantes) | Liste enrichie ou `GET /projects/{id}?expand=zones,partners,structure` |
+| B4 | Taille de page limitée à 100 sans le documenter dans Swagger | Documenter la limite |
+| B5 | Pas de suppression de composante ni de sous-composante | `DELETE` ou archivage |
+| B6 | Composantes sans budget ni axe ; activités sans budget | Voir décisions 2 et 6 ci-dessus |
+| B7 | Un seul bailleur par projet ; pas de programmes ni de secteurs | Voir décision 3 |
+| B8 | Le rôle ADMIN n'a aucun droit métier (voulu ?) | Confirmer la séparation des rôles |
+| B9 | `mvnw` non exécutable dans le dépôt ; PostgreSQL ≥ 15 requis mais README mentionne 18 sans le minimum | `git update-index --chmod=+x mvnw` ; préciser la version minimale |
+| B10 | La coordination gère l'équipe (`project:manage_team`) mais ne peut pas lister les utilisateurs (`user:read`) | Annuaire minimal des membres de l'organisation pour les rôles projet |
+| B11 | Types : « ONG » accepté et converti pour un bailleur, refusé pour un partenaire | Validation homogène, ou endpoint listant les types autorisés |
+| B12 | Seul le rôle Finance voit le budget ; la coordination et la direction ne voient pas les lignes | Confirmer la règle métier (lecture du budget pour DIR et COORD ?) |
+| B13 | Une activité ne se clôture qu'avec la quantité validée en M5 ; aucun message ne l'annonce avant l'action | Exposer la quantité validée dans `ActivityView` |
+| B14 | **Anomalie** : un administrateur de périmètre « organisation » ne peut pas attribuer un rôle limité à une région (404) : `PerimeterScopeGuard.coversZone` ignore les affectations d'organisation | Considérer qu'une affectation d'organisation couvre toutes ses zones |
+| B15 | Seul l'ADMIN lit les paramètres : les autres rôles n'ont ni le nom d'organisation ni les préférences d'affichage | Lecture des paramètres d'affichage pour tout utilisateur authentifié (lié à B1) |
+| B16 | Paramètres en clé / valeur libres sans liste de clés reconnues | Documenter les clés, ou exposer un schéma |
+| B17 | Un utilisateur ne peut pas modifier ses propres coordonnées (téléphone) | `PATCH /auth/me` limité aux champs personnels |
+| **B18** | **Bloquant M2** : dès qu'un cadre logique contient un résultat, `GET /logframes/{id}`, `/diagram`, `/theory-of-change`, `GET` et `PATCH /results/{id}` répondent 500 (`LazyInitializationException` sur `LogframeResult.indicatorIds`, `open-in-view: false`) | `LogframeService.java` l. 1004 : `Set.copyOf(result.getIndicatorIds()), Set.copyOf(result.getRiskIds())` au lieu des collections Hibernate brutes |
+| B19 | Pas de liens de causalité libres entre résultats (le front proposait un tableau « théorie du changement ») | À confirmer : la hiérarchie stricte Impact → Effet → Produit suffit-elle ? |
+| B20 | Ni la coordination ni la direction ne peuvent créer ou modifier le cadre logique (réservé au rôle SE) | Confirmer la répartition des rôles |
+| B21 | Une mesure ventilée (ex. « Femmes ») n'entre pas dans le total de l'indicateur | Confirmer la règle : faut-il saisir aussi la mesure globale ? |
+| B22 | Type, niveau, unité et fréquence des indicateurs sont du texte libre | Listes de valeurs fermées, comme pour le statut |
+| B23 | Pas de niveau « axe stratégique » au-dessus des composantes | Entité `ProjectAxis` (code, nom, description, ordre) et `axisId` facultatif sur la composante |
+| B24 | Pas de budget sur composantes et sous-composantes | Champ `budget` (montant prévu) sur les deux, contrôle somme ≤ budget du projet |
+| B25 | Un seul bailleur par projet (`donorId`) | Sources de financement multiples : `project_fundings` (bailleur, montant, devise, période) |
+| B26 | Pas de secteurs d'intervention | Référentiel `sectors` + liaison projet ↔ secteurs |
+| B27 | Aucune suppression de projet | `DELETE /projects/{id}` limité aux projets EN_PREPARATION jamais soumis |

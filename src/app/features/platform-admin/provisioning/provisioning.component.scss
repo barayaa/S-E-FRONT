@@ -1,0 +1,189 @@
+:host {
+  display: block;
+}
+.panel {
+  background: white;
+  border: 1px solid var(--binov-border);
+  border-radius: 8px;
+}
+.directory-heading,
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  h2 {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+  }
+  p {
+    color: var(--binov-text-secondary);
+    font-size: 12px;
+    line-height: 1.8;
+    margin-top: 7px;
+  }
+}
+select {
+  width: 100%;
+  border: 1px solid #dce3ed;
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: white;
+  color: #405671;
+  font: inherit;
+  font-size: 13px;
+}
+.operation-symbol {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #e3eaf4;
+  background: #f4f7fc;
+  color: #6786af;
+  border-radius: 6px;
+  font-size: 21px;
+  &.failed {
+    color: #b56560;
+    background: #fff6f4;
+    border-color: #f2e2df;
+  }
+}
+.progress-track {
+  height: 5px;
+  background: #edf1f6;
+  border-radius: 5px;
+  overflow: hidden;
+  > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #7b9dce;
+    transition: width 0.2s;
+    &.failed {
+      background: #c48b81;
+    }
+  }
+}
+.field {
+  margin: 0 0 20px;
+  label {
+    display: block;
+    color: #49607c;
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  input,
+  textarea {
+    width: 100%;
+  }
+  small {
+    display: block;
+    margin-top: 8px;
+    color: #8593a5;
+    font-size: 11px;
+  }
+}
+.field-error,
+.blockers {
+  color: #a14b48;
+  font-size: 12px;
+  line-height: 1.9;
+  margin: 18px 0;
+}
+.blockers {
+  padding-left: 18px;
+}
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid #edf0f5;
+  padding-top: 20px;
+  flex-wrap: wrap;
+  > span {
+    font-size: 12px;
+    color: #71859e;
+    margin-right: auto;
+  }
+}
+@media (max-width: 1100px) {
+  .operation-row {
+    grid-template-columns: 35px minmax(160px, 1fr) minmax(140px, 1fr) 125px;
+    gap: 13px;
+    padding: 22px;
+    > binov-icon {
+      display: none;
+    }
+  }
+  .detail-layout {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 22px;
+  }
+}
+@media (max-width: 800px) {
+  .operation-row {
+    grid-template-columns: 35px 1fr auto;
+  }
+  .operation-progress {
+    grid-column: 2 / -1;
+  }
+  .operation-state {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .detail-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .request-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+@media (max-width: 600px) {
+  .filters {
+    flex-wrap: wrap;
+    padding: 20px;
+    > div {
+      min-width: 100%;
+    }
+  }
+  .directory-heading {
+    align-items: flex-start;
+    padding: 20px 20px 0;
+  }
+  .operation-row {
+    padding: 20px;
+    gap: 12px;
+  }
+  .operation-symbol {
+    width: 33px;
+    height: 33px;
+    font-size: 18px;
+  }
+  .directory-footer {
+    flex-direction: column;
+    padding: 20px;
+    align-items: flex-start;
+  }
+  .preparation-plan,
+  .operation-facts,
+  .operation-history,
+  .confirmation,
+  .request-panel {
+    padding: 20px;
+  }
+  .step-title {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .operation-history li {
+    flex-wrap: wrap;
+    time {
+      margin-left: 23px;
+    }
+  }
+}

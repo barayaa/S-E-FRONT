@@ -1,0 +1,115 @@
+<section class="detail-section">
+  <div class="section-head">
+    <div>
+      <h2>Lignes budgétaires</h2>
+      <p>Montants prévus, engagés et réalisés, par ligne et par devise.</p>
+    </div>
+    @if (canManage() && !formOpen()) {
+      <button nz-button nzType="primary" type="button" (click)="openCreate()">
+        Nouvelle ligne
+      </button>
+    }
+  </div>
+
+  @if (error()) {
+    <p class="feedback error" role="alert">{{ error() }}</p>
+  }
+
+  @for (total of totals(); track total.currency) {
+    <div class="totals">
+      <div>
+        <span>Prévu</span><strong>{{ money(total.planned, total.currency) }}</strong>
+      </div>
+      <div>
+        <span>Engagé</span><strong>{{ money(total.committed, total.currency) }}</strong>
+      </div>
+      <div>
+        <span>Réalisé</span><strong>{{ money(total.actual, total.currency) }}</strong>
+      </div>
+      <div class="rate">
+        <span>Exécution</span><strong>{{ rate(total) }} %</strong>
+        <i><b [style.width.%]="rate(total) > 100 ? 100 : rate(total)"></b></i>
+      </div>
+    </div>
+  }
+
+  @if (formOpen()) {
+    <form class="inline-form" [formGroup]="form" (ngSubmit)="save()">
+      <label>
+        Code
+        <input nz-input formControlName="code" placeholder="Ex. 1.1" />
+      </label>
+      <label>
+        Libellé
+        <input nz-input formControlName="label" placeholder="Ex. Formation des producteurs" />
+      </label>
+      <label>
+        Prévu
+        <input nz-input type="number" min="0" formControlName="plannedAmount" />
+      </label>
+      <label>
+        Engagé
+        <input nz-input type="number" min="0" formControlName="committedAmount" />
+      </label>
+      <label>
+        Réalisé
+        <input nz-input type="number" min="0" formControlName="actualAmount" />
+      </label>
+      <label>
+        Devise
+        <input nz-input formControlName="currency" maxlength="3" />
+      </label>
+      <label>
+        Période
+        <input nz-input formControlName="periodLabel" placeholder="Ex. Année 1" />
+      </label>
+      <div class="row-actions">
+        <button nz-button type="button" (click)="cancel()">Annuler</button>
+        <button nz-button nzType="primary" type="submit" [nzLoading]="saving()">
+          {{ editing() ? 'Enregistrer' : 'Ajouter' }}
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <p class="empty">Chargement du budget…</p>
+  } @else if (lines().length) {
+    <table class="lines">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Libellé</th>
+          <th>Période</th>
+          <th class="amount">Prévu</th>
+          <th class="amount">Engagé</th>
+          <th class="amount">Réalisé</th>
+          @if (canManage()) {
+            <th></th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (line of lines(); track line.id) {
+          <tr>
+            <td>{{ line.code || '—' }}</td>
+            <td>{{ line.label }}</td>
+            <td>{{ line.periodLabel || '—' }}</td>
+            <td class="amount">{{ money(line.plannedAmount, line.currency) }}</td>
+            <td class="amount">{{ money(line.committedAmount, line.currency) }}</td>
+            <td class="amount">{{ money(line.actualAmount, line.currency) }}</td>
+            @if (canManage()) {
+              <td class="amount">
+                <button nz-button nzType="link" type="button" (click)="openEdit(line)">
+                  Modifier
+                </button>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <p class="empty">Aucune ligne budgétaire pour ce projet.</p>
+  }
+</section>

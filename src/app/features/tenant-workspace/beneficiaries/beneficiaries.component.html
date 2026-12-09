@@ -1,0 +1,452 @@
+<binov-page-header
+  title="Bénéficiaires"
+  description="Enregistrez les bénéficiaires du projet, les services reçus et suivez la couverture sans double compte."
+>
+  @if (store.context.activeProject() && store.can('create') && mode() === 'list') {
+    <button nz-button nzType="primary" (click)="edit()">Enregistrer un bénéficiaire</button>
+  }
+  @if (
+    store.context.activeProject() &&
+    store.can('export') &&
+    mode() === 'list' &&
+    store.beneficiaries().length
+  ) {
+    <button nz-button (click)="exportCsv()">Exporter les statistiques (CSV)</button>
+  }
+</binov-page-header>
+<div class="context">
+  <label for="beneficiaries-project">Projet</label
+  ><select
+    id="beneficiaries-project"
+    [value]="store.context.activeProject()?.id ?? ''"
+    (change)="chooseProject($event)"
+  >
+    <option value="" [selected]="!store.context.activeProject()?.id">Choisir un projet</option>
+    @for (project of store.context.projects(); track project.id) {
+      <option [value]="project.id" [selected]="project.id === store.context.activeProject()?.id">
+        {{ project.name }}
+      </option>
+    }
+  </select>
+</div>
+@if (store.error()) {
+  <p class="error" role="alert">
+    {{ store.error() }} <button nz-button (click)="store.refresh()">Réessayer</button>
+  </p>
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (success()) {
+  <p class="success" role="status">{{ success() }}</p>
+}
+@if (!store.context.activeProject()) {
+  <section class="empty">
+    <h2>Choisissez un projet pour commencer</h2>
+    <p>Son registre de bénéficiaires et ses statistiques apparaîtront ici.</p>
+    <a nz-button routerLink="/tenant-workspace/modules/M01">Accéder aux projets</a>
+  </section>
+} @else if (mode() === 'form') {
+  <section class="editor">
+    <button class="back" (click)="back()">Revenir au registre</button>
+    <h2>{{ selectedId() ? 'Modifier la fiche' : 'Enregistrer un bénéficiaire' }}</h2>
+    <p class="notice">
+      Ne saisissez ni numéro de téléphone ni numéro d’identité nationale : ces données ne sont pas
+      collectées dans ce registre.
+    </p>
+    @if (duplicates().length) {
+      <p class="warning" role="status">
+        Doublon possible :
+        {{
+          duplicates().length === 1 ? 'une fiche porte' : duplicates().length + ' fiches portent'
+        }}
+        déjà le même nom et la même localisation ({{ duplicates()[0]?.code
+        }}{{ duplicates().length > 1 ? ', …' : '' }}). Vérifiez avant d’enregistrer ;
+        l’enregistrement reste possible.
+      </p>
+    }
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <div class="form-grid">
+        <label
+          >Type *<select formControlName="type" [attr.disabled]="selectedId() ? true : null">
+            @for (option of typeOptions; track option[0]) {
+              <option [value]="option[0]">{{ option[1] }}</option>
+            }
+          </select></label
+        >
+        <label
+          >{{
+            form.controls.type.value === 'individual'
+              ? 'Nom complet *'
+              : form.controls.type.value === 'household'
+                ? 'Nom du ménage ou du chef de ménage *'
+                : 'Intitulé du groupement *'
+          }}<input nz-input formControlName="name" maxlength="120" autocomplete="off"
+        /></label>
+        @if (isPerson(form.controls.type.value)) {
+          <label
+            >Sexe{{ form.controls.type.value === 'individual' ? ' *' : ' (chef de ménage)'
+            }}<select formControlName="sex">
+              <option value="">Non renseigné</option>
+              @for (option of sexOptions; track option[0]) {
+                <option [value]="option[0]">{{ option[1] }}</option>
+              }
+            </select></label
+          ><label
+            >Âge{{ form.controls.type.value === 'individual' ? ' *' : ' (chef de ménage)'
+            }}<input nz-input type="number" formControlName="age" min="0" max="120" step="1"
+          /></label>
+        }
+        @if (form.controls.type.value !== 'individual') {
+          <label
+            >Effectif *<input
+              nz-input
+              type="number"
+              formControlName="size"
+              min="1"
+              max="100000"
+              step="1"
+            /><small>{{
+              form.controls.type.value === 'household'
+                ? 'Nombre de personnes du ménage.'
+                : 'Nombre de membres du groupement.'
+            }}</small></label
+          >
+        }
+        <label
+          >Date d’enregistrement *<input
+            nz-input
+            type="date"
+            formControlName="registeredOn"
+            [max]="today"
+        /></label>
+        @if (store.locations().length) {
+          <label
+            >Zone du référentiel<select formControlName="referenceId">
+              <option value="">Saisie libre</option>
+              @for (zone of store.locations(); track zone.id) {
+                <option [value]="zone.id">{{ zone.name }}</option>
+              }
+            </select></label
+          >
+        }
+        @if (!form.controls.referenceId.value) {
+          <label
+            >Localisation *<input
+              nz-input
+              formControlName="location"
+              maxlength="120"
+              placeholder="Village, quartier, commune…"
+          /></label>
+        }
+      </div>
+      <footer>
+        <button nz-button type="button" (click)="back()">Annuler</button
+        ><button nz-button nzType="primary" type="submit">Enregistrer</button>
+      </footer>
+    </form>
+  </section>
+} @else if (mode() === 'detail' && selected(); as item) {
+  <button class="back" (click)="back()">Retour au registre</button>
+  <section class="detail">
+    <div class="detail-heading">
+      <div>
+        <small>{{ item.code }} · {{ types[item.type] }}</small>
+        <h2>{{ item.name }}</h2>
+      </div>
+      <binov-status-badge
+        [label]="statuses[item.status]"
+        [tone]="item.status === 'active' ? 'success' : 'neutral'"
+      />
+      @if (store.can('update')) {
+        <div class="actions"><button nz-button (click)="edit(item)">Modifier la fiche</button></div>
+      }
+    </div>
+    <div class="facts">
+      <div>
+        <span>Localisation</span><strong>{{ item.location }}</strong>
+      </div>
+      <div>
+        <span>Date d’enregistrement</span
+        ><strong>{{ item.registeredOn | displayDate: store.context.dateFormat() }}</strong>
+      </div>
+      @if (item.type !== 'group') {
+        <div>
+          <span>{{ item.type === 'household' ? 'Sexe du chef de ménage' : 'Sexe' }}</span
+          ><strong>{{ item.sex ? sexes[item.sex] : 'Non renseigné' }}</strong>
+        </div>
+        <div>
+          <span>{{ item.type === 'household' ? 'Âge du chef de ménage' : 'Âge' }}</span
+          ><strong>{{ item.age === null ? 'Non renseigné' : item.age + ' ans' }}</strong>
+        </div>
+      }
+      @if (item.type !== 'individual') {
+        <div>
+          <span>Effectif</span><strong>{{ item.size }}</strong>
+        </div>
+      }
+      <div>
+        <span>Participations</span><strong>{{ item.services.length }}</strong>
+      </div>
+    </div>
+    <h3>Services reçus</h3>
+    @if (item.services.length) {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Service</th>
+              <th>Date</th>
+              <th>Quantité</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (service of item.services; track service.id) {
+              <tr>
+                <td>{{ service.type }}</td>
+                <td>{{ service.date | displayDate: store.context.dateFormat() }}</td>
+                <td>{{ service.quantity }}</td>
+                <td class="row-actions">
+                  @if (store.can('update')) {
+                    <button nz-button nzType="link" nzDanger (click)="removeService(service.id)">
+                      Retirer
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="prose">Aucun service reçu pour le moment.</p>
+    }
+    @if (store.can('update') && item.status === 'active') {
+      <form class="service-form" [formGroup]="serviceForm" (ngSubmit)="addService()">
+        <input
+          nz-input
+          formControlName="type"
+          maxlength="80"
+          list="service-types"
+          placeholder="Type de service, ex. Formation"
+          aria-label="Type de service"
+        /><datalist id="service-types">
+          @for (name of serviceTypes(); track name) {
+            <option [value]="name"></option>
+          }</datalist
+        ><input
+          nz-input
+          type="date"
+          formControlName="date"
+          [min]="item.registeredOn"
+          [max]="today"
+          aria-label="Date du service"
+        /><input
+          nz-input
+          type="number"
+          formControlName="quantity"
+          min="0"
+          step="any"
+          aria-label="Quantité"
+        /><button nz-button type="submit">Ajouter le service</button>
+      </form>
+    }
+    @if (store.can('update')) {
+      <h3>{{ item.status === 'active' ? 'Sortie du registre' : 'Réactivation' }}</h3>
+      <div class="status-panel">
+        <label
+          >Motif (obligatoire)<textarea
+            nz-input
+            [formControl]="reason"
+            rows="2"
+            maxlength="500"
+          ></textarea>
+        </label>
+        <div class="actions">
+          <button nz-button (click)="changeStatus()">
+            {{ item.status === 'active' ? 'Sortir du registre' : 'Réactiver' }}
+          </button>
+        </div>
+      </div>
+    }
+    <h3>Historique</h3>
+    <ol class="history">
+      @for (event of item.history; track event.id) {
+        <li>
+          <small
+            >{{
+              event.date
+                | displayDate: store.context.dateFormat() + ' HH:mm' : store.context.timezone()
+            }}
+            · {{ event.actor }}</small
+          ><strong>{{ event.action }}</strong>
+          <p>{{ event.reason }}</p>
+        </li>
+      }
+    </ol>
+  </section>
+} @else {
+  <div class="summary">
+    <span
+      ><strong>{{ totals().unique }}</strong> bénéficiaires uniques</span
+    ><span
+      ><strong>{{ totals().participations }}</strong> participations</span
+    ><span
+      ><strong>{{ totals().served }}</strong> ayant reçu au moins un service</span
+    ><span>{{ totals().active }} actifs</span>
+  </div>
+  <nav class="tabs">
+    <button [class.active]="view() === 'register'" (click)="view.set('register')">Registre</button
+    ><button [class.active]="view() === 'stats'" (click)="view.set('stats')">Statistiques</button>
+  </nav>
+  @if (view() === 'stats') {
+    @if (totals().unique) {
+      <p class="notice">
+        Un bénéficiaire unique est compté une seule fois, quel que soit le nombre de services reçus
+        ; chaque service reçu constitue une participation. Les effectifs des ménages et groupements
+        ne sont pas ventilés par sexe ni par âge.
+      </p>
+      <div class="stat-grid">
+        @for (
+          block of [
+            { title: 'Par type', rows: stats().byType },
+            { title: 'Par sexe', rows: stats().bySex },
+            { title: 'Par tranche d’âge', rows: stats().byAge },
+            { title: 'Par service', rows: stats().byService },
+          ];
+          track block.title
+        ) {
+          <section class="stat-block">
+            <h3>{{ block.title }}</h3>
+            @if (block.rows.length) {
+              <table>
+                <thead>
+                  <tr>
+                    <th>Modalité</th>
+                    <th>Bénéficiaires uniques</th>
+                    <th>Participations</th>
+                    @if (block.title === 'Par service') {
+                      <th>Quantité</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of block.rows; track row.label) {
+                    <tr>
+                      <td>{{ row.label }}</td>
+                      <td>{{ row.unique }}</td>
+                      <td>{{ row.participations }}</td>
+                      @if (block.title === 'Par service') {
+                        <td>{{ row.quantity }}</td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            } @else {
+              <p class="prose">Aucune donnée.</p>
+            }
+          </section>
+        }
+      </div>
+      <p class="prose">
+        Personnes représentées (individus et effectifs des ménages et groupements) :
+        {{ stats().represented }}.
+      </p>
+    } @else {
+      <section class="empty">
+        <h2>Aucune statistique disponible</h2>
+        <p>Les statistiques apparaîtront dès le premier bénéficiaire enregistré.</p>
+      </section>
+    }
+  } @else {
+    <div class="toolbar">
+      <input
+        nz-input
+        [formControl]="search"
+        [placeholder]="
+          store.can('update')
+            ? 'Rechercher un code, un nom ou une localisation'
+            : 'Rechercher un code ou une localisation'
+        "
+        aria-label="Rechercher un bénéficiaire"
+        (input)="page.set(1)"
+      /><select [formControl]="type" aria-label="Filtrer par type" (change)="page.set(1)">
+        <option value="">Tous les types</option>
+        @for (option of typeOptions; track option[0]) {
+          <option [value]="option[0]">{{ option[1] }}</option>
+        }</select
+      ><select [formControl]="status" aria-label="Filtrer par statut" (change)="page.set(1)">
+        <option value="">Tous les statuts</option>
+        @for (option of statusOptions; track option[0]) {
+          <option [value]="option[0]">{{ option[1] }}</option>
+        }
+      </select>
+    </div>
+    @if (rows().length) {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Nom ou intitulé</th>
+              <th>Type</th>
+              <th>Localisation</th>
+              <th>Enregistré le</th>
+              <th>Participations</th>
+              <th>Statut</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of rows(); track item.id) {
+              <tr>
+                <td>{{ item.code }}</td>
+                <td>
+                  <strong>{{ display(item) }}</strong>
+                </td>
+                <td>{{ types[item.type] }}</td>
+                <td>{{ item.location }}</td>
+                <td>{{ item.registeredOn | displayDate: store.context.dateFormat() }}</td>
+                <td>{{ item.services.length }}</td>
+                <td>
+                  <binov-status-badge
+                    [label]="statuses[item.status]"
+                    [tone]="item.status === 'active' ? 'success' : 'neutral'"
+                  />
+                </td>
+                <td><button nz-button nzType="link" (click)="detail(item)">Consulter</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <nz-pagination
+          [nzPageIndex]="shownPage()"
+          [nzTotal]="filtered().length"
+          [nzPageSize]="12"
+          (nzPageIndexChange)="page.set($event)"
+        />
+      </div>
+    } @else {
+      <section class="empty">
+        <h2>
+          {{
+            store.beneficiaries().length
+              ? 'Aucun bénéficiaire ne correspond à votre recherche'
+              : 'Enregistrez votre premier bénéficiaire'
+          }}
+        </h2>
+        <p>
+          Individus, ménages ou groupements : chaque fiche reçoit un identifiant interne et
+          accueille les services reçus.
+        </p>
+        @if (store.can('create')) {
+          <button nz-button nzType="primary" (click)="edit()">Enregistrer un bénéficiaire</button>
+        }
+      </section>
+    }
+  }
+}

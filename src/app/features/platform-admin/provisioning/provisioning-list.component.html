@@ -1,0 +1,182 @@
+<binov-page-header
+  title="Provisionnement"
+  description="Suivez la préparation des environnements et intervenez sur les opérations interrompues."
+  ><button
+    nz-button
+    nzType="primary"
+    (click)="editor.set(!editor()); confirming.set(false); error.set('')"
+    [disabled]="saving()"
+  >
+    Nouvelle préparation
+  </button></binov-page-header
+>
+@if (editor()) {
+  <section class="panel request-panel">
+    <div class="section-heading">
+      <div>
+        <h2>Préparer un environnement</h2>
+        <p>L’organisation doit disposer d’une licence émise et valide.</p>
+      </div>
+    </div>
+    <form [formGroup]="requestForm" (ngSubmit)="prepare()" novalidate>
+      <div class="request-fields">
+        <div class="field">
+          <label for="provision-org">Organisation *</label
+          ><select
+            id="provision-org"
+            formControlName="organizationId"
+            [attr.disabled]="confirming() || saving() ? '' : null"
+          >
+            <option value="">Choisir une organisation</option>
+            @for (org of candidates(); track org.id) {
+              <option [value]="org.id">{{ org.name }} · {{ org.id }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="provision-reason">Motif de la demande *</label
+          ><input
+            nz-input
+            id="provision-reason"
+            formControlName="reason"
+            [readOnly]="confirming() || saving()"
+          />
+        </div>
+      </div>
+      @if (!candidates().length && !store.busy()) {
+        <p class="empty-inline">
+          Aucune organisation n’attend une première préparation.
+          <a routerLink="/platform-admin/organisations/nouvelle">Enregistrer une organisation</a>
+        </p>
+      }
+      @if (requestForm.touched && requestForm.invalid) {
+        <p class="field-error">Choisissez une organisation et un motif de 1 à 500 caractères.</p>
+      }
+      @if (error()) {
+        <p class="field-error" role="alert">{{ error() }}</p>
+      }
+      <div class="form-actions">
+        @if (confirming()) {
+          <span>Confirmer la demande pour cette organisation ?</span
+          ><button nz-button type="button" (click)="confirming.set(false)" [disabled]="saving()">
+            Revenir</button
+          ><button
+            nz-button
+            nzType="primary"
+            type="button"
+            (click)="confirm()"
+            [nzLoading]="saving()"
+          >
+            Confirmer la préparation
+          </button>
+        } @else {
+          <button nz-button nzType="primary" type="submit" [disabled]="store.busy()">
+            Vérifier la configuration
+          </button>
+        }
+      </div>
+    </form>
+  </section>
+}
+<section class="panel operation-directory">
+  <div class="directory-heading">
+    <div>
+      <h2>Opérations de préparation</h2>
+      <p>{{ store.running() }} en cours · {{ store.failed() }} en échec</p>
+    </div>
+    <button nz-button (click)="store.refresh()" [disabled]="store.busy()">
+      <binov-icon name="refresh" /> Actualiser
+    </button>
+  </div>
+  <div class="filters">
+    <div class="search">
+      <label for="provision-search">Rechercher</label
+      ><input
+        nz-input
+        id="provision-search"
+        type="search"
+        [formControl]="search"
+        placeholder="Organisation ou référence d’opération…"
+      />
+    </div>
+    <div>
+      <label for="provision-status">État de préparation</label
+      ><select id="provision-status" [formControl]="status">
+        <option value="">Tous les états</option>
+        @for (key of statusKeys; track key) {
+          <option [value]="key">{{ statuses[key].label }}</option>
+        }
+      </select>
+    </div>
+    <button class="text-action" (click)="reset()">Réinitialiser</button>
+  </div>
+  @if (store.busy()) {
+    <binov-loading-state />
+  } @else if (store.dataError()) {
+    <binov-empty-state title="Opérations indisponibles" [description]="store.dataError()"
+      ><button nz-button (click)="store.refresh()">Réessayer</button></binov-empty-state
+    >
+  } @else if (!filtered().length) {
+    <binov-empty-state
+      title="Aucune opération trouvée"
+      description="Ajustez vos filtres ou préparez une nouvelle organisation."
+    />
+  } @else {
+    <div class="operation-list">
+      @for (operation of rows(); track operation.id) {
+        <a class="operation-row" [routerLink]="[operation.id]"
+          ><span class="operation-symbol" [class.failed]="operation.status === 'failed'"
+            ><binov-icon
+              [name]="
+                operation.status === 'succeeded'
+                  ? 'check'
+                  : operation.status === 'failed'
+                    ? 'alert'
+                    : 'server'
+              "
+          /></span>
+          <div class="operation-identity">
+            <strong>{{
+              store.organizations.find(operation.organizationId)?.name ?? operation.organizationId
+            }}</strong
+            ><span>{{ operation.id }} · {{ operation.organizationId }}</span>
+          </div>
+          <div class="operation-progress">
+            <div>
+              <span>{{ stepName(currentStep(operation)) }}</span
+              ><strong>{{ store.progress(operation) }} %</strong>
+            </div>
+            <div
+              class="progress-track"
+              role="progressbar"
+              aria-label="Étapes terminées"
+              [attr.aria-valuenow]="store.progress(operation)"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <span
+                [style.width.%]="store.progress(operation)"
+                [class.failed]="operation.status === 'failed'"
+              ></span>
+            </div>
+          </div>
+          <div class="operation-state">
+            <binov-status-badge
+              [label]="statuses[operation.status].label"
+              [tone]="statuses[operation.status].tone"
+            /><small>{{ operation.updatedAt | date: 'dd MMM yyyy à HH:mm' }}</small>
+          </div></a
+        >
+      }
+    </div>
+    <div class="directory-footer">
+      <span>{{ filtered().length }} opération(s)</span
+      ><nz-pagination
+        [nzTotal]="filtered().length"
+        [nzPageSize]="12"
+        [nzPageIndex]="shownPage()"
+        (nzPageIndexChange)="page.set($event)"
+      />
+    </div>
+  }
+</section>

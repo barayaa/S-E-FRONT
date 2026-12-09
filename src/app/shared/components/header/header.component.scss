@@ -1,0 +1,198 @@
+:host {
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+header {
+  height: 72px;
+  background: #fffffffa;
+  border-bottom: 1px solid var(--binov-border);
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.header-left,
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  min-width: 0;
+}
+nav a {
+  color: var(--binov-text-secondary);
+}
+nav binov-icon {
+  font-size: 11px;
+  color: #a9b3c0;
+}
+nav span {
+  color: #3c4f69;
+  white-space: nowrap;
+}
+.notification-button {
+  position: relative;
+  font-size: 17px;
+}
+.notification-button i {
+  position: absolute;
+  right: 8px;
+  top: 7px;
+  width: 5px;
+  height: 5px;
+  background: #1f5fd6;
+  border: 1px solid white;
+  border-radius: 50%;
+}
+.divider {
+  height: 25px;
+  width: 1px;
+  background: #e9edf3;
+}
+.profile {
+  border: 0;
+  background: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 0;
+  color: #71819a;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  background: #eef2f8;
+  color: #455d7e;
+  border: 1px solid #e5eaf1;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 600;
+}
+.profile-text {
+  text-align: left;
+  line-height: 1.35;
+}
+.profile-text strong {
+  display: block;
+  color: #34485f;
+  font-size: 12px;
+  font-weight: 600;
+}
+.profile-text small {
+  color: var(--binov-text-secondary);
+  font-size: 11px;
+}
+.profile > binov-icon {
+  font-size: 11px;
+  margin-left: 6px;
+}
+.mobile-toggle {
+  display: none;
+}
+.notification-panel {
+  width: 340px;
+  max-width: calc(100vw - 24px);
+  background: white;
+  border: 1px solid #e5eaf1;
+  border-radius: 8px;
+  box-shadow: 0 10px 30px #142b4d18;
+  padding: 8px;
+}
+.notification-title {
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+}
+.notification-title > span {
+  font-size: 11px;
+  color: #5a6a80;
+  font-weight: 400;
+}
+.notification-panel > a {
+  display: flex;
+  gap: 12px;
+  padding: 13px 12px;
+  color: #34485f;
+  border-radius: 5px;
+}
+.notification-panel > a:hover {
+  background: #f8fafc;
+}
+.notification-icon {
+  display: grid;
+  place-items: center;
+  background: #fff6e8;
+  color: #9c701d;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.notification-icon.danger {
+  background: #fff0f0;
+  color: #c54343;
+}
+.notification-panel strong {
+  font-size: 11px;
+  font-weight: 600;
+}
+.notification-panel p {
+  font-size: 11px;
+  color: var(--binov-text-secondary);
+  margin: 4px 0 0;
+}
+.notification-panel .notification-foot {
+  padding: 12px;
+  border-top: 1px solid #edf1f6;
+  font-size: 11px;
+}
+@media (max-width: 900px) {
+  header {
+    padding: 0 22px;
+  }
+  .mobile-toggle {
+    display: inline-flex;
+  }
+  .header-left {
+    gap: 9px;
+  }
+}
+@media (max-width: 600px) {
+  header {
+    height: 64px;
+    padding: 0 14px;
+    gap: 8px;
+  }
+  .header-right {
+    gap: 7px;
+  }
+  .profile-text,
+  .profile > binov-icon,
+  .divider,
+  nav {
+    gap: 7px;
+    font-size: 11px;
+  }
+  nav > a,
+  nav > binov-icon {
+    display: none;
+  }
+  .avatar {
+    width: 30px;
+    height: 30px;
+  }
+}

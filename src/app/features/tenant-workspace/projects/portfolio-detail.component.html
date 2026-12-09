@@ -1,0 +1,285 @@
+<div class="page-stack">
+  <a class="back" routerLink="/tenant-workspace/modules/M01">← Tous les projets</a>
+
+  @if (item(); as dossier) {
+    <!-- En-tête du projet ----------------------------------------------------------------- -->
+    <section class="surface hero">
+      <div class="hero-top">
+        <div class="hero-title">
+          <div class="hero-tags">
+            <span class="code">{{ dossier.code }}</span>
+            <binov-status-badge [label]="states[dossier.status]" [tone]="tone(dossier.status)" />
+          </div>
+          <h1>{{ dossier.name }}</h1>
+          <p>{{ dossier.objective || 'Objectif général à préciser.' }}</p>
+          <small class="markers">
+            Créé le
+            {{
+              dossier.createdAt | displayDate: store.context.dateFormat() : store.context.timezone()
+            }}
+            · modifié le
+            {{
+              dossier.updatedAt | displayDate: store.context.dateFormat() : store.context.timezone()
+            }}
+            · {{ dossier.milestones.length }} jalon(s)
+          </small>
+        </div>
+
+        <div class="hero-actions">
+          @if (store.admin.can('module.M01.update') && dossier.status !== 'archived') {
+            <a nz-button routerLink="modifier">Modifier</a>
+          }
+          @if (dossier.status !== 'archived') {
+            <button
+              nz-button
+              nzType="primary"
+              (click)="selectProject()"
+              [disabled]="store.context.activeProject()?.id === dossier.id"
+            >
+              {{
+                store.context.activeProject()?.id === dossier.id
+                  ? 'Projet sélectionné'
+                  : 'Travailler sur ce projet'
+              }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <dl class="hero-facts">
+        <div>
+          <dt>Budget prévisionnel</dt>
+          <dd>{{ dossier.budget | currency: dossier.currency : 'code' : '1.0-0' : 'fr' }}</dd>
+        </div>
+        <div>
+          <dt>Bénéficiaires cibles</dt>
+          <dd>{{ dossier.beneficiaryTarget || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Responsable</dt>
+          <dd>{{ store.person(dossier.leaderId) }}</dd>
+        </div>
+        <div>
+          <dt>Équipe</dt>
+          <dd>{{ dossier.teamIds.length }} membre(s)</dd>
+        </div>
+        @if (timeline(); as time) {
+          <div class="period">
+            <dt>
+              {{ dossier.startDate | displayDate: store.context.dateFormat() }} →
+              {{ dossier.endDate | displayDate: store.context.dateFormat() }}
+              <strong [class.late]="time.daysLeft < 0">
+                {{ time.daysLeft < 0 ? 'Échéance dépassée' : 'J-' + time.daysLeft }}
+              </strong>
+            </dt>
+            <dd>
+              <span class="progress">
+                <i [class.late]="time.daysLeft < 0" [style.width.%]="time.elapsed"></i>
+              </span>
+              <small>{{ time.elapsed }} % de la durée écoulée</small>
+            </dd>
+          </div>
+        }
+      </dl>
+
+      <binov-project-lifecycle [project]="dossier" />
+    </section>
+
+    @if (error()) {
+      <p class="notice-box is-error" role="alert">{{ error() }}</p>
+    }
+    @if (success()) {
+      <p class="notice-box is-success" role="status">{{ success() }}</p>
+    }
+
+    <!-- Onglets ----------------------------------------------------------------------------- -->
+    <nav class="pill-tabs tabs" aria-label="Sections du projet">
+      @for (section of tabs(); track section.code) {
+        <button
+          type="button"
+          [class.active]="tab() === section.code"
+          [attr.aria-current]="tab() === section.code ? 'page' : null"
+          (click)="tab.set(section.code)"
+        >
+          {{ section.name }}
+        </button>
+      }
+    </nav>
+
+    <div class="detail-layout">
+      <div class="detail-main">
+        @switch (tab()) {
+          @case ('overview') {
+            <section class="surface">
+              <header class="surface-head">
+                <div>
+                  <span class="surface-tag">Ambition</span>
+                  <h2>Objectif de l’intervention</h2>
+                </div>
+              </header>
+              <p class="objective">{{ dossier.objective || 'Non renseigné.' }}</p>
+              @if (dossier.description) {
+                <p class="prose">{{ dossier.description }}</p>
+              }
+            </section>
+
+            <section class="surface">
+              <header class="surface-head">
+                <div>
+                  <span class="surface-tag">Périmètre</span>
+                  <h2>Cadre de l’intervention</h2>
+                </div>
+              </header>
+              <dl class="facts">
+                <div>
+                  <dt>Zones d’intervention</dt>
+                  <dd>{{ store.referenceNames(dossier.zoneIds) || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>Bailleurs</dt>
+                  <dd>{{ store.referenceNames(dossier.fundingIds) || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>Devise</dt>
+                  <dd>{{ dossier.currency }}</dd>
+                </div>
+              </dl>
+            </section>
+
+            <section class="surface">
+              <header class="surface-head">
+                <div>
+                  <span class="surface-tag">Organisation</span>
+                  <h2>Structure du projet</h2>
+                </div>
+                <button nz-button nzSize="small" type="button" (click)="tab.set('structure')">
+                  Voir la structure
+                </button>
+              </header>
+              @if (dossier.structure.length) {
+                <div class="structure-counts">
+                  <div>
+                    <strong>{{ structureCounts().axes }}</strong>
+                    <span>axe(s)</span>
+                  </div>
+                  <div>
+                    <strong>{{ structureCounts().components }}</strong>
+                    <span>composante(s)</span>
+                  </div>
+                  <div>
+                    <strong>{{ structureCounts().subcomponents }}</strong>
+                    <span>sous-composante(s)</span>
+                  </div>
+                </div>
+                <p class="muted">
+                  Budget alloué au premier niveau :
+                  {{
+                    structureAllocatedTotal(dossier.structure)
+                      | currency: dossier.currency : 'code' : '1.0-0' : 'fr'
+                  }}
+                  sur {{ dossier.budget | currency: dossier.currency : 'code' : '1.0-0' : 'fr' }}.
+                </p>
+              } @else {
+                <p class="empty-hint">Aucune structure n’est encore définie pour ce projet.</p>
+              }
+            </section>
+
+            @if (dossier.status !== 'archived' && connectedModules().length) {
+              <section class="surface">
+                <header class="surface-head">
+                  <div>
+                    <span class="surface-tag">Suite</span>
+                    <h2>Poursuivre le travail</h2>
+                  </div>
+                </header>
+                <div class="module-links">
+                  @for (module of connectedModules(); track module.code) {
+                    <button type="button" (click)="openModule(module.code)">
+                      <small>{{ module.code }}</small>
+                      <strong>{{ module.name }}</strong>
+                      <span>→</span>
+                    </button>
+                  }
+                </div>
+              </section>
+            }
+          }
+          @case ('structure') {
+            <section class="surface">
+              <header class="surface-head">
+                <div>
+                  <span class="surface-tag">Organisation</span>
+                  <h2>Structure et budget</h2>
+                </div>
+                @if (
+                  dossier.structure.length &&
+                  store.admin.can('module.M01.update') &&
+                  dossier.status !== 'archived'
+                ) {
+                  <a nz-button routerLink="modifier" [queryParams]="{ etape: 'structure' }">
+                    Modifier la structure
+                  </a>
+                }
+              </header>
+              @if (dossier.structure.length) {
+                <binov-project-structure-view
+                  [structure]="dossier.structure"
+                  [budget]="dossier.budget"
+                  [currency]="dossier.currency"
+                  [withExecution]="withExecution()"
+                />
+              } @else {
+                <div class="empty-hint">
+                  <p>
+                    Ce projet n’a pas encore de structure (axes, composantes, sous-composantes).
+                  </p>
+                  @if (store.admin.can('module.M01.update') && dossier.status !== 'archived') {
+                    <a
+                      nz-button
+                      nzType="primary"
+                      routerLink="modifier"
+                      [queryParams]="{ etape: 'structure' }"
+                    >
+                      Définir la structure
+                    </a>
+                  }
+                </div>
+              }
+            </section>
+          }
+          @case ('activities') {
+            <section class="surface">
+              <binov-project-activities-tab [project]="dossier" />
+            </section>
+          }
+          @case ('budget') {
+            <section class="surface">
+              <binov-project-budget-tab [project]="dossier" />
+            </section>
+          }
+          @case ('planning') {
+            <section class="surface">
+              <binov-project-calendar-tab [project]="dossier" />
+            </section>
+          }
+          @case ('team') {
+            <section class="surface">
+              <binov-project-team-tab [project]="dossier" />
+            </section>
+          }
+          @case ('history') {
+            <section class="surface">
+              <binov-project-history-tab [projectId]="dossier.id" />
+            </section>
+          }
+        }
+      </div>
+    </div>
+  } @else {
+    <section class="surface empty-state">
+      <h2>Projet introuvable</h2>
+      <p>Ce projet n’est pas accessible dans votre organisation.</p>
+      <a nz-button routerLink="/tenant-workspace/modules/M01">Revenir aux projets</a>
+    </section>
+  }
+</div>

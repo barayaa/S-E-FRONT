@@ -1,0 +1,253 @@
+@if (store.error()) {
+  <p class="error" role="alert">
+    {{ store.error() }}
+    <button nz-button nzSize="small" (click)="store.refresh()">Réessayer</button>
+  </p>
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (success()) {
+  <p class="success" role="status">{{ success() }}</p>
+}
+
+@if (mode() === 'form') {
+  <section class="editor">
+    <button class="back" type="button" (click)="back()">Revenir aux bailleurs</button>
+    <h3>
+      {{
+        selected()
+          ? 'Modifier la convention ' + selected()!.agreementRef
+          : 'Nouvelle convention de financement'
+      }}
+    </h3>
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <div class="form-grid">
+        <label
+          >Bailleur *<select formControlName="referenceId">
+            <option value="">Choisir un bailleur</option>
+            @for (item of references(); track item.id) {
+              <option [value]="item.id">{{ item.name }}</option>
+            }
+          </select>
+          @if (!references().length) {
+            <small
+              >Aucun bailleur n’est défini.
+              <a routerLink="/tenant-workspace/referentiels">Gérer les référentiels</a></small
+            >
+          }
+        </label>
+        <label
+          >Référence de la convention *<input
+            nz-input
+            formControlName="agreementRef"
+            maxlength="80"
+        /></label>
+        <label
+          >Montant de la convention *<input
+            nz-input
+            type="number"
+            formControlName="amount"
+            min="0"
+            step="0.01"
+        /></label>
+        <label>Devise *<input nz-input formControlName="currency" maxlength="3" /></label>
+        <label>Début *<input nz-input type="date" formControlName="startDate" /></label>
+        <label
+          >Fin *<input
+            nz-input
+            type="date"
+            formControlName="endDate"
+            [min]="form.controls.startDate.value"
+        /></label>
+      </div>
+      <h4>Tranches de décaissement</h4>
+      @for (group of tranches.controls; track group.controls.id.value; let i = $index) {
+        <div class="tranche-row" [formGroup]="group">
+          <label>Libellé *<input nz-input formControlName="label" maxlength="120" /></label>
+          <label>Date prévue *<input nz-input type="date" formControlName="expectedDate" /></label>
+          <label
+            >Montant *<input nz-input type="number" formControlName="amount" min="0" step="0.01"
+          /></label>
+          <button
+            nz-button
+            type="button"
+            nzDanger
+            (click)="removeTranche(i)"
+            [attr.aria-label]="'Supprimer la tranche ' + (i + 1)"
+          >
+            Supprimer
+          </button>
+        </div>
+      } @empty {
+        <p class="hint">Aucune tranche planifiée.</p>
+      }
+      <p class="sum" [class.neg]="trancheOver()" role="status">
+        Total des tranches :
+        {{
+          trancheTotal()
+            | currency: form.controls.currency.value || store.currency() : 'code' : '1.0-0' : 'fr'
+        }}
+        sur
+        {{
+          form.controls.amount.value ?? 0
+            | currency: form.controls.currency.value || store.currency() : 'code' : '1.0-0' : 'fr'
+        }}{{ trancheOver() ? ' : la somme dépasse le montant de la convention.' : '' }}
+      </p>
+      <button nz-button type="button" (click)="addTranche()">Ajouter une tranche</button>
+      <footer>
+        <button nz-button type="button" (click)="back()">Annuler</button
+        ><button nz-button nzType="primary" type="submit">Enregistrer la convention</button>
+      </footer>
+    </form>
+  </section>
+} @else {
+  <header class="head">
+    <h2>Bailleurs et décaissements</h2>
+    <div class="actions">
+      @if (store.can('create')) {
+        <button nz-button nzType="primary" (click)="create()">Nouvelle convention</button>
+      }
+    </div>
+  </header>
+  @if (!references().length) {
+    <p class="notice">
+      Aucun bailleur n’est défini dans les référentiels.
+      <a routerLink="/tenant-workspace/referentiels">Gérer les référentiels</a>
+    </p>
+  }
+  @if (!funders().length) {
+    <section class="empty">
+      <p>Aucune convention de financement n’est encore enregistrée pour ce projet.</p>
+      @if (store.can('create')) {
+        <button nz-button nzType="primary" (click)="create()">Enregistrer une convention</button>
+      }
+    </section>
+  } @else {
+    <div class="cards">
+      @for (card of cards(); track card.funder.id) {
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h3>{{ card.name }}</h3>
+              <small
+                >Convention {{ card.funder.agreementRef }} · du
+                {{ card.funder.startDate | displayDate }} au
+                {{ card.funder.endDate | displayDate }}</small
+              >
+            </div>
+            @if (store.can('update')) {
+              <div class="actions">
+                <button nz-button nzSize="small" (click)="edit(card.funder)">Modifier</button>
+              </div>
+            }
+          </div>
+          <div class="meter">
+            <div>
+              <span>Montant de la convention</span
+              ><strong>{{
+                card.funder.amount | currency: card.funder.currency : 'code' : '1.0-0' : 'fr'
+              }}</strong>
+            </div>
+            <div>
+              <span>Affecté aux lignes</span
+              ><strong>{{
+                card.allocated | currency: card.funder.currency : 'code' : '1.0-0' : 'fr'
+              }}</strong>
+              <div class="bar">
+                <span
+                  [class.over]="card.allocated > card.funder.amount"
+                  [style.width.%]="card.allocatedShare"
+                ></span>
+              </div>
+            </div>
+            <div>
+              <span>Dépensé validé sur ses lignes</span
+              ><strong>{{
+                card.spent | currency: card.funder.currency : 'code' : '1.0-0' : 'fr'
+              }}</strong>
+              <div class="bar"><span class="amb" [style.width.%]="card.spentShare"></span></div>
+            </div>
+            <div>
+              <span>Reçu en tranches</span
+              ><strong>{{
+                card.received | currency: card.funder.currency : 'code' : '1.0-0' : 'fr'
+              }}</strong>
+              <div class="bar"><span class="grn" [style.width.%]="card.receivedShare"></span></div>
+            </div>
+            <div>
+              <span>Solde à recevoir</span
+              ><strong>{{
+                card.balance | currency: card.funder.currency : 'code' : '1.0-0' : 'fr'
+              }}</strong>
+            </div>
+          </div>
+          @if (card.funder.tranches.length) {
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Tranche</th>
+                    <th>Date prévue</th>
+                    <th class="num">Montant</th>
+                    <th>Reçue le</th>
+                    @if (store.can('update')) {
+                      <th></th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (tranche of card.funder.tranches; track tranche.id) {
+                    <tr>
+                      <td>{{ tranche.label }}</td>
+                      <td [class.late]="isLate(tranche)">
+                        {{ tranche.expectedDate | displayDate }}
+                        @if (isLate(tranche)) {
+                          <small class="late">En retard</small>
+                        }
+                      </td>
+                      <td class="num">
+                        {{
+                          tranche.amount | currency: card.funder.currency : 'code' : '1.0-0' : 'fr'
+                        }}
+                      </td>
+                      <td>
+                        {{
+                          tranche.receivedDate ? (tranche.receivedDate | displayDate) : 'Non reçue'
+                        }}
+                      </td>
+                      @if (store.can('update')) {
+                        <td>
+                          @if (!tranche.receivedDate) {
+                            <div class="cell-actions">
+                              <input
+                                type="date"
+                                nz-input
+                                [value]="receiveDate(tranche)"
+                                [max]="today"
+                                (input)="setReceiveDate(tranche, $event)"
+                                [attr.aria-label]="'Date de réception de ' + tranche.label"
+                              /><button
+                                nz-button
+                                nzSize="small"
+                                (click)="markReceived(card.funder, tranche)"
+                              >
+                                Marquer comme reçue
+                              </button>
+                            </div>
+                          }
+                        </td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="hint">Aucune tranche planifiée pour cette convention.</p>
+          }
+        </article>
+      }
+    </div>
+  }
+}

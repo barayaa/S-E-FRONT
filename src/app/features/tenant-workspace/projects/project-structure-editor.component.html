@@ -1,0 +1,129 @@
+<section class="structure" aria-label="Structure et budget">
+  <p class="help">
+    Un axe regroupe des composantes (facultatif), une composante est un grand résultat à financer,
+    une sous-composante en détaille les lignes budgétaires.
+  </p>
+  <div class="gauge" [class.over]="remaining() < 0" role="status">
+    <div>
+      <span>Budget du projet</span><strong>{{ money(budget()) }}</strong>
+    </div>
+    <div>
+      <span>Alloué au premier niveau</span><strong>{{ money(allocated()) }}</strong>
+    </div>
+    <div>
+      <span>{{ remaining() < 0 ? 'Dépassement' : 'Reste à allouer' }}</span
+      ><strong>{{ money(remaining() < 0 ? -remaining() : remaining()) }}</strong>
+    </div>
+  </div>
+  @if (problem() && nodes().length) {
+    <p class="problem" role="alert">{{ problem() }}</p>
+  }
+  <div class="tools">
+    <button type="button" class="btn" (click)="add('axis')">Ajouter un axe</button
+    ><button
+      type="button"
+      class="btn"
+      (click)="add('component')"
+      [disabled]="!canAdd('component')"
+      [attr.title]="
+        canAdd('component')
+          ? null
+          : 'Le projet comporte des axes : ajoutez la composante depuis son axe.'
+      "
+    >
+      Ajouter une composante
+    </button>
+  </div>
+  @if (rows().length) {
+    <div class="tree" role="list">
+      <div class="head" aria-hidden="true">
+        <span>Code</span><span>Intitulé</span><span>Budget alloué</span><span>Responsable</span
+        ><span></span>
+      </div>
+      @for (row of rows(); track row.node.id) {
+        <div class="item" role="listitem" [style.--depth]="row.depth">
+          <div class="line">
+            <input
+              class="code"
+              [value]="row.node.code"
+              maxlength="20"
+              (input)="setCode(row.node.id, $any($event.target).value)"
+              [attr.aria-label]="levels[row.node.level] + ' : code'"
+            />
+            <input
+              [value]="row.node.title"
+              maxlength="160"
+              placeholder="Intitulé de la {{ levels[row.node.level].toLowerCase() }}"
+              (input)="patch(row.node.id, { title: $any($event.target).value })"
+              [attr.aria-label]="levels[row.node.level] + ' ' + row.node.code + ' : intitulé'"
+            />
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              [value]="row.node.budget"
+              (input)="setBudget(row.node.id, $any($event.target).value)"
+              [attr.aria-label]="row.node.code + ' : budget alloué'"
+            />
+            <select
+              [value]="row.node.responsibleId"
+              (change)="patch(row.node.id, { responsibleId: $any($event.target).value })"
+              [attr.aria-label]="row.node.code + ' : responsable'"
+            >
+              <option value="" [selected]="!row.node.responsibleId">Aucun responsable</option>
+              @for (person of people(); track person.id) {
+                <option [value]="person.id" [selected]="person.id === row.node.responsibleId">
+                  {{ person.name }}
+                </option>
+              }
+            </select>
+            <button
+              type="button"
+              class="link danger"
+              (click)="pending.set(row.node.id)"
+              [attr.aria-label]="'Supprimer ' + row.node.code"
+            >
+              Supprimer
+            </button>
+          </div>
+          <div class="meta">
+            <span class="level">{{ levels[row.node.level] }}</span>
+            @if (row.node.level !== 'subcomponent') {
+              <span [class.over]="row.rest < 0"
+                >Reste à allouer aux sous-éléments : {{ money(row.rest) }}</span
+              >
+            }
+            @if (row.node.level === 'axis') {
+              <button type="button" class="link" (click)="add('component', row.node.id)">
+                Ajouter une composante
+              </button>
+            }
+            @if (row.node.level === 'component') {
+              <button type="button" class="link" (click)="add('subcomponent', row.node.id)">
+                Ajouter une sous-composante
+              </button>
+            }
+          </div>
+          @if (pending() === row.node.id) {
+            <p class="confirm" role="alertdialog">
+              Supprimer {{ row.node.code
+              }}{{
+                descendants(row.node.id)
+                  ? ' et ses ' + descendants(row.node.id) + ' sous-élément(s)'
+                  : ''
+              }}
+              ?<button type="button" class="link danger" (click)="remove(row.node.id)">
+                Confirmer la suppression</button
+              ><button type="button" class="link" (click)="pending.set('')">Annuler</button>
+            </p>
+          }
+        </div>
+      }
+    </div>
+  } @else {
+    <p class="empty">
+      Aucun élément pour le moment. La structure est facultative : vous pouvez la définir plus tard
+      depuis la fiche du projet.
+    </p>
+  }
+</section>

@@ -1,0 +1,162 @@
+<section class="detail-section">
+  <div class="section-head">
+    <div>
+      <h2>Activités du projet</h2>
+      <p>Chaque activité est rattachée à une sous-composante de la structure.</p>
+    </div>
+    @if (canEdit() && subcomponents().length && !formOpen()) {
+      <button nz-button nzType="primary" type="button" (click)="openCreate()">
+        Nouvelle activité
+      </button>
+    }
+  </div>
+
+  @if (error()) {
+    <p class="feedback error" role="alert">{{ error() }}</p>
+  }
+
+  @if (!subcomponents().length) {
+    <p class="empty">
+      Ajoutez d’abord des composantes et des sous-composantes dans l’onglet « Structure » : le
+      serveur exige qu’une activité y soit rattachée.
+    </p>
+  }
+
+  @if (formOpen()) {
+    <form class="inline-form" [formGroup]="form" (ngSubmit)="save()">
+      <label class="wide">
+        Sous-composante
+        <select formControlName="subcomponentId">
+          @for (subcomponent of subcomponents(); track subcomponent.id) {
+            <option [value]="subcomponent.id">{{ subcomponent.title }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Code
+        <input nz-input formControlName="code" placeholder="Ex. A1.1.1" />
+      </label>
+      <label class="wide">
+        Intitulé
+        <input nz-input formControlName="name" placeholder="Ex. Former 300 producteurs" />
+      </label>
+      <label>
+        Début prévu
+        <input nz-input type="date" formControlName="startDate" />
+      </label>
+      <label>
+        Fin prévue
+        <input nz-input type="date" formControlName="endDate" />
+      </label>
+      <label>
+        Quantité prévue
+        <input nz-input type="number" min="0" formControlName="quantity" />
+      </label>
+      <label>
+        Unité
+        <input nz-input formControlName="unit" placeholder="Ex. sessions" />
+      </label>
+      <label>
+        Pondération
+        <input nz-input type="number" min="0" formControlName="weight" />
+      </label>
+      <label>
+        Responsable
+        <select formControlName="responsibleId">
+          <option value="">Non renseigné</option>
+          @for (person of store.admin.projectPeople(); track person.id) {
+            <option [value]="person.id">{{ person.name }}</option>
+          }
+        </select>
+      </label>
+      @if (editing()) {
+        <label class="checkbox">
+          <input type="checkbox" formControlName="blocked" />
+          Activité bloquée
+        </label>
+        @if (form.controls.blocked.value) {
+          <label class="wide">
+            Raison du blocage
+            <input nz-input formControlName="blockedReason" />
+          </label>
+        }
+      }
+      <label class="wide">
+        Description
+        <textarea nz-input rows="2" formControlName="description"></textarea>
+      </label>
+      <div class="row-actions">
+        <button nz-button type="button" (click)="cancelForm()">Annuler</button>
+        <button nz-button nzType="primary" type="submit" [nzLoading]="saving()">
+          {{ editing() ? 'Enregistrer' : 'Créer l’activité' }}
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <p class="empty">Chargement des activités…</p>
+  } @else {
+    @for (group of groups(); track group.id) {
+      <h3 class="group-title">{{ group.title }}</h3>
+      @for (activity of group.activities; track activity.id) {
+        <article class="activity" [class.closed]="!isOpen(activity)">
+          <div class="activity-main">
+            <div>
+              <small>{{ activity.code || '—' }}</small>
+              <strong>{{ activity.name }}</strong>
+              <p>
+                {{ activity.startDate | displayDate: store.context.dateFormat() }} →
+                {{ activity.endDate | displayDate: store.context.dateFormat() }}
+                @if (activity.quantity) {
+                  · {{ activity.quantity }} {{ activity.unit }}
+                }
+              </p>
+              @if (activity.blocked) {
+                <p class="blocked">Bloquée : {{ activity.blockedReason }}</p>
+              }
+              @if (activity.cancelledReason) {
+                <p>Annulée : {{ activity.cancelledReason }}</p>
+              }
+            </div>
+            <span class="status" [attr.data-status]="activity.status">
+              {{ statusLabels[activity.status] }}
+            </span>
+          </div>
+          <div class="row-actions">
+            <button nz-button nzType="link" type="button" (click)="toggleMilestones(activity)">
+              {{ expandedId() === activity.id ? 'Masquer les jalons' : 'Jalons' }}
+            </button>
+            @if (canEdit() && isOpen(activity)) {
+              <button nz-button nzType="link" type="button" (click)="openEdit(activity)">
+                Modifier
+              </button>
+              <button nz-button nzType="link" type="button" (click)="complete(activity)">
+                Terminer
+              </button>
+              <button
+                nz-button
+                nzType="link"
+                nzDanger
+                type="button"
+                (click)="cancelActivity(activity)"
+              >
+                Annuler l’activité
+              </button>
+            }
+          </div>
+          @if (expandedId() === activity.id) {
+            <binov-activity-milestones
+              [activityId]="activity.id"
+              [canEdit]="canEdit() && isOpen(activity)"
+            />
+          }
+        </article>
+      }
+    } @empty {
+      @if (subcomponents().length) {
+        <p class="empty">Aucune activité pour le moment.</p>
+      }
+    }
+  }
+</section>

@@ -1,0 +1,266 @@
+@if (empty()) {
+  <section class="empty">
+    <h2>Aucune donnée budgétaire pour ce projet</h2>
+    <p>
+      Commencez par enregistrer les conventions de financement des bailleurs, puis ouvrez les lignes
+      budgétaires qui répartissent les fonds.
+    </p>
+    <div class="actions">
+      @if (store.can('create')) {
+        <a class="primary" routerLink="/tenant-workspace/finances/bailleurs"
+          >Saisir une convention</a
+        ><a class="secondary" routerLink="/tenant-workspace/finances/lignes"
+          >Créer une ligne budgétaire</a
+        >
+      }
+    </div>
+  </section>
+} @else {
+  @for (band of bands(); track band.currency) {
+    <section class="band" [attr.aria-label]="'Situation en ' + band.currency">
+      <h2>Situation en {{ band.currency }}</h2>
+      <dl>
+        <div>
+          <dt>Budget approuvé</dt>
+          <dd>{{ band.figures.budget | currency: band.currency : 'code' : '1.0-0' : 'fr' }}</dd>
+        </div>
+        <div>
+          <dt>Engagé (restant à liquider)</dt>
+          <dd>{{ band.figures.committed | currency: band.currency : 'code' : '1.0-0' : 'fr' }}</dd>
+        </div>
+        <div>
+          <dt>Dépensé validé</dt>
+          <dd>{{ band.figures.spent | currency: band.currency : 'code' : '1.0-0' : 'fr' }}</dd>
+        </div>
+        <div>
+          <dt>En attente de validation</dt>
+          <dd>{{ band.figures.pending | currency: band.currency : 'code' : '1.0-0' : 'fr' }}</dd>
+        </div>
+        <div>
+          <dt>Disponible</dt>
+          <dd [class.negative]="band.figures.available < 0">
+            {{ band.figures.available | currency: band.currency : 'code' : '1.0-0' : 'fr' }}
+          </dd>
+        </div>
+        <div>
+          <dt>Taux de consommation</dt>
+          <dd>
+            @if (band.figures.rate === null) {
+              Non calculable
+            } @else {
+              {{ band.figures.rate | number: '1.0-1' : 'fr' }} %
+            }
+          </dd>
+        </div>
+      </dl>
+    </section>
+  } @empty {
+    <section class="empty compact">
+      <h2>Aucune ligne budgétaire</h2>
+      <p>Les conventions existent, mais le budget n’est pas encore réparti en lignes.</p>
+      @if (store.can('create')) {
+        <a class="primary" routerLink="/tenant-workspace/finances/lignes"
+          >Créer une ligne budgétaire</a
+        >
+      }
+    </section>
+  }
+  <div class="grid">
+    <section class="card wide">
+      <h2>Consommation par élément de la structure</h2>
+      @if (structureRows().length) {
+        <ul class="bars">
+          @for (row of structureRows(); track row.id) {
+            <li [style.padding-left.px]="row.depth * 22">
+              <div class="head">
+                <strong>
+                  @if (row.code) {
+                    {{ row.code }} ·
+                  }
+                  {{ row.title }}</strong
+                ><span [class.negative]="row.over">
+                  @if (row.used === null) {
+                    Aucune ligne
+                  } @else {
+                    {{ row.used | number: '1.0-0' : 'fr' }} %
+                  }
+                </span>
+              </div>
+              <div
+                class="bar"
+                [class.over]="row.over"
+                role="img"
+                [attr.aria-label]="
+                  row.title +
+                  ' : ' +
+                  (row.used ?? 0 | number: '1.0-0' : 'fr') +
+                  ' % du budget des lignes consommé'
+                "
+              >
+                <span class="spent" [style.width.%]="row.spentWidth"></span
+                ><span class="reserved" [style.width.%]="row.reservedWidth"></span>
+              </div>
+              <small
+                >Lignes :
+                {{ row.figures.budget | currency: store.currency() : 'code' : '1.0-0' : 'fr' }}
+                @if (row.envelope !== null) {
+                  sur une enveloppe de
+                  {{ row.envelope | currency: store.currency() : 'code' : '1.0-0' : 'fr' }}
+                }
+                · engagé
+                {{ row.figures.committed | currency: store.currency() : 'code' : '1.0-0' : 'fr' }} ·
+                dépensé
+                {{
+                  row.figures.spent + row.figures.pending
+                    | currency: store.currency() : 'code' : '1.0-0' : 'fr'
+                }}</small
+              >
+            </li>
+          }
+        </ul>
+        <p class="legend">
+          <i class="key spent"></i>Dépensé<i class="key reserved"></i>Engagé ou en attente
+        </p>
+      } @else {
+        <p class="muted">
+          Les lignes en {{ store.currency() }} apparaîtront ici par élément de structure.
+        </p>
+      }
+    </section>
+    <section class="card">
+      <h2>Répartition par catégorie</h2>
+      @if (breakdown().segments.length) {
+        <div class="donut">
+          <binov-donut [segments]="breakdown().segments" [caption]="breakdown().caption" />
+          <ul>
+            @for (item of breakdown().legend; track item.label) {
+              <li>
+                <i class="swatch" [style.background]="item.color"></i><span>{{ item.label }}</span
+                ><strong>{{ item.percent | number: '1.0-0' : 'fr' }} %</strong>
+              </li>
+            }
+          </ul>
+        </div>
+      } @else {
+        <p class="muted">Aucune ligne en {{ store.currency() }} à répartir.</p>
+      }
+    </section>
+    <section class="card">
+      <h2>Financement par bailleur</h2>
+      @if (funderRows().length) {
+        <ul class="bars">
+          @for (row of funderRows(); track row.id) {
+            <li>
+              <div class="head">
+                <strong>{{ row.name }}</strong
+                ><span>{{ row.amount | currency: row.currency : 'code' : '1.0-0' : 'fr' }}</span>
+              </div>
+              @if (row.agreementRef) {
+                <small>Convention {{ row.agreementRef }}</small>
+              }
+              <div class="mini">
+                <span>Affecté aux lignes</span>
+                <div class="bar">
+                  <span class="spent" [style.width.%]="row.allocatedWidth"></span>
+                </div>
+                <em>{{ row.allocated | currency: row.currency : 'code' : '1.0-0' : 'fr' }}</em>
+              </div>
+              <div class="mini">
+                <span>Dépensé validé</span>
+                <div class="bar"><span class="spent" [style.width.%]="row.spentWidth"></span></div>
+                <em>{{ row.spent | currency: row.currency : 'code' : '1.0-0' : 'fr' }}</em>
+              </div>
+              <div class="mini">
+                <span>Reçu en tranches</span>
+                <div class="bar">
+                  <span class="received" [style.width.%]="row.receivedWidth"></span>
+                </div>
+                <em>{{ row.received | currency: row.currency : 'code' : '1.0-0' : 'fr' }}</em>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="muted">Aucune convention de financement enregistrée.</p>
+        @if (store.can('create')) {
+          <a class="secondary" routerLink="/tenant-workspace/finances/bailleurs"
+            >Saisir une convention</a
+          >
+        }
+      }
+    </section>
+    <section class="card wide">
+      <h2>Dépenses validées cumulées et budget</h2>
+      @if (curve(); as chart) {
+        <svg viewBox="0 0 720 250" role="img" [attr.aria-label]="chart.description" class="curve">
+          @for (tick of chart.ticks; track tick.y) {
+            <line
+              [attr.x1]="chart.left"
+              [attr.x2]="chart.right"
+              [attr.y1]="tick.y"
+              [attr.y2]="tick.y"
+              stroke="#e6ebf2"
+            />
+            <text
+              [attr.x]="chart.left - 8"
+              [attr.y]="tick.y + 4"
+              text-anchor="end"
+              font-size="12"
+              fill="#5a6a80"
+            >
+              {{ tick.text }}
+            </text>
+          }
+          <line
+            [attr.x1]="chart.left"
+            [attr.x2]="chart.right"
+            [attr.y1]="chart.budgetY"
+            [attr.y2]="chart.budgetY"
+            stroke="#12284a"
+            stroke-dasharray="6 4"
+          />
+          <polygon [attr.points]="chart.area" fill="#1f5fd6" fill-opacity=".1" />
+          <polyline
+            [attr.points]="chart.line"
+            fill="none"
+            stroke="#1f5fd6"
+            stroke-width="2.5"
+            stroke-linejoin="round"
+          />
+          @for (label of chart.labels; track label.x) {
+            <text [attr.x]="label.x" y="238" text-anchor="middle" font-size="12" fill="#5a6a80">
+              {{ label.text }}
+            </text>
+          }
+        </svg>
+        <p class="legend">
+          <i class="key line"></i>Dépenses validées cumulées :
+          {{ chart.total | currency: chart.currency : 'code' : '1.0-0' : 'fr'
+          }}<i class="key dash"></i>Budget total :
+          {{ chart.budget | currency: chart.currency : 'code' : '1.0-0' : 'fr' }}
+        </p>
+      } @else {
+        <p class="muted">
+          Aucune dépense validée pour le moment : la courbe apparaîtra dès la première validation.
+        </p>
+      }
+    </section>
+    <section class="card wide">
+      <h2>Points d’attention</h2>
+      @if (alerts().length) {
+        <ul class="alerts">
+          @for (alert of alerts(); track $index) {
+            <li [class.high]="alert.level === 'high'">
+              <span>{{ alert.text }}</span
+              ><a [routerLink]="'/tenant-workspace/finances/' + alert.link">Ouvrir</a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="muted">
+          Aucun point d’attention : budget, engagements et décaissements sont à jour.
+        </p>
+      }
+    </section>
+  </div>
+}

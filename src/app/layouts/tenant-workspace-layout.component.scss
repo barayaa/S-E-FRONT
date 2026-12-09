@@ -1,0 +1,229 @@
+.organization-context {
+  margin: 0 14px 18px;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 5%);
+  div {
+    min-width: 0;
+    flex: 1;
+  }
+  label {
+    display: block;
+    color: #8fa3c2;
+    font-size: 11px;
+    margin-bottom: 2px;
+  }
+  select {
+    display: block;
+    width: 100%;
+    border: 0;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff;
+    background: transparent;
+    text-overflow: ellipsis;
+    padding: 2px 0;
+    option {
+      color: #14253d;
+    }
+  }
+  &.compact-context {
+    border: 0;
+    margin: 0 12px 22px;
+    padding: 0;
+    justify-content: center;
+    div {
+      display: none;
+    }
+  }
+}
+.organization-monogram {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgb(255 255 255 / 12%);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.tenant-header {
+  min-height: 78px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 15px 32px;
+  border-bottom: 1px solid var(--binov-border);
+  background: white;
+}
+.header-left {
+  min-width: 0;
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: #63748a;
+    span {
+      color: #2f445f;
+    }
+    binov-icon {
+      font-size: 11px;
+      color: #5a6a80;
+    }
+  }
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.project-context {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 20px;
+  border-right: 1px solid var(--binov-border);
+  color: #5a6a80;
+  font-size: 11px;
+}
+.tenant-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: none;
+  color: #2f445f;
+  padding: 0;
+  > binov-icon {
+    font-size: 11px;
+    color: #5a6a80;
+  }
+}
+.profile-avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #edf3f9;
+  color: #466b96;
+  font-size: 11px;
+  font-weight: 600;
+}
+.profile-label {
+  text-align: left;
+  strong {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  small {
+    display: block;
+    font-size: 11px;
+    color: var(--binov-text-secondary);
+    margin-top: 3px;
+  }
+}
+.mobile-toggle {
+  display: none;
+}
+.tenant-notifications {
+  background: white;
+  padding: 28px;
+  border: 1px solid var(--binov-border);
+  border-radius: 8px;
+  width: 290px;
+  text-align: center;
+  box-shadow: var(--binov-shadow);
+  > binov-icon {
+    color: #5a6a80;
+    font-size: 22px;
+    margin-bottom: 14px;
+  }
+  strong {
+    display: block;
+    font-size: 14px;
+  }
+  p {
+    color: var(--binov-text-secondary);
+    font-size: 12px;
+    margin-top: 7px;
+  }
+}
+.signout-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+}
+@media (max-width: 1100px) {
+  .project-context {
+    display: none;
+  }
+  .tenant-header {
+    padding: 15px 24px;
+  }
+}
+@media (max-width: 900px) {
+  .mobile-toggle {
+    display: inline-flex;
+  }
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+}
+@media (max-width: 600px) {
+  .tenant-header {
+    padding: 14px 16px;
+    gap: 10px;
+  }
+  .profile-label,
+  .tenant-profile > binov-icon {
+    display: none;
+  }
+  .header-actions {
+    gap: 12px;
+  }
+  .header-left nav a,
+  .header-left nav binov-icon {
+    display: none;
+  }
+}
+
+.notification-count {
+  color: #1a4da8;
+  background: #edf3fd;
+  padding: 2px 5px;
+  border-radius: 4px;
+  font-size: 11px;
+  margin-left: 3px;
+}
+
+.project-context select {
+  max-width: 200px;
+  background: transparent;
+  border: 0;
+  color: #5a6a80;
+  font: inherit;
+}
+
+// L'espace organisation occupe toute la largeur disponible, quel que soit le zoom.
+main {
+  max-width: none;
+  margin: 0;
+}

@@ -1,0 +1,73 @@
+.roles-layout {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 26px;
+  align-items: start;
+}
+.role-directory {
+  display: grid;
+  gap: 8px;
+  button {
+    text-align: left;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 18px;
+    color: #49607d;
+    strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 550;
+    }
+    small {
+      display: block;
+      margin-top: 7px;
+      color: #8391a4;
+      font-size: 11px;
+    }
+    &.selected {
+      background: white;
+      border-color: #c9d8ed;
+      color: #265daa;
+    }
+  }
+}
+.permission-group {
+  border: 1px solid #e2e8f1;
+  border-radius: 6px;
+  padding: 16px 20px;
+  margin-bottom: 18px;
+  legend {
+    font-size: 12px;
+    font-weight: 600;
+    color: #607691;
+    padding: 0 8px;
+    float: none;
+    width: auto;
+  }
+  .check-list {
+    margin: 0;
+  }
+}
+.permission-matrix th:last-child,
+.permission-matrix td:last-child {
+  text-align: center;
+}
+@media (max-width: 800px) {
+  .roles-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .role-directory {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+}
+
+.role-actions {
+  margin-bottom: 18px;
+}
+
+.hint {
+  margin: 0 0 16px;
+  font-size: 12.5px;
+  color: #64748b;
+}

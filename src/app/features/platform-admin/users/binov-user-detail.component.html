@@ -1,0 +1,163 @@
+<a class="back-link text-action" routerLink="/platform-admin/utilisateurs"> Utilisateurs BINOV</a>
+@if (store.loading() && !user()) {
+  <binov-loading-state />
+} @else if (!user()) {
+  <binov-empty-state
+    title="Utilisateur introuvable"
+    description="Cet utilisateur BINOV n’existe pas ou n’est plus disponible."
+    ><a nz-button routerLink="/platform-admin/utilisateurs">Retour à la liste</a></binov-empty-state
+  >
+} @else {
+  @let u = user()!;
+  <binov-page-header [title]="u.name" [description]="u.email">
+    <binov-status-badge [label]="states[u.state].label" [tone]="states[u.state].tone" />
+    <a nz-button [routerLink]="['modifier']">Modifier</a>
+  </binov-page-header>
+  @if (success()) {
+    <p class="notice success" role="status">{{ success() }}</p>
+  }
+  <div class="layout">
+    <div class="stack">
+      <section class="panel section">
+        <h2>Identité et rôles</h2>
+        <dl>
+          <div>
+            <dt>Référence</dt>
+            <dd>{{ u.id }}</dd>
+          </div>
+          <div>
+            <dt>Rôles</dt>
+            <dd>
+              @for (id of u.roleIds; track id) {
+                <span class="role-line">{{ roleName(id) }}</span>
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Ajouté le</dt>
+            <dd>{{ u.createdAt | displayDate: 'dd/MM/yyyy HH:mm' }}</dd>
+          </div>
+          <div>
+            <dt>Modifié le</dt>
+            <dd>{{ u.updatedAt | displayDate: 'dd/MM/yyyy HH:mm' }}</dd>
+          </div>
+        </dl>
+        @if (canManage()) {
+          <div class="actions">
+            <button nz-button type="button" (click)="open('roles')" [disabled]="saving()">
+              Modifier les rôles
+            </button>
+            <button
+              nz-button
+              type="button"
+              [nzDanger]="u.state === 'active'"
+              (click)="open('state')"
+              [disabled]="saving()"
+            >
+              {{ u.state === 'active' ? 'Désactiver le compte' : 'Réactiver le compte' }}
+            </button>
+          </div>
+        } @else {
+          <p class="rule">
+            Seul un Super administrateur actif peut modifier les rôles ou le statut.
+          </p>
+        }
+        @if (panel() !== 'none') {
+          <form class="editor" (ngSubmit)="confirm()" novalidate>
+            <h3>
+              {{
+                panel() === 'roles'
+                  ? 'Attribution des rôles'
+                  : u.state === 'active'
+                    ? 'Désactivation du compte'
+                    : 'Réactivation du compte'
+              }}
+            </h3>
+            @if (panel() === 'roles') {
+              <fieldset class="checks">
+                <legend class="sr-only">Rôles BINOV</legend>
+                @for (role of roles; track role.id) {
+                  <label
+                    ><input
+                      type="checkbox"
+                      [checked]="selected().includes(role.id)"
+                      (change)="toggle(role.id)"
+                    /><span
+                      >{{ role.name }}<small>{{ role.description }}</small></span
+                    ></label
+                  >
+                }
+              </fieldset>
+            }
+            <div class="field spaced">
+              <label for="user-reason">Motif (obligatoire)</label
+              ><textarea id="user-reason" [formControl]="reason" maxlength="500"></textarea>
+              @if (reason.invalid && reason.touched) {
+                <small class="error">Indiquez un motif de 1 à 500 caractères.</small>
+              }
+            </div>
+            @if (blockers().length) {
+              <ul class="blockers">
+                @for (issue of blockers(); track issue) {
+                  <li>{{ issue }}</li>
+                }
+              </ul>
+            }
+            @if (error()) {
+              <p class="notice error" role="alert">{{ error() }}</p>
+            }
+            <div class="actions">
+              <button nz-button type="button" (click)="close()">Annuler</button
+              ><button
+                nz-button
+                nzType="primary"
+                type="submit"
+                [disabled]="saving() || blockers().length > 0"
+              >
+                {{ saving() ? 'Enregistrement…' : 'Confirmer' }}
+              </button>
+            </div>
+          </form>
+        }
+      </section>
+      <section class="panel section">
+        <h2>Historique des actions</h2>
+        <p>Actions enregistrées pour ce compte, de la plus récente à la plus ancienne.</p>
+        <ol class="timeline">
+          @for (event of u.history; track event.id) {
+            <li>
+              <h3>{{ event.title }}</h3>
+              <time
+                >{{ event.date | displayDate: 'dd/MM/yyyy HH:mm' }} · {{ event.actorName }}</time
+              >
+              <p>{{ event.reason }}</p>
+              @if (event.before || event.after) {
+                <p class="before-after">
+                  @for (key of keys(event.after); track key) {
+                    <span
+                      >{{ key }} : {{ event.before?.[key] ?? '—' }} vers {{ event.after?.[key] }}.
+                    </span>
+                  }
+                </p>
+              }
+            </li>
+          }
+        </ol>
+      </section>
+    </div>
+    <section class="panel section">
+      <h2>Permissions effectives</h2>
+      <p>Cumul des permissions administratives des rôles attribués.</p>
+      <ul class="perm-list">
+        @for (permission of permissions(); track permission.code) {
+          <li>
+            {{ permission.label }}<small>{{ permission.group }}</small>
+          </li>
+        } @empty {
+          <li>Aucune permission.</li>
+        }
+      </ul>
+      <p class="rule">{{ rule }}</p>
+    </section>
+  </div>
+}

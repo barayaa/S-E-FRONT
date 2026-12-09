@@ -1,0 +1,77 @@
+<section class="detail-section">
+  <div class="section-head">
+    <div>
+      <h2>Équipe projet</h2>
+      <p>Responsable : {{ store.person(project().leaderId) }}</p>
+    </div>
+  </div>
+
+  @if (error()) {
+    <p class="feedback error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="feedback success" role="status">{{ success() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="empty">Chargement de l’équipe…</p>
+  } @else {
+    @for (member of activeMembers(); track member.id) {
+      <div class="person-row">
+        <span class="avatar">{{ initial(member) }}</span>
+        <div>
+          <strong>{{ name(member) }}</strong>
+          <p>
+            {{ member.roleLabel || 'Membre de l’équipe' }}
+            @if (member.startDate) {
+              · depuis le {{ member.startDate | displayDate: store.context.dateFormat() }}
+            }
+          </p>
+        </div>
+        @if (canManage()) {
+          <button nz-button nzType="text" nzDanger type="button" (click)="remove(member)">
+            Retirer
+          </button>
+        }
+      </div>
+    } @empty {
+      <p class="empty">Aucun membre affecté pour le moment.</p>
+    }
+  }
+
+  @if (canManage()) {
+    @if (candidates().length) {
+      <form class="inline-form" [formGroup]="form" (ngSubmit)="assign()">
+        <label>
+          Membre
+          <select formControlName="userId">
+            <option value="">Choisir une personne</option>
+            @for (person of candidates(); track person.id) {
+              <option [value]="person.id">{{ person.name }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Rôle dans le projet
+          <input nz-input formControlName="roleLabel" placeholder="Ex. chargé de suivi" />
+        </label>
+        <label>
+          Depuis le
+          <input nz-input type="date" formControlName="startDate" />
+        </label>
+        <button nz-button nzType="primary" type="submit" [nzLoading]="saving()">Ajouter</button>
+      </form>
+    } @else {
+      <p class="empty">
+        Aucune autre personne n’est proposée : votre rôle ne permet pas de consulter la liste des
+        utilisateurs de l’organisation.
+      </p>
+    }
+  }
+</section>
+
+<section class="detail-section">
+  <h2>Partenaires et financement</h2>
+  <p><strong>Partenaires :</strong> {{ store.referenceNames(project().partnerIds) }}</p>
+  <p><strong>Bailleur principal :</strong> {{ store.referenceNames(project().fundingIds) }}</p>
+</section>

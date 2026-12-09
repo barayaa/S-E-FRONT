@@ -1,0 +1,74 @@
+<div class="scroll">
+  <table>
+    <caption class="sr">
+      Structure budgétaire du projet
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Code</th>
+        <th scope="col">Intitulé</th>
+        <th scope="col">Responsable</th>
+        <th scope="col" class="num">Budget alloué</th>
+        <th scope="col" class="num">Alloué aux sous-éléments</th>
+        <th scope="col" class="num">Reste</th>
+        @if (withExecution()) {
+          <th scope="col" class="num">Budget des activités</th>
+          <th scope="col">Dépenses déclarées</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track row.node.id) {
+        <tr [class.top]="row.depth === 0">
+          <td class="code" [style.padding-left.px]="12 + row.depth * 22">{{ row.node.code }}</td>
+          <td>
+            <strong>{{ row.node.title }}</strong
+            ><small>{{ levels[row.node.level] }}</small>
+          </td>
+          <td>{{ person(row.node.responsibleId) || 'Non défini' }}</td>
+          <td class="num">{{ money(row.node.budget) }}</td>
+          <td class="num">
+            {{ row.node.level === 'subcomponent' ? 'Sans objet' : money(row.children) }}
+          </td>
+          <td class="num" [class.over]="row.rest < 0">
+            {{ row.node.level === 'subcomponent' ? 'Sans objet' : money(row.rest) }}
+          </td>
+          @if (withExecution()) {
+            <td class="num">{{ money(row.planned) }}</td>
+            <td [class.over]="row.over">
+              <span class="spent">{{ money(row.spent) }}</span
+              ><span class="bar" role="img" [attr.aria-label]="row.ratio + ' % du budget consommé'"
+                ><i [style.width.%]="row.ratio"></i
+              ></span>
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+    <tfoot>
+      <tr>
+        <th scope="row" colspan="3">Total du projet</th>
+        <td class="num">{{ money(budget()) }}</td>
+        <td class="num">{{ money(allocated()) }}</td>
+        <td class="num" [class.over]="budget() < allocated()">
+          {{ money(budget() - allocated()) }}
+        </td>
+        @if (withExecution()) {
+          <td colspan="2"></td>
+        }
+      </tr>
+    </tfoot>
+  </table>
+</div>
+@if (withExecution() && foreign() > 0) {
+  <p class="note">
+    {{ foreign() }} activité(s) rattachée(s) à la structure sont libellées dans une autre devise que
+    {{ currency() }} et ne sont pas additionnées.
+  </p>
+}
+@if (!withExecution()) {
+  <p class="note">
+    Les budgets d’activités et les dépenses apparaissent lorsque ce projet est votre projet de
+    travail et que vous avez accès au suivi de l’exécution.
+  </p>
+}

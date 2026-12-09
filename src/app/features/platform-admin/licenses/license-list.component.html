@@ -1,0 +1,159 @@
+<binov-page-header
+  title="Licences"
+  description="Préparez les souscriptions et suivez leur validité commerciale."
+  ><a nz-button nzType="primary" routerLink="nouvelle"
+    ><binov-icon name="plus" /> Nouvelle licence</a
+  ></binov-page-header
+>
+
+@if (store.loaded() && store.summary().expiring) {
+  <a
+    class="expiry-alert"
+    routerLink="."
+    [queryParams]="{ status: 'expiring' }"
+    (click)="filters.controls.status.setValue('expiring')"
+    ><binov-icon name="clock" /><span
+      ><strong>{{ store.summary().expiring }} licence(s) à échéance sous 30 jours</strong> —
+      examiner les renouvellements</span
+    ></a
+  >
+}
+<section class="panel">
+  <form
+    class="filters"
+    [formGroup]="filters"
+    (submit)="$event.preventDefault()"
+    aria-label="Recherche et filtres des licences"
+  >
+    <div class="search">
+      <label for="license-search">Rechercher</label
+      ><input
+        nz-input
+        id="license-search"
+        formControlName="search"
+        type="search"
+        placeholder="Référence ou organisation…"
+      />
+    </div>
+    <div>
+      <label for="license-status">État de la licence</label
+      ><select id="license-status" formControlName="status">
+        <option value="">Tous les états</option>
+        @for (key of statusKeys; track key) {
+          <option [value]="key">{{ statuses[key].label }}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label for="license-organization">Organisation</label
+      ><select id="license-organization" formControlName="organizationId">
+        <option value="">Toutes les organisations</option>
+        @for (org of organizations.organizations(); track org.id) {
+          <option [value]="org.id">{{ org.name }}</option>
+        }
+      </select>
+    </div>
+    <button type="button" class="text-action" (click)="reset()">Réinitialiser</button
+    ><button
+      nz-button
+      type="button"
+      (click)="refresh()"
+      [disabled]="store.loading() || organizations.loading()"
+    >
+      <binov-icon name="refresh" /><span class="sr-only">Actualiser</span>
+    </button>
+  </form>
+  @if (store.loading() || organizations.loading()) {
+    <binov-loading-state />
+  } @else if (store.error() || organizations.error()) {
+    <binov-empty-state
+      title="Licences indisponibles"
+      [description]="store.error() || organizations.error()"
+      ><button nz-button (click)="refresh()">Réessayer</button></binov-empty-state
+    >
+  } @else if (!filtered().length) {
+    <binov-empty-state
+      [title]="store.summary().total ? 'Aucune licence trouvée' : 'Aucune licence enregistrée'"
+      description="Élargissez vos filtres ou préparez une licence pour une organisation sans souscription."
+      ><button nz-button (click)="reset()">Effacer les filtres</button></binov-empty-state
+    >
+  } @else {
+    <div class="table-scroll" tabindex="0" aria-label="Tableau défilant des licences">
+      <table>
+        <caption class="sr-only">
+          Références, organisations et validité des licences
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Licence / Organisation</th>
+            <th scope="col">État</th>
+            <th scope="col">Période de validité</th>
+            <th scope="col">Échéance</th>
+            <th scope="col">Modules prévus</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of rows(); track item.id) {
+            <tr>
+              <td>
+                <a class="license-name" [routerLink]="[item.id]"
+                  ><span class="license-icon"><binov-icon name="key" /></span
+                  ><span
+                    ><strong>{{ item.id }}</strong
+                    ><small>{{
+                      organizations.find(item.organizationId)?.name ?? item.organizationId
+                    }}</small></span
+                  ></a
+                >
+              </td>
+              <td>
+                <binov-status-badge
+                  [label]="statuses[store.status(item)].label"
+                  [tone]="statuses[store.status(item)].tone"
+                />
+              </td>
+              <td>
+                <span>{{ item.startDate | date: 'dd/MM/yyyy' : 'UTC' }}</span
+                ><small>au {{ item.endDate | date: 'dd/MM/yyyy' : 'UTC' }}</small>
+              </td>
+              <td>
+                @if (store.status(item) === 'draft') {
+                  <span class="muted">Période proposée</span>
+                } @else if (store.status(item) === 'expired') {
+                  <span class="expired">Expirée depuis {{ -store.remainingDays(item) }} j</span>
+                } @else {
+                  <span [class.expired]="store.remainingDays(item) <= 30"
+                    >{{ store.remainingDays(item) }} j restants</span
+                  >
+                }
+              </td>
+              <td>
+                <strong>{{ item.moduleIds.length }}</strong>
+              </td>
+              <td>
+                <a
+                  class="text-action"
+                  [routerLink]="[item.id]"
+                  [attr.aria-label]="'Consulter la licence ' + item.id"
+                  >Consulter</a
+                >
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="table-footer">
+      <span role="status" aria-live="polite"
+        >{{ filtered().length }} licence(s) · dernières modifications en premier</span
+      ><nz-pagination
+        [nzPageIndex]="page()"
+        (nzPageIndexChange)="page.set($event)"
+        [nzTotal]="filtered().length"
+        [nzPageSize]="pageSize"
+        nzSize="small"
+      />
+    </div>
+  }
+</section>

@@ -1,0 +1,182 @@
+<binov-page-header
+  title="Mon profil"
+  description="Votre identité, votre mot de passe et la sécurité de votre compte."
+/>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (success()) {
+  <p class="notice" role="status">{{ success() }}</p>
+}
+
+<div class="profile-grid">
+  <!-- Identité ----------------------------------------------------------------- -->
+  <section class="panel">
+    <h2>Identité</h2>
+    @if (me(); as user) {
+      <dl>
+        <div>
+          <dt>Nom</dt>
+          <dd>{{ user.firstName }} {{ user.lastName }}</dd>
+        </div>
+        <div>
+          <dt>Adresse électronique</dt>
+          <dd>{{ user.email }}</dd>
+        </div>
+        <div>
+          <dt>Téléphone</dt>
+          <dd>{{ user.phone || 'Non renseigné' }}</dd>
+        </div>
+        <div>
+          <dt>Rôles</dt>
+          <dd>{{ roleNames() || 'Aucun' }}</dd>
+        </div>
+      </dl>
+      <p class="hint">Pour corriger ces informations, adressez-vous à l’administrateur.</p>
+    }
+  </section>
+
+  <!-- Mot de passe ------------------------------------------------------------- -->
+  <form class="panel editor" [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+    <h2>Mot de passe</h2>
+    <div class="field">
+      <label for="current-password">Mot de passe actuel</label>
+      <input
+        nz-input
+        type="password"
+        id="current-password"
+        formControlName="current"
+        autocomplete="current-password"
+      />
+    </div>
+    <div class="field">
+      <label for="new-password">Nouveau mot de passe (12 caractères minimum)</label>
+      <input
+        nz-input
+        type="password"
+        id="new-password"
+        formControlName="next"
+        autocomplete="new-password"
+      />
+    </div>
+    <div class="field">
+      <label for="confirm-password">Confirmation</label>
+      <input
+        nz-input
+        type="password"
+        id="confirm-password"
+        formControlName="confirm"
+        autocomplete="new-password"
+      />
+    </div>
+    <div class="form-actions">
+      <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+        Changer le mot de passe
+      </button>
+    </div>
+  </form>
+
+  <!-- Sessions ----------------------------------------------------------------- -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Sessions ouvertes</h2>
+      @if (sessions().length > 1) {
+        <button nz-button type="button" [disabled]="busy()" (click)="revokeOthers()">
+          Fermer les autres sessions
+        </button>
+      }
+    </div>
+    <ul class="sessions">
+      @for (session of sessions(); track session.id) {
+        <li>
+          <div>
+            <strong>{{ device(session) }}</strong>
+            @if (session.current) {
+              <span class="current">Cette session</span>
+            }
+            <small>
+              Ouverte le
+              {{
+                session.createdAt
+                  | displayDate: store.context.dateFormat() + ' à HH:mm' : store.context.timezone()
+              }}
+              @if (session.ip) {
+                · {{ session.ip }}
+              }
+            </small>
+          </div>
+          @if (!session.current) {
+            <button class="text-action danger" [disabled]="busy()" (click)="revokeSession(session)">
+              Fermer
+            </button>
+          }
+        </li>
+      } @empty {
+        <li class="empty">Aucune session active.</li>
+      }
+    </ul>
+  </section>
+
+  <!-- Double authentification ------------------------------------------------------ -->
+  <section class="panel">
+    <h2>Double authentification</h2>
+    @if (mfa(); as status) {
+      @if (status.enabled) {
+        <p>
+          Active depuis le
+          {{
+            status.verifiedAt | displayDate: store.context.dateFormat() : store.context.timezone()
+          }}. Un code de votre application vous est demandé à chaque connexion.
+        </p>
+        <div class="mfa-form">
+          <input
+            nz-input
+            [formControl]="mfaCode"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="Code à 6 chiffres"
+          />
+          <button nz-button nzDanger type="button" [disabled]="busy()" (click)="disableMfa()">
+            Désactiver
+          </button>
+        </div>
+      } @else if (enrollment(); as setup) {
+        <p>
+          Ajoutez ce compte dans votre application d’authentification (Google Authenticator,
+          Microsoft Authenticator…) avec la clé ci-dessous, puis saisissez le code affiché.
+        </p>
+        <p class="secret">
+          <code>{{ setup.secret }}</code>
+        </p>
+        <p class="hint">
+          Codes de secours, à conserver en lieu sûr (affichés une seule fois) :
+          {{ setup.recoveryCodes.join(' · ') }}
+        </p>
+        <div class="mfa-form">
+          <input
+            nz-input
+            [formControl]="mfaCode"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="Code à 6 chiffres"
+          />
+          <button
+            nz-button
+            nzType="primary"
+            type="button"
+            [disabled]="busy()"
+            (click)="confirmMfa()"
+          >
+            Confirmer l’activation
+          </button>
+        </div>
+      } @else {
+        <p>Protégez votre compte avec un code temporaire en plus du mot de passe.</p>
+        <button nz-button type="button" [disabled]="busy()" (click)="startMfa()">Activer</button>
+      }
+    } @else {
+      <p class="hint">Statut indisponible pour le moment.</p>
+    }
+  </section>
+</div>

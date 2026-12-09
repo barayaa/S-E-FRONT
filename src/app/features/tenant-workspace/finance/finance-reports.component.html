@@ -1,0 +1,291 @@
+<div class="fr-screen">
+  <div class="fr-tabs" role="tablist">
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="view() === 'situation'"
+      [class.active]="view() === 'situation'"
+      (click)="view.set('situation')"
+    >
+      Situation budgétaire</button
+    ><button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="view() === 'funder'"
+      [class.active]="view() === 'funder'"
+      (click)="view.set('funder')"
+    >
+      Rapport bailleur
+    </button>
+  </div>
+  <div class="fr-toolbar">
+    @if (view() === 'situation') {
+      <label
+        >Regroupement<select (change)="chooseGrouping($event)">
+          @for (item of groupings; track item.id) {
+            <option [value]="item.id" [selected]="item.id === grouping()">{{ item.label }}</option>
+          }
+        </select></label
+      >
+    } @else {
+      <label
+        >Bailleur<select (change)="pick($event, 'funder')">
+          @for (item of funders(); track item.id) {
+            <option [value]="item.id" [selected]="item.id === selectedFunder()?.id">
+              {{ item.name }}
+            </option>
+          }
+        </select></label
+      >
+    }
+    <label
+      >Dépenses du<input
+        type="date"
+        [value]="from()"
+        [max]="to() || null"
+        (change)="pick($event, 'from')" /></label
+    ><label
+      >au<input type="date" [value]="to()" [min]="from() || null" (change)="pick($event, 'to')"
+    /></label>
+    <div class="fr-actions">
+      <button type="button" (click)="print()">Imprimer</button>
+      @if (store.can('export')) {
+        @if (view() === 'situation') {
+          <button type="button" (click)="exportSituation()">Exporter la situation (CSV)</button>
+        }
+        <button type="button" (click)="exportJournal()">
+          Exporter le journal des dépenses (CSV)
+        </button>
+      }
+    </div>
+  </div>
+</div>
+@if (view() === 'situation') {
+  @if (!sections().length) {
+    <section class="fr-empty">
+      <h2>Aucune ligne budgétaire</h2>
+      <p>La situation budgétaire sera disponible dès la création des premières lignes.</p>
+      @if (store.can('create')) {
+        <a routerLink="/tenant-workspace/finances/lignes">Créer une ligne budgétaire</a>
+      }
+    </section>
+  } @else {
+    <div class="fr-sheet">
+      <h2 class="fr-title">Situation budgétaire{{ project() ? ' · ' + project()!.name : '' }}</h2>
+      <p class="fr-note">
+        @if (from() || to()) {
+          Dépenses du {{ from() | displayDate }} au {{ to() | displayDate }}.
+        } @else {
+          Toutes les dépenses.
+        }
+        Les dépenses en attente ne sont pas encore officielles ; chaque devise est présentée
+        séparément.
+      </p>
+      @for (section of sections(); track section.currency) {
+        <div class="fr-scroll">
+          <table class="fr-table">
+            <caption>
+              Montants en
+              {{
+                section.currency
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Regroupement</th>
+                <th scope="col" class="num">Budget</th>
+                <th scope="col" class="num">Engagé</th>
+                <th scope="col" class="num">Dépensé validé</th>
+                <th scope="col" class="num">En attente</th>
+                <th scope="col" class="num">Disponible</th>
+                <th scope="col" class="num">Taux</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of section.rows; track $index) {
+                <tr>
+                  <th scope="row" [style.padding-left.px]="12 + row.depth * 18">{{ row.label }}</th>
+                  <td class="num">
+                    {{ row.figures.budget | currency: section.currency : 'code' : '1.0-0' : 'fr' }}
+                  </td>
+                  <td class="num">
+                    {{
+                      row.figures.committed | currency: section.currency : 'code' : '1.0-0' : 'fr'
+                    }}
+                  </td>
+                  <td class="num">
+                    {{ row.figures.spent | currency: section.currency : 'code' : '1.0-0' : 'fr' }}
+                  </td>
+                  <td class="num">
+                    {{ row.figures.pending | currency: section.currency : 'code' : '1.0-0' : 'fr' }}
+                  </td>
+                  <td class="num" [class.neg]="row.figures.available < 0">
+                    {{
+                      row.figures.available | currency: section.currency : 'code' : '1.0-0' : 'fr'
+                    }}
+                  </td>
+                  <td class="num">
+                    @if (row.figures.rate === null) {
+                      —
+                    } @else {
+                      {{ row.figures.rate | number: '1.0-1' : 'fr' }} %
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">Total</th>
+                <td class="num">
+                  {{ section.total.budget | currency: section.currency : 'code' : '1.0-0' : 'fr' }}
+                </td>
+                <td class="num">
+                  {{
+                    section.total.committed | currency: section.currency : 'code' : '1.0-0' : 'fr'
+                  }}
+                </td>
+                <td class="num">
+                  {{ section.total.spent | currency: section.currency : 'code' : '1.0-0' : 'fr' }}
+                </td>
+                <td class="num">
+                  {{ section.total.pending | currency: section.currency : 'code' : '1.0-0' : 'fr' }}
+                </td>
+                <td class="num" [class.neg]="section.total.available < 0">
+                  {{
+                    section.total.available | currency: section.currency : 'code' : '1.0-0' : 'fr'
+                  }}
+                </td>
+                <td class="num">
+                  @if (section.total.rate === null) {
+                    —
+                  } @else {
+                    {{ section.total.rate | number: '1.0-1' : 'fr' }} %
+                  }
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      }
+    </div>
+  }
+} @else {
+  @if (report(); as r) {
+    <div class="fr-sheet">
+      <h2 class="fr-title">Rapport au bailleur : {{ r.name }}</h2>
+      <p class="fr-note">
+        Projet : {{ project()?.name }}
+        @if (r.funder.agreementRef) {
+          · Convention {{ r.funder.agreementRef }}
+        }
+        · Période :
+        @if (from() || to()) {
+          du {{ from() | displayDate }} au {{ to() | displayDate }}
+        } @else {
+          toutes les dépenses validées
+        }
+        · Édité le {{ today | displayDate }}
+      </p>
+      @if (r.mixed) {
+        <p class="fr-warn">
+          Certaines lignes sont tenues dans une autre devise que la convention : leurs sous-totaux
+          sont exprimés dans leur devise et ne sont pas additionnés au total.
+        </p>
+      }
+      <dl class="fr-recap">
+        <div>
+          <dt>Montant de la convention</dt>
+          <dd>{{ r.funder.amount | currency: r.funder.currency : 'code' : '1.0-0' : 'fr' }}</dd>
+        </div>
+        <div>
+          <dt>Reçu en tranches</dt>
+          <dd>{{ r.received | currency: r.funder.currency : 'code' : '1.0-0' : 'fr' }}</dd>
+        </div>
+        <div>
+          <dt>Validé sur la période</dt>
+          <dd>{{ r.period | currency: r.funder.currency : 'code' : '1.0-0' : 'fr' }}</dd>
+        </div>
+        <div>
+          <dt>Validé cumulé</dt>
+          <dd>{{ r.cumulative | currency: r.funder.currency : 'code' : '1.0-0' : 'fr' }}</dd>
+        </div>
+        <div>
+          <dt>Solde de la convention</dt>
+          <dd>{{ r.remaining | currency: r.funder.currency : 'code' : '1.0-0' : 'fr' }}</dd>
+        </div>
+        <div>
+          <dt>Fonds reçus non dépensés</dt>
+          <dd>{{ r.unspentFunds | currency: r.funder.currency : 'code' : '1.0-0' : 'fr' }}</dd>
+        </div>
+      </dl>
+      @for (group of r.groups; track group.line.id) {
+        <div class="fr-scroll">
+          <table class="fr-table">
+            <caption>
+              {{
+                group.line.code
+              }}
+              ·
+              {{
+                group.line.label
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <th scope="col">Pièce</th>
+                <th scope="col">Bénéficiaire</th>
+                <th scope="col">Libellé</th>
+                <th scope="col" class="num">Montant</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of group.expenses; track item.id) {
+                <tr>
+                  <td>{{ item.date | displayDate }}</td>
+                  <td>{{ item.reference }}</td>
+                  <td>{{ item.payee }}</td>
+                  <td>{{ item.description || '—' }}</td>
+                  <td class="num">
+                    {{ item.amount | currency: item.currency : 'code' : '1.0-0' : 'fr' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row" colspan="4">Sous-total {{ group.line.code }}</th>
+                <td class="num">
+                  {{ group.subtotal | currency: group.line.currency : 'code' : '1.0-0' : 'fr' }}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      } @empty {
+        <p class="fr-note">
+          Aucune dépense validée sur cette période pour les lignes affectées à ce bailleur.
+        </p>
+      }
+      @if (r.groups.length) {
+        <p class="fr-total">
+          Total des dépenses validées de la période :
+          <strong>{{ r.period | currency: r.funder.currency : 'code' : '1.0-0' : 'fr' }}</strong>
+        </p>
+      }
+      <div class="fr-signatures">
+        <div><span>Établi par</span><i></i><small>Nom, fonction, date</small></div>
+        <div><span>Approuvé par</span><i></i><small>Nom, fonction, date</small></div>
+      </div>
+    </div>
+  } @else {
+    <section class="fr-empty">
+      <h2>Aucune convention de financement</h2>
+      <p>Enregistrez une convention pour produire un rapport destiné au bailleur.</p>
+      @if (store.can('create')) {
+        <a routerLink="/tenant-workspace/finances/bailleurs">Saisir une convention</a>
+      }
+    </section>
+  }
+}

@@ -1,0 +1,69 @@
+<header>
+  <h2>{{ config().plural }}</h2>
+  @if (!waitingForParent()) {
+    <label class="inactive-toggle">
+      <input
+        type="checkbox"
+        [checked]="showInactive()"
+        (change)="showInactive.set(!showInactive())"
+      />
+      Inactifs
+    </label>
+  }
+</header>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+@if (waitingForParent()) {
+  <p class="hint">Choisissez d’abord un élément dans la colonne précédente.</p>
+} @else if (loading()) {
+  <p class="hint">Chargement…</p>
+} @else {
+  <ul>
+    @for (item of visible(); track item.id) {
+      <li [class.selected]="item.id === selectedId()" [class.inactive]="!item.active">
+        <button
+          type="button"
+          class="item"
+          [disabled]="!config().child"
+          (click)="selectItem.emit(item)"
+        >
+          <strong>{{ item.name }}</strong>
+          <small>{{ item.code }}{{ item.active ? '' : ' · inactif' }}</small>
+        </button>
+        @if (canEdit()) {
+          <span class="item-actions">
+            <button type="button" class="text-action" [disabled]="busy()" (click)="rename(item)">
+              Renommer
+            </button>
+            <button
+              type="button"
+              class="text-action"
+              [disabled]="busy()"
+              (click)="toggleActive(item)"
+            >
+              {{ item.active ? 'Désactiver' : 'Réactiver' }}
+            </button>
+          </span>
+        }
+      </li>
+    } @empty {
+      <li class="hint">Aucun élément.</li>
+    }
+  </ul>
+
+  @if (canEdit()) {
+    <form [formGroup]="form" (ngSubmit)="add()">
+      <input nz-input formControlName="code" placeholder="Code" aria-label="Code" />
+      <input
+        nz-input
+        formControlName="name"
+        [placeholder]="'Nom du ' + config().label"
+        aria-label="Nom"
+      />
+      <button nz-button type="submit" [nzLoading]="busy()">Ajouter</button>
+    </form>
+  }
+}

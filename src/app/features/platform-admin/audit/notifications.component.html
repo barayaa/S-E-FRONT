@@ -1,0 +1,63 @@
+<binov-page-header
+  title="Notifications"
+  description="Alertes dérivées des données centrales : licences, provisionnement, invitations et organisations."
+>
+  <button nz-button type="button" (click)="store.load(true)" [disabled]="store.loading()">
+    <binov-icon name="refresh" /> Actualiser
+  </button>
+  <button nz-button type="button" (click)="store.markAllRead()" [disabled]="!store.unread()">
+    Tout marquer comme lu
+  </button>
+</binov-page-header>
+@if (store.loading() && !store.all().length) {
+  <binov-loading-state />
+} @else if (store.error()) {
+  <binov-empty-state title="Notifications indisponibles" [description]="store.error()"
+    ><button nz-button (click)="store.load(true)">Réessayer</button></binov-empty-state
+  >
+} @else if (!groups().length) {
+  <binov-empty-state
+    title="Aucune alerte"
+    description="Aucune licence, opération, invitation ou organisation ne demande votre attention."
+  />
+} @else {
+  <p class="muted summary" role="status" aria-live="polite">
+    {{ store.unread() }} non lue(s) sur {{ store.visible().length }}
+  </p>
+  @for (group of groups(); track group.severity) {
+    <section class="panel group" [attr.aria-label]="severities[group.severity].label">
+      <h2>
+        <binov-status-badge
+          [label]="severities[group.severity].label"
+          [tone]="severities[group.severity].tone"
+        />
+        <span class="muted">{{ group.items.length }}</span>
+      </h2>
+      <ul>
+        @for (item of group.items; track item.id) {
+          <li [class.unread]="!store.isRead(item.id)">
+            <div class="body">
+              <strong>{{ item.title }}</strong
+              ><small>{{ item.description }}</small>
+            </div>
+            <div class="side">
+              <a
+                class="text-action"
+                [routerLink]="item.link"
+                (click)="store.setRead(item.id, true)"
+                >{{ item.linkLabel }}</a
+              >
+              <button
+                type="button"
+                class="text-action"
+                (click)="store.setRead(item.id, !store.isRead(item.id))"
+              >
+                {{ store.isRead(item.id) ? 'Marquer non lue' : 'Marquer comme lue' }}
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}

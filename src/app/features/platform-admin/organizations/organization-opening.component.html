@@ -1,0 +1,374 @@
+<a class="back-link" [routerLink]="['/platform-admin/organisations', organization()?.id ?? '']">
+  Dossier de l’organisation</a
+>
+<binov-page-header
+  title="Ouverture de l’organisation"
+  [description]="organization()?.name ?? 'Préparez le nouvel environnement client.'"
+>
+  @if (organization(); as org) {
+    <binov-status-badge [label]="statuses[org.status].label" [tone]="statuses[org.status].tone" />
+  }
+  <a nz-button routerLink="/platform-admin/organisations">Quitter l’assistant</a>
+</binov-page-header>
+@if (loading()) {
+  <binov-loading-state />
+} @else if (dataError()) {
+  <binov-empty-state title="Dossier indisponible" [description]="dataError()"
+    ><button nz-button (click)="refresh()">Réessayer</button></binov-empty-state
+  >
+} @else if (organization(); as org) {
+  @if (org.status === 'active') {
+    <section class="panel completion">
+      <span class="completion-icon"><binov-icon name="check" /></span>
+      <h2>L’organisation est ouverte</h2>
+      <p>
+        L’ouverture administrative de {{ org.name }} est terminée. Consultez son dossier pour suivre
+        sa licence et son environnement.
+      </p>
+      <a nz-button nzType="primary" [routerLink]="['/platform-admin/organisations', org.id]"
+        >Consulter l’organisation</a
+      >
+    </section>
+  } @else if (org.status === 'archived') {
+    <binov-empty-state
+      title="Organisation archivée"
+      description="Restaurez le dossier avant de poursuivre son ouverture."
+      ><a
+        nz-button
+        [routerLink]="['/platform-admin/organisations', org.id]"
+        [queryParams]="{ section: 'lifecycle' }"
+        >Consulter l’archive</a
+      ></binov-empty-state
+    >
+  } @else if (org.status === 'suspended') {
+    <binov-empty-state
+      title="Organisation suspendue"
+      description="L’ouverture ne peut pas être reprise pendant une suspension."
+      ><a nz-button [routerLink]="['/platform-admin/organisations', org.id]"
+        >Consulter le dossier</a
+      ></binov-empty-state
+    >
+  } @else {
+    <nav class="opening-steps" aria-label="Étapes de l’ouverture">
+      @for (label of steps; track $index) {
+        @if ($index === 0) {
+          <a
+            [routerLink]="['/platform-admin/organisations', org.id, 'modifier']"
+            [queryParams]="{ ouverture: '1' }"
+            ><span class="step-number done"><binov-icon name="check" /></span
+            ><span>{{ label }}<small>Informations enregistrées</small></span></a
+          >
+        } @else {
+          <button
+            type="button"
+            [class.current]="step() === $index"
+            [attr.aria-current]="step() === $index ? 'step' : null"
+            (click)="selectStep($index)"
+          >
+            <span class="step-number">{{ $index + 1 }}</span
+            ><span
+              >{{ label
+              }}<small>{{
+                $index === 1
+                  ? licenseStatuses[org.license].label
+                  : $index === 2
+                    ? provisions[org.provisioning].label
+                    : invitations[org.invitation].label
+              }}</small></span
+            >
+          </button>
+        }
+      }
+    </nav>
+    @if (success()) {
+      <p class="success" role="status"><binov-icon name="check" /> {{ success() }}</p>
+    }
+    @if (step() === 1) {
+      <div class="stage-title">
+        <div>
+          <h2>Licence et modules</h2>
+          <p>Configurez la période et les capacités mises à disposition du client.</p>
+        </div>
+        @if (license()) {
+          <button nz-button (click)="selectStep(2)">Voir le récapitulatif</button>
+        }
+      </div>
+      <binov-license-form [forOrganization]="org.id" (saved)="selectStep(2)" />
+    } @else if (step() === 2) {
+      <div class="stage-title">
+        <div>
+          <h2>Vérifier et préparer l’environnement</h2>
+          <p>Vérifiez la configuration avant de lancer la préparation.</p>
+        </div>
+        <button class="text-action" (click)="selectStep(1)">Modifier la licence</button>
+      </div>
+      <div class="opening-layout">
+        <section class="panel review">
+          <h3>Configuration retenue</h3>
+          <dl>
+            <div>
+              <dt>Organisation</dt>
+              <dd>
+                {{ org.name }}<small>{{ org.id }} · {{ org.country }}</small>
+              </dd>
+            </div>
+            <div>
+              <dt>Licence</dt>
+              <dd>
+                @if (license(); as item) {
+                  <a [routerLink]="['/platform-admin/licences', item.id]">{{ item.id }}</a
+                  ><binov-status-badge
+                    [label]="licenseStatuses[org.license].label"
+                    [tone]="licenseStatuses[org.license].tone"
+                  /><small
+                    >{{ item.startDate | date: 'dd MMM yyyy' : 'UTC' }} —
+                    {{ item.endDate | date: 'dd MMM yyyy' : 'UTC' }}</small
+                  >
+                } @else {
+                  À configurer
+                }
+              </dd>
+            </div>
+          </dl>
+          <h3>
+            Modules inclus <span>{{ selectedModules().length }}</span>
+          </h3>
+          <ul class="review-modules">
+            @for (module of selectedModules(); track module.id) {
+              <li>
+                <binov-icon [name]="module.icon" /><span
+                  ><strong>{{ module.code }}</strong> {{ module.name }}</span
+                >
+              </li>
+            } @empty {
+              <li>Aucun module sélectionné.</li>
+            }
+          </ul>
+        </section>
+        <aside class="panel preparation">
+          <span class="stage-icon"><binov-icon name="server" /></span>
+          <h3>Environnement métier</h3>
+          <binov-status-badge
+            [label]="provisions[org.provisioning].label"
+            [tone]="provisions[org.provisioning].tone"
+          />
+          @if (!license()) {
+            <p>Configurez la licence pour poursuivre.</p>
+            <button nz-button nzType="primary" (click)="selectStep(1)">
+              Configurer la licence
+            </button>
+          } @else if (license()?.state === 'draft') {
+            <p>Émettez la licence après vérification des dates, modules et dépendances.</p>
+            <button nz-button nzType="primary" (click)="prepareAction('issue')">
+              Émettre la licence
+            </button>
+          } @else if (!activeLicense()) {
+            <p>La licence doit être actuellement valide pour préparer l’environnement.</p>
+            <a nz-button [routerLink]="['/platform-admin/licences', license()?.id]"
+              >Examiner la licence</a
+            >
+          } @else if (org.provisioning === 'not_started') {
+            <p>La licence est valide. Vous pouvez demander la préparation de l’environnement.</p>
+            <button nz-button nzType="primary" (click)="prepareAction('request_provisioning')">
+              Demander la préparation
+            </button>
+          } @else if (org.provisioning === 'running') {
+            <p>La préparation est en cours. Confirmez sa disponibilité avant l’invitation.</p>
+            <button nz-button nzType="primary" (click)="prepareAction('confirm_environment')">
+              Confirmer la préparation
+            </button>
+          } @else if (org.provisioning === 'ready') {
+            <p>L’environnement est prêt. Passez à la désignation de l’administrateur.</p>
+            <button nz-button nzType="primary" (click)="selectStep(3)">
+              Continuer vers l’invitation
+            </button>
+          } @else {
+            <p>
+              La préparation a échoué. Consultez le détail de l’erreur avant de relancer
+              l’opération.
+            </p>
+            <a nz-button [routerLink]="['/platform-admin/provisionnement/organisation', org.id]"
+              >Examiner et relancer</a
+            >
+          }
+          @if (org.provisioning !== 'not_started' && org.provisioning !== 'failed') {
+            <p>
+              <a [routerLink]="['/platform-admin/provisionnement/organisation', org.id]"
+                >Consulter les étapes de préparation</a
+              >
+            </p>
+          }
+        </aside>
+      </div>
+    } @else {
+      <div class="stage-title">
+        <div>
+          <h2>Administrateur et activation</h2>
+          <p>Confirmez le responsable de l’espace client et les conditions d’ouverture.</p>
+        </div>
+        <button class="text-action" (click)="selectStep(2)">Revoir la préparation</button>
+      </div>
+      <div class="opening-layout">
+        <section class="panel invitation">
+          <span class="stage-icon"><binov-icon name="mail" /></span>
+          <h3>Administrateur principal</h3>
+          <binov-status-badge
+            [label]="invitations[org.invitation].label"
+            [tone]="invitations[org.invitation].tone"
+          />
+          @if (org.invitation === 'not_sent') {
+            <form [formGroup]="administrator" (ngSubmit)="prepareAction('invite')" novalidate>
+              <div class="field">
+                <label for="admin-name">Nom complet *</label
+                ><input
+                  nz-input
+                  id="admin-name"
+                  formControlName="name"
+                  autocomplete="name"
+                  aria-required="true"
+                  [readOnly]="!!pendingAction()"
+                />
+                @if (administrator.controls.name.touched && administrator.controls.name.invalid) {
+                  <small class="field-error">Renseignez un nom de 1 à 120 caractères.</small>
+                }
+              </div>
+              <div class="field">
+                <label for="admin-email">Adresse électronique *</label
+                ><input
+                  nz-input
+                  type="email"
+                  id="admin-email"
+                  formControlName="email"
+                  autocomplete="email"
+                  aria-required="true"
+                  [readOnly]="!!pendingAction()"
+                />
+                @if (administrator.controls.email.touched && administrator.controls.email.invalid) {
+                  <small class="field-error">Renseignez une adresse électronique valide.</small>
+                }
+              </div>
+              <p class="help">
+                Le contact principal est proposé. Vérifiez qu’il administrera bien cet espace.
+              </p>
+              <button
+                nz-button
+                nzType="primary"
+                type="submit"
+                [disabled]="org.provisioning !== 'ready' || !activeLicense() || busy()"
+              >
+                Inviter l’administrateur
+              </button>
+            </form>
+          } @else {
+            <div class="recipient">
+              <strong>{{ org.administrator?.name ?? org.contactName }}</strong
+              ><span>{{ org.administrator?.email ?? org.contactEmail }}</span>
+            </div>
+            <p>
+              <a [routerLink]="['/platform-admin/invitations/organisation', org.id]"
+                >Consulter l’invitation</a
+              >
+            </p>
+            @if (org.invitation === 'pending') {
+              <p>L’administrateur doit accepter l’invitation et configurer son compte.</p>
+              @if (linkedInvitation(); as invitation) {
+                <a nz-button [routerLink]="['/invitation', invitation.id, invitation.revision]"
+                  >Ouvrir le parcours invité</a
+                >
+              }
+            } @else if (org.invitation === 'expired' || org.invitation === 'revoked') {
+              <p>L’invitation doit être renouvelée avant l’acceptation.</p>
+            }
+          }
+        </section>
+        <aside class="panel activation">
+          <h3>Conditions d’activation</h3>
+          <ul class="readiness">
+            <li [class.complete]="activeLicense()">
+              <binov-icon [name]="activeLicense() ? 'check' : 'clock'" /> Licence actuellement
+              valide
+            </li>
+            <li [class.complete]="org.provisioning === 'ready'">
+              <binov-icon [name]="org.provisioning === 'ready' ? 'check' : 'clock'" /> Environnement
+              prêt
+            </li>
+            <li [class.complete]="org.invitation === 'accepted'">
+              <binov-icon [name]="org.invitation === 'accepted' ? 'check' : 'clock'" /> Invitation
+              acceptée
+            </li>
+          </ul>
+          <p>
+            L’activation ouvre administrativement l’organisation lorsque toutes les conditions sont
+            réunies.
+          </p>
+          <button
+            nz-button
+            nzType="primary"
+            (click)="prepareAction('activate')"
+            [disabled]="issues('activate').length > 0 || busy()"
+          >
+            Activer l’organisation
+          </button>
+        </aside>
+      </div>
+    }
+    @if (pendingAction(); as action) {
+      <section class="panel confirmation" role="region" aria-labelledby="confirmation-title">
+        <div>
+          <h3 id="confirmation-title">{{ actionTitles[action] }}</h3>
+          <p>{{ org.name }} · {{ org.id }}</p>
+          @if (action === 'invite') {
+            <p>
+              {{ administrator.controls.name.value }} · {{ administrator.controls.email.value }}
+            </p>
+          }
+        </div>
+        @if (action === 'issue') {
+          <div class="field">
+            <label for="issue-reason">Motif de l’émission *</label
+            ><textarea
+              nz-input
+              id="issue-reason"
+              [formControl]="reason"
+              rows="2"
+              aria-required="true"
+            ></textarea>
+            @if (reason.touched && reason.invalid) {
+              <small class="field-error">Renseignez un motif de 1 à 500 caractères.</small>
+            }
+          </div>
+        }
+        @if (blockers().length) {
+          <ul class="field-error">
+            @for (issue of blockers(); track issue) {
+              <li>{{ issue }}</li>
+            }
+          </ul>
+        }
+        @if (error()) {
+          <p class="field-error" role="alert">{{ error() }}</p>
+        }
+        <div class="confirmation-actions">
+          <button nz-button (click)="cancelAction()" [disabled]="busy()">Annuler</button
+          ><button
+            nz-button
+            nzType="primary"
+            (click)="confirm()"
+            [nzLoading]="busy()"
+            [disabled]="busy() || loading() || blockers().length > 0"
+          >
+            Confirmer
+          </button>
+        </div>
+      </section>
+    }
+  }
+} @else {
+  <binov-empty-state
+    title="Organisation introuvable"
+    description="Vérifiez l’identifiant ou revenez aux organisations."
+    ><a nz-button routerLink="/platform-admin/organisations"
+      >Toutes les organisations</a
+    ></binov-empty-state
+  >
+}

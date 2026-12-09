@@ -1,0 +1,91 @@
+.cards {
+  display: grid;
+  gap: 14px;
+}
+.card {
+  background: #fff;
+  border: 1px solid #dde3ec;
+  border-radius: 6px;
+  padding: 16px;
+}
+.card-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.card-head h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
+}
+.card-head .actions {
+  margin-left: auto;
+}
+.meter {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px 20px;
+  margin: 14px 0;
+}
+.meter span {
+  display: block;
+  font-size: 12px;
+  color: #5a6a80;
+  margin-bottom: 3px;
+}
+.meter strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 4px;
+}
+.bar .grn {
+  background: #157a5a;
+}
+.bar .amb {
+  background: #b7791f;
+}
+.tranche-date {
+  width: 150px;
+}
+.cell-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-end;
+}
+.cell-actions input {
+  width: 140px;
+}
+.tranche-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr auto;
+  gap: 10px;
+  align-items: end;
+  margin-bottom: 10px;
+}
+.tranche-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #33465f;
+}
+.sum {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #33465f;
+}
+@media (max-width: 760px) {
+  .tranche-row {
+    grid-template-columns: 1fr;
+  }
+}
+.hint {
+  font-size: 12px;
+  color: #5a6a80;
+  margin: 6px 0 10px;
+}

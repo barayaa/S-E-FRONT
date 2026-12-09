@@ -1,0 +1,108 @@
+<binov-page-header
+  title="Journal d’audit"
+  description="Les opérations enregistrées par le serveur, avec leur auteur et leur résultat."
+/>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+<section class="panel">
+  <form class="toolbar" [formGroup]="filters">
+    <div>
+      <label for="audit-type">Rubrique</label>
+      <select id="audit-type" formControlName="entityType">
+        <option value="">Toutes</option>
+        @for (type of entityTypes; track type[0]) {
+          <option [value]="type[0]">{{ type[1] }}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label for="audit-outcome">Résultat</label>
+      <select id="audit-outcome" formControlName="outcome">
+        <option value="">Tous</option>
+        <option value="SUCCESS">Réussite</option>
+        <option value="FAILURE">Échec</option>
+      </select>
+    </div>
+    <div>
+      <label for="audit-from">Du</label>
+      <input nz-input id="audit-from" type="date" formControlName="from" />
+    </div>
+    <div>
+      <label for="audit-to">Au</label>
+      <input nz-input id="audit-to" type="date" formControlName="to" />
+    </div>
+  </form>
+
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Opération</th>
+          <th>Auteur</th>
+          <th>Date</th>
+          <th>Détail</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (event of events(); track event.id) {
+          <tr [class.failure]="event.outcome === 'FAILURE'">
+            <td>
+              <strong>{{ label(event) }}</strong>
+              <small>{{ category(event) }} · {{ event.action }}</small>
+              @if (event.outcome === 'FAILURE') {
+                <small class="failure-reason"
+                  >Échec{{ event.reason ? ' : ' + event.reason : '' }}</small
+                >
+              }
+            </td>
+            <td>{{ actor(event) }}</td>
+            <td>
+              {{
+                event.occurredAt
+                  | displayDate: store.context.dateFormat() + ' à HH:mm' : store.context.timezone()
+              }}
+            </td>
+            <td>
+              @if (event.beforeData || event.afterData) {
+                <details>
+                  <summary>Avant / après</summary>
+                  <div class="snapshots">
+                    <div>
+                      <b>Avant</b>
+                      <pre>{{ pretty(event.beforeData) }}</pre>
+                    </div>
+                    <div>
+                      <b>Après</b>
+                      <pre>{{ pretty(event.afterData) }}</pre>
+                    </div>
+                  </div>
+                </details>
+              } @else {
+                —
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="4" class="empty">
+              {{ loading() ? 'Chargement…' : 'Aucune opération pour ces critères.' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pager">
+    <span>{{ total() }} événement(s)</span>
+    <nz-pagination
+      [nzTotal]="total()"
+      [nzPageSize]="pageSize"
+      [nzPageIndex]="page()"
+      (nzPageIndexChange)="goToPage($event)"
+    />
+  </div>
+</section>

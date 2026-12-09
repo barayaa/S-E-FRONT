@@ -1,0 +1,210 @@
+<binov-page-header
+  title="Journal d’audit"
+  description="Historique des opérations de l’administration centrale, agrégé en lecture seule depuis les registres existants."
+>
+  <button nz-button type="button" (click)="store.load(true)" [disabled]="store.loading()">
+    <binov-icon name="refresh" /> Actualiser
+  </button>
+  <button nz-button type="button" (click)="export()" [disabled]="!filtered().length">
+    Exporter en CSV
+  </button>
+</binov-page-header>
+<p class="notice info">
+  Ce journal local ne constitue pas un audit serveur sécurisé. Il ne contient aucune donnée métier
+  des organisations clientes.
+</p>
+<div class="audit-layout" [class.with-detail]="selected()">
+  <section class="panel">
+    <form
+      class="filters"
+      [formGroup]="filters"
+      (submit)="$event.preventDefault()"
+      aria-label="Recherche et filtres du journal"
+    >
+      <div class="search">
+        <label for="audit-search">Rechercher</label
+        ><input
+          nz-input
+          id="audit-search"
+          formControlName="search"
+          type="search"
+          placeholder="Événement, objet ou acteur"
+        />
+      </div>
+      <div>
+        <label for="audit-category">Catégorie</label
+        ><select id="audit-category" formControlName="category">
+          <option value="">Toutes</option>
+          @for (key of categoryKeys; track key) {
+            <option [value]="key">{{ categories[key] }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label for="audit-actor">Acteur</label
+        ><select id="audit-actor" formControlName="actor">
+          <option value="">Tous</option>
+          @for (actor of actors(); track actor) {
+            <option [value]="actor">{{ actor }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label for="audit-from">Du</label
+        ><input
+          id="audit-from"
+          type="date"
+          formControlName="from"
+          [attr.aria-invalid]="rangeInvalid()"
+        />
+      </div>
+      <div>
+        <label for="audit-to">Au</label
+        ><input
+          id="audit-to"
+          type="date"
+          formControlName="to"
+          [attr.aria-invalid]="rangeInvalid()"
+        />
+      </div>
+      <button type="button" class="text-action" (click)="reset()">Réinitialiser</button>
+    </form>
+    @if (rangeInvalid()) {
+      <p class="notice error range" role="alert">La date de début doit précéder la date de fin.</p>
+    }
+    @if (store.loading() && !store.entries().length) {
+      <binov-loading-state />
+    } @else if (store.error()) {
+      <binov-empty-state title="Journal indisponible" [description]="store.error()"
+        ><button nz-button (click)="store.load(true)">Réessayer</button></binov-empty-state
+      >
+    } @else if (!filtered().length) {
+      <binov-empty-state
+        title="Aucun événement"
+        description="Aucun événement ne correspond à la recherche ou aux filtres."
+        ><button nz-button (click)="reset()">Effacer les filtres</button></binov-empty-state
+      >
+    } @else {
+      <div class="table-scroll" tabindex="0" aria-label="Tableau défilant du journal d’audit">
+        <table>
+          <caption class="sr-only">
+            Événements d’audit centraux
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">
+                <button
+                  type="button"
+                  class="sort"
+                  (click)="newestFirst.set(!newestFirst()); page.set(1)"
+                  [attr.aria-label]="
+                    'Trier par date, ordre ' + (newestFirst() ? 'décroissant' : 'croissant')
+                  "
+                >
+                  Date ({{ newestFirst() ? 'récentes d’abord' : 'anciennes d’abord' }})
+                </button>
+              </th>
+              <th scope="col">Catégorie</th>
+              <th scope="col">Événement</th>
+              <th scope="col">Acteur</th>
+              <th scope="col">Détail</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of rows(); track entry.id) {
+              <tr [class.current]="entry.id === selected()?.id">
+                <td class="nowrap">{{ entry.date | displayDate: dateTime() : timeZone() }}</td>
+                <td><binov-status-badge [label]="categories[entry.category]" tone="neutral" /></td>
+                <td>
+                  <strong>{{ entry.title }}</strong
+                  ><small>{{ entry.object }}</small>
+                </td>
+                <td>{{ entry.actor }}</td>
+                <td>
+                  <button
+                    type="button"
+                    class="text-action"
+                    (click)="selectedId.set(entry.id)"
+                    [attr.aria-label]="'Afficher le détail de ' + entry.title"
+                  >
+                    Détail
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="table-footer">
+        <span role="status" aria-live="polite">{{ filtered().length }} événement(s)</span
+        ><nz-pagination
+          [nzPageIndex]="page()"
+          (nzPageIndexChange)="page.set($event)"
+          [nzTotal]="filtered().length"
+          [nzPageSize]="pageSize()"
+          nzSize="small"
+        />
+      </div>
+    }
+  </section>
+  @if (selected(); as entry) {
+    <aside class="panel section detail" aria-label="Détail de l’événement">
+      <div class="head">
+        <h2>Détail de l’événement</h2>
+        <button type="button" class="text-action" (click)="selectedId.set(null)">Fermer</button>
+      </div>
+      <dl>
+        <div>
+          <dt>Événement</dt>
+          <dd>{{ entry.title }}</dd>
+        </div>
+        <div>
+          <dt>Date</dt>
+          <dd>{{ entry.date | displayDate: dateTime() : timeZone() }}</dd>
+        </div>
+        <div>
+          <dt>Catégorie</dt>
+          <dd>{{ categories[entry.category] }}</dd>
+        </div>
+        <div>
+          <dt>Acteur</dt>
+          <dd>{{ entry.actor }}</dd>
+        </div>
+        <div>
+          <dt>Objet</dt>
+          <dd>{{ entry.object }}</dd>
+        </div>
+        <div>
+          <dt>Détail</dt>
+          <dd>{{ entry.detail || '—' }}</dd>
+        </div>
+      </dl>
+      @if (entry.before || entry.after) {
+        <h3>Avant / après</h3>
+        <table class="diff">
+          <thead>
+            <tr>
+              <th scope="col">Champ</th>
+              <th scope="col">Avant</th>
+              <th scope="col">Après</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (key of keys(entry.after ?? entry.before); track key) {
+              <tr>
+                <th scope="row">{{ key }}</th>
+                <td>{{ entry.before?.[key] ?? '—' }}</td>
+                <td>{{ entry.after?.[key] ?? '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="muted">Aucune valeur avant/après n’est enregistrée pour cet événement.</p>
+      }
+      @if (entry.link) {
+        <a class="text-action object-link" [routerLink]="entry.link">Ouvrir l’objet concerné</a>
+      }
+    </aside>
+  }
+</div>

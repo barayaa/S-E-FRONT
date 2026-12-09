@@ -1,0 +1,158 @@
+<binov-page-header
+  title="Catalogue des modules"
+  description="Gérez les capacités du produit et leurs dépendances."
+>
+  <a nz-button nzType="primary" routerLink="nouveau"><binov-icon name="plus" /> Nouveau module</a>
+</binov-page-header>
+
+<form
+  class="catalog-filters"
+  [formGroup]="filters"
+  (submit)="$event.preventDefault()"
+  aria-label="Rechercher et filtrer les modules"
+>
+  <div class="search">
+    <label for="module-search">Rechercher</label
+    ><input
+      nz-input
+      id="module-search"
+      type="search"
+      formControlName="search"
+      placeholder="Code, nom ou fonctionnalité…"
+    />
+  </div>
+  <div>
+    <label for="module-category">Catégorie</label
+    ><select id="module-category" formControlName="category">
+      <option value="">Toutes</option>
+      <option value="base">Base</option>
+      <option value="complementary">Complémentaire</option>
+    </select>
+  </div>
+  <div>
+    <label for="module-development">Développement</label
+    ><select id="module-development" formControlName="development">
+      <option value="">Tous les états</option>
+      @for (key of developmentKeys; track key) {
+        <option [value]="key">{{ development[key].label }}</option>
+      }
+    </select>
+  </div>
+  <div>
+    <label for="module-publication">{{ store.commercial.contextLabel }}</label
+    ><select id="module-publication" formControlName="publication">
+      <option value="">Tous les états</option>
+      @for (key of publicationKeys; track key) {
+        <option [value]="key">{{ publication[key].label }}</option>
+      }
+    </select>
+  </div>
+  <div>
+    <label for="module-availability">Disponibilité technique</label
+    ><select id="module-availability" formControlName="availability">
+      <option value="">Tous les états</option>
+      @for (key of availabilityKeys; track key) {
+        <option [value]="key">{{ availability[key].label }}</option>
+      }
+    </select>
+  </div>
+  <button type="button" class="text-action" (click)="reset()">Réinitialiser</button>
+</form>
+<div class="catalog-meta">
+  <span role="status" aria-live="polite"
+    >{{ filtered().length }} module(s) sur {{ store.summary().total }} référencés
+    @if (store.loaded()) {
+      · {{ store.summary().published }} {{ store.commercial.publishedCountLabel }}
+    }</span
+  ><button
+    type="button"
+    class="text-action"
+    (click)="store.load(true)"
+    [disabled]="store.loading()"
+  >
+    <binov-icon name="refresh" /> Actualiser
+  </button>
+</div>
+@if (store.loading()) {
+  <binov-loading-state />
+} @else if (store.error()) {
+  <binov-empty-state title="Catalogue indisponible" [description]="store.error()"
+    ><button nz-button (click)="store.load(true)">Réessayer</button></binov-empty-state
+  >
+} @else if (!filtered().length) {
+  <binov-empty-state
+    [title]="store.summary().total ? 'Aucun module trouvé' : 'Le catalogue est vide'"
+    [description]="
+      store.summary().total
+        ? 'Essayez un autre terme ou élargissez les filtres.'
+        : 'Déclarez une première capacité pour enrichir votre référentiel produit.'
+    "
+    ><button nz-button (click)="reset()">Effacer les filtres</button
+    ><a nz-button nzType="primary" routerLink="nouveau">Nouveau module</a></binov-empty-state
+  >
+} @else {
+  @for (group of groups(); track group.key) {
+    <section class="module-group" [attr.aria-labelledby]="'group-' + group.key">
+      <div class="group-heading">
+        <span class="group-mark" [class.complementary]="group.key === 'complementary'"></span>
+        <div>
+          <h2 [id]="'group-' + group.key">
+            {{ group.title }} <span>{{ group.modules.length }}</span>
+          </h2>
+          <p>{{ group.description }}</p>
+        </div>
+      </div>
+      <div class="module-grid">
+        @for (module of group.modules; track module.id) {
+          <article class="module-card" [class.complementary]="module.category === 'complementary'">
+            <div class="card-top">
+              <span class="module-icon"><binov-icon [name]="module.icon" /></span
+              ><span class="module-code">{{ module.code }}</span>
+            </div>
+
+            <h3>
+              <a [routerLink]="[module.id]">{{ module.name }}</a>
+            </h3>
+            <p class="description">{{ module.description }}</p>
+            <ul class="feature-preview">
+              @for (feature of module.features.slice(0, 2); track $index) {
+                <li><binov-icon name="check" /> {{ feature }}</li>
+              }
+            </ul>
+            <div class="module-state">
+              <binov-status-badge
+                [label]="development[module.development].label"
+                [tone]="development[module.development].tone"
+              /><binov-status-badge
+                [label]="store.commercial.publicationBadge(module).label"
+                [tone]="store.commercial.publicationBadge(module).tone"
+              />
+            </div>
+            <p class="technical-state">
+              <span [class.ready]="module.availability === 'validated'"></span> Technique :
+              {{ availability[module.availability].label }}
+            </p>
+            <div class="prerequisites">
+              <span>Prérequis obligatoires</span>
+              <div>
+                @if (module.dependencies.length) {
+                  @for (dependency of module.dependencies; track dependency.moduleId) {
+                    <a [routerLink]="[dependency.moduleId]">{{
+                      store.find(dependency.moduleId)?.code ?? 'Référence absente'
+                    }}</a>
+                  }
+                  <small>Propositions à valider</small>
+                } @else {
+                  <small>Aucun prérequis renseigné</small>
+                }
+              </div>
+            </div>
+            <a class="card-link" [routerLink]="[module.id]"
+              >Voir le module <span class="sr-only">de {{ module.code }}</span></a
+            >
+          </article>
+        }
+      </div>
+    </section>
+  }
+}

@@ -1,0 +1,84 @@
+@if (selected(); as report) {
+  <button class="back" type="button" (click)="selectedId.set('')">Historique des rapports</button>
+  <section class="panel">
+    <div class="bar">
+      <h2>{{ report.title }}</h2>
+      <div class="actions">
+        <button nz-button type="button" (click)="print()">Imprimer / enregistrer en PDF</button>
+        @if (store.can('export')) {
+          <button nz-button type="button" (click)="exportCsv()">Exporter la synthèse (CSV)</button>
+        }
+      </div>
+    </div>
+    <binov-report-preview
+      [report]="report"
+      [author]="report.author"
+      [createdAt]="report.createdAt"
+      [dateFormat]="store.context.dateFormat()"
+    />
+  </section>
+} @else if (rows().length) {
+  <section class="panel">
+    <h2>Rapports générés</h2>
+    <p class="lead">Chaque rapport conserve les chiffres calculés au moment de sa génération.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Titre</th>
+            <th scope="col">Modèle</th>
+            <th scope="col">Périmètre</th>
+            <th scope="col">Période</th>
+            <th scope="col">Auteur</th>
+            <th scope="col">Généré le</th>
+            <th scope="col"><span class="sr">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (report of rows(); track report.id) {
+            <tr>
+              <td>
+                <strong>{{ report.title }}</strong>
+              </td>
+              <td>{{ templates[report.template] }}</td>
+              <td>{{ report.content.scope?.label ?? '—' }}</td>
+              <td>
+                @if (report.period.from || report.period.to) {
+                  <span
+                    >{{ report.period.from | displayDate: store.context.dateFormat() }} au
+                    {{ report.period.to | displayDate: store.context.dateFormat() }}</span
+                  >
+                } @else {
+                  <span>Toute la durée</span>
+                }
+              </td>
+              <td>{{ report.author || '—' }}</td>
+              <td>{{ report.createdAt | displayDate: store.context.dateFormat() }}</td>
+              <td>
+                <button nz-button nzType="link" type="button" (click)="selectedId.set(report.id)">
+                  Ouvrir
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination">
+      <nz-pagination
+        [nzPageIndex]="shownPage()"
+        [nzTotal]="store.reports().length"
+        [nzPageSize]="10"
+        (nzPageIndexChange)="page.set($event)"
+      />
+    </div>
+  </section>
+} @else {
+  <section class="empty">
+    <h2>Aucun rapport généré</h2>
+    <p>
+      Les rapports que vous générez pour ce projet apparaîtront ici avec leur période, leur auteur
+      et leur date.
+    </p>
+  </section>
+}

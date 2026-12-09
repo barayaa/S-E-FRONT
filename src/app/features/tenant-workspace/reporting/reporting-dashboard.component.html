@@ -1,0 +1,274 @@
+<section class="filters" aria-label="Période d’analyse">
+  <form [formGroup]="filters" class="period">
+    <label>Du<input type="date" formControlName="from" [max]="period().to" /></label
+    ><label>Au<input type="date" formControlName="to" [min]="period().from" /></label
+    ><button
+      nz-button
+      type="button"
+      (click)="resetPeriod()"
+      [disabled]="!period().from && !period().to"
+    >
+      Toute la période
+    </button>
+    @if (store.scopeOptions().length) {
+      <label
+        >Périmètre<select formControlName="scope">
+          <option value="">Tout le projet</option>
+          @for (option of store.scopeOptions(); track option.id) {
+            <option [value]="option.id">{{ option.text }}</option>
+          }
+        </select></label
+      >
+    }
+  </form>
+  <div class="side">
+    <button nz-button type="button" (click)="store.refresh()">Actualiser les données</button>
+    @if (store.can('export')) {
+      <button nz-button type="button" (click)="exportCsv()" [disabled]="!content()">
+        Exporter la synthèse (CSV)
+      </button>
+    }
+  </div>
+</section>
+@if (periodError()) {
+  <p class="error" role="alert">{{ periodError() }}</p>
+}
+@if (message()) {
+  <p class="error" role="alert">{{ message() }}</p>
+}
+@if (content(); as data) {
+  @if (data.notices.length) {
+    <p class="warning" role="status">
+      Certaines données n’ont pas pu être lues : {{ data.notices.join(' · ') }}
+    </p>
+  }
+  @if (data.scope; as scope) {
+    <section class="block" aria-labelledby="block-scope">
+      <h2 id="block-scope">Périmètre et budget</h2>
+      <binov-reporting-scope [scope]="scope" />
+    </section>
+  }
+  <div class="kpis">
+    @if (data.access.M05) {
+      <div>
+        <span>Activités sur la période</span><strong>{{ data.counts.activities }}</strong
+        ><small
+          >{{ data.counts.completed }} terminées · {{ data.counts.late }} en retard ·
+          {{ data.counts.blocked }} bloquées</small
+        >
+      </div>
+    }
+    @if (data.access.M03) {
+      <div>
+        <span>Indicateurs suivis</span><strong>{{ data.counts.indicators }}</strong
+        ><small>{{ data.counts.indicatorsWithData }} avec mesure validée sur la période</small>
+      </div>
+    }
+    @for (total of data.finances; track total.currency) {
+      <div>
+        <span>Budget {{ total.currency }}</span
+        ><strong>{{ total.budget | currency: total.currency : 'code' : '1.0-0' : 'fr' }}</strong
+        ><small
+          >Déclaré : {{ total.spent | currency: total.currency : 'code' : '1.0-0' : 'fr' }}
+          @if (total.rate !== null) {
+            · {{ format(total.rate) }} %
+          }
+        </small>
+      </div>
+    }
+  </div>
+  <section class="block" aria-labelledby="block-indicators">
+    <h2 id="block-indicators">Cibles et réalisations</h2>
+    @if (!data.access.M03) {
+      <p class="notice">
+        Le module Indicateurs n’est pas accessible avec vos droits : ce bloc ne peut pas être
+        affiché.
+      </p>
+    } @else if (!data.indicators.length) {
+      <p class="notice">
+        {{
+          data.scope && !data.scope.whole
+            ? 'Aucun indicateur n’est rattaché à ce périmètre : un indicateur suit le résultat du cadre logique auquel il est lié.'
+            : 'Aucun indicateur n’est défini pour ce projet.'
+        }}
+        Créez-en dans le module Indicateurs pour comparer cibles et réalisations.
+      </p>
+    } @else {
+      @if (barRows().length) {
+        <binov-reporting-bars [rows]="barRows()" />
+        <p class="hint">
+          Chaque indicateur est tracé à sa propre échelle : la comparaison porte sur la cible et la
+          réalisation validée d’un même indicateur.
+        </p>
+      } @else {
+        <p class="notice">
+          Aucun indicateur numérique ne cumule une cible et une mesure validée sur la période.
+        </p>
+      }
+      <details class="table-alt">
+        <summary>Afficher les valeurs en tableau</summary>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Indicateur</th>
+                <th scope="col">Référence</th>
+                <th scope="col">Cible</th>
+                <th scope="col">Réalisation validée</th>
+                <th scope="col">Progression vers la cible</th>
+                <th scope="col">Mesures validées</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of data.indicators; track row.id) {
+                <tr>
+                  <td>
+                    <strong>{{ row.code }}</strong> {{ row.name }}
+                  </td>
+                  <td>{{ format(row.baseline, 2) }}</td>
+                  <td>{{ row.target === null ? row.targetText || '—' : format(row.target, 2) }}</td>
+                  <td>{{ row.qualitative ? 'Qualitatif' : format(row.actual, 2) }}</td>
+                  <td>{{ row.progress === null ? '—' : format(row.progress) + ' %' }}</td>
+                  <td>{{ row.validated }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </details>
+    }
+  </section>
+  @if (data.access.M03 && numericIndicators().length) {
+    <section class="block" aria-labelledby="block-trend">
+      <h2 id="block-trend">Évolution des mesures validées</h2>
+      <form [formGroup]="filters" class="picker">
+        <label
+          >Indicateur<select formControlName="indicatorId">
+            @for (item of numericIndicators(); track item.id) {
+              <option [value]="item.id" [selected]="item.id === chosen()?.id">
+                {{ item.code }} · {{ item.name }}
+              </option>
+            }
+          </select></label
+        >
+      </form>
+      @if (chosen(); as indicator) {
+        <binov-reporting-line [indicator]="indicator" [measurements]="chosenMeasurements()" />
+      }
+    </section>
+  }
+  <section class="block" aria-labelledby="block-execution">
+    <h2 id="block-execution">Exécution et budget</h2>
+    @if (!data.access.M05) {
+      <p class="notice">
+        Le module Suivi de l’exécution n’est pas accessible avec vos droits : ce bloc ne peut pas
+        être affiché.
+      </p>
+    } @else if (!data.activities.length) {
+      <p class="notice">
+        {{
+          data.scope && !data.scope.whole
+            ? 'Aucune activité de ce périmètre ne chevauche la période choisie.'
+            : 'Aucune activité ne chevauche la période choisie.'
+        }}
+      </p>
+    } @else {
+      @if (data.finances.length) {
+        <div class="table-wrap">
+          <table>
+            <caption>
+              Budget et dépenses déclarées, par devise (aucune conversion)
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Devise</th>
+                <th scope="col">Budget prévu</th>
+                <th scope="col">Dépenses déclarées</th>
+                <th scope="col">Dépenses validées</th>
+                <th scope="col">Consommation</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of data.finances; track row.currency) {
+                <tr>
+                  <td>{{ row.currency }}</td>
+                  <td>{{ row.budget | currency: row.currency : 'code' : '1.0-2' : 'fr' }}</td>
+                  <td>{{ row.spent | currency: row.currency : 'code' : '1.0-2' : 'fr' }}</td>
+                  <td>
+                    {{ row.validatedSpent | currency: row.currency : 'code' : '1.0-2' : 'fr' }}
+                  </td>
+                  <td>{{ row.rate === null ? '—' : format(row.rate) + ' %' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      <div class="table-wrap">
+        <table>
+          <caption>
+            Activités de la période
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Activité</th>
+              <th scope="col">État</th>
+              <th scope="col">Avancement déclaré</th>
+              <th scope="col">Fin prévue</th>
+              <th scope="col">Validation</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of data.activities; track row.id) {
+              <tr>
+                <td>
+                  <strong>{{ row.code }}</strong> {{ row.name }}
+                </td>
+                <td>
+                  {{ row.status }}
+                  @if (row.late) {
+                    · <span class="late">en retard</span>
+                  }
+                </td>
+                <td>{{ row.declaredProgress }} %</td>
+                <td>{{ row.endDate | displayDate: store.context.dateFormat() }}</td>
+                <td>{{ row.validation }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">
+        L’avancement affiché est déclaré activité par activité ; aucun avancement global n’est
+        calculé.
+      </p>
+    }
+  </section>
+  <section class="block" aria-labelledby="block-framework">
+    <h2 id="block-framework">Cadre logique</h2>
+    @if (!data.access.M02) {
+      <p class="notice">
+        Le module Cadre logique n’est pas accessible avec vos droits : ce bloc ne peut pas être
+        affiché.
+      </p>
+    } @else if (!data.framework) {
+      <p class="notice">Aucun cadre logique n’est défini pour ce projet.</p>
+    } @else {
+      <p class="hint">
+        Version {{ data.framework.status }}
+        @if (data.framework.objective) {
+          · {{ data.framework.objective }}
+        }
+      </p>
+      <ul class="levels">
+        @for (level of data.framework.levels; track level.label) {
+          <li>
+            <strong>{{ level.count }}</strong> {{ level.label }}
+          </li>
+        }
+      </ul>
+    }
+  </section>
+} @else if (!periodError()) {
+  <p class="notice">Les données du projet ne sont pas disponibles.</p>
+}

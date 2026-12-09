@@ -1,0 +1,139 @@
+<binov-page-header
+  title="Paramètres"
+  description="Réglages généraux de la plateforme, profil de l’utilisateur connecté et supervision des environnements."
+/>
+@if (message()) {
+  <p class="notice success" role="status">{{ message() }}</p>
+}
+@if (error()) {
+  <p class="notice error" role="alert">{{ error() }}</p>
+}
+<div class="settings-grid">
+  <form class="panel section" [formGroup]="platform" (ngSubmit)="savePlatform()" novalidate>
+    <h2>Paramètres généraux</h2>
+    <p>
+      Valeurs locales appliquées à l’affichage des dates et aux alertes. La validité d’invitation
+      s’appliquera aux nouvelles invitations lorsque le service central la prendra en charge.
+    </p>
+    <div class="field">
+      <label for="set-name">Nom affiché du produit</label
+      ><input nz-input id="set-name" formControlName="productName" />
+      @if (invalid(platform, 'productName')) {
+        <small class="error">Saisissez un nom de 2 à 60 caractères.</small>
+      }
+    </div>
+    <div class="two">
+      <div class="field">
+        <label for="set-tz">Fuseau horaire par défaut</label
+        ><select id="set-tz" formControlName="timeZone">
+          @for (zone of timeZones; track zone.value) {
+            <option [value]="zone.value">{{ zone.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="set-format">Format de date par défaut</label
+        ><select id="set-format" formControlName="dateFormat">
+          @for (format of dateFormats; track format.value) {
+            <option [value]="format.value">{{ format.label }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="set-lang">Langue</label
+      ><select id="set-lang" formControlName="language">
+        <option value="fr">Français</option>
+      </select>
+    </div>
+    <div class="two">
+      <div class="field">
+        <label for="set-invite">Validité par défaut d’une invitation (jours)</label
+        ><input nz-input id="set-invite" type="number" formControlName="invitationValidityDays" />
+        @if (invalid(platform, 'invitationValidityDays')) {
+          <small class="error">Entier de 1 à 90.</small>
+        }
+      </div>
+      <div class="field">
+        <label for="set-alert">Seuil d’alerte d’échéance de licence (jours)</label
+        ><input nz-input id="set-alert" type="number" formControlName="licenseAlertDays" />
+        @if (invalid(platform, 'licenseAlertDays')) {
+          <small class="error">Entier de 1 à 365.</small>
+        }
+      </div>
+    </div>
+    <div class="form-actions">
+      <button
+        nz-button
+        type="button"
+        (click)="platform.reset(store.settings()); platform.markAsPristine()"
+        [disabled]="platform.pristine"
+      >
+        Annuler les modifications</button
+      ><button nz-button nzType="primary" type="submit" [disabled]="platform.pristine">
+        Enregistrer
+      </button>
+    </div>
+  </form>
+  <div class="stack">
+    <form class="panel section" [formGroup]="profile" (ngSubmit)="saveProfile()" novalidate>
+      <h2>Mon profil</h2>
+      @if (current(); as me) {
+        <p>{{ me.id }} · {{ me.roleIds.map(roleName).join(', ') }}</p>
+      } @else {
+        <p>Profil en cours de chargement.</p>
+      }
+      <div class="field">
+        <label for="me-name">Nom complet</label
+        ><input nz-input id="me-name" formControlName="name" />
+        @if (invalid(profile, 'name')) {
+          <small class="error">Saisissez un nom de 2 à 120 caractères.</small>
+        }
+      </div>
+      <div class="field">
+        <label for="me-email">Email professionnel</label
+        ><input nz-input id="me-email" type="email" formControlName="email" />
+        @if (invalid(profile, 'email')) {
+          <small class="error">Saisissez un email valide.</small>
+        }
+      </div>
+      <div class="form-actions">
+        <button
+          nz-button
+          nzType="primary"
+          type="submit"
+          [disabled]="profile.pristine || !current()"
+        >
+          Enregistrer le profil
+        </button>
+      </div>
+    </form>
+    <form class="panel section" [formGroup]="preferences" (ngSubmit)="savePreferences()">
+      <h2>Mes préférences</h2>
+      <p>Propres à votre session, non conservées après rechargement.</p>
+      <div class="field">
+        <label for="pref-size">Lignes par page du journal d’audit</label
+        ><select id="pref-size" formControlName="pageSize">
+          <option [ngValue]="10">10</option>
+          <option [ngValue]="25">25</option>
+          <option [ngValue]="50">50</option>
+        </select>
+      </div>
+      <fieldset class="checks">
+        <legend class="sr-only">Notifications</legend>
+        <label
+          ><input type="checkbox" formControlName="showInfoAlerts" /><span
+            >Afficher les alertes d’information (invitations en attente, provisionnements en
+            cours)</span
+          ></label
+        >
+      </fieldset>
+      <div class="form-actions">
+        <button nz-button nzType="primary" type="submit" [disabled]="preferences.pristine">
+          Enregistrer les préférences
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+<section class="panel section env"><binov-environments-overview /></section>

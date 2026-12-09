@@ -1,0 +1,121 @@
+<binov-page-header
+  title="Utilisateurs BINOV"
+  description="Équipe interne de l’administration centrale, distincte des utilisateurs des organisations clientes."
+>
+  <a nz-button routerLink="roles">Rôles et permissions</a>
+  <a nz-button nzType="primary" routerLink="nouveau"
+    ><binov-icon name="plus" /> Inviter un utilisateur</a
+  >
+</binov-page-header>
+<section class="panel">
+  <form
+    class="filters"
+    [formGroup]="filters"
+    (submit)="$event.preventDefault()"
+    aria-label="Recherche et filtres des utilisateurs BINOV"
+  >
+    <div class="search">
+      <label for="user-search">Rechercher</label
+      ><input
+        nz-input
+        id="user-search"
+        formControlName="search"
+        type="search"
+        placeholder="Nom, email ou rôle"
+      />
+    </div>
+    <div>
+      <label for="user-state">Statut</label
+      ><select id="user-state" formControlName="state">
+        <option value="">Tous les statuts</option>
+        <option value="active">Actif</option>
+        <option value="inactive">Désactivé</option>
+      </select>
+    </div>
+    <div>
+      <label for="user-role">Rôle</label
+      ><select id="user-role" formControlName="role">
+        <option value="">Tous les rôles</option>
+        @for (role of roles; track role.id) {
+          <option [value]="role.id">{{ role.name }}</option>
+        }
+      </select>
+    </div>
+    <button type="button" class="text-action" (click)="reset()">Réinitialiser</button>
+  </form>
+  @if (store.loading()) {
+    <binov-loading-state />
+  } @else if (store.error()) {
+    <binov-empty-state title="Utilisateurs indisponibles" [description]="store.error()"
+      ><button nz-button (click)="store.load(true)">Réessayer</button></binov-empty-state
+    >
+  } @else if (!filtered().length) {
+    <binov-empty-state
+      title="Aucun utilisateur trouvé"
+      description="Modifiez la recherche ou les filtres."
+      ><button nz-button (click)="reset()">Effacer les filtres</button></binov-empty-state
+    >
+  } @else {
+    <div class="table-scroll" tabindex="0" aria-label="Tableau défilant des utilisateurs BINOV">
+      <table>
+        <caption class="sr-only">
+          Utilisateurs BINOV, rôles et statuts
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Utilisateur</th>
+            <th scope="col">Rôles</th>
+            <th scope="col">Statut</th>
+            <th scope="col">Dernière modification</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of rows(); track user.id) {
+            <tr>
+              <td>
+                <a [routerLink]="[user.id]"
+                  ><strong>{{ user.name }}</strong></a
+                >
+                @if (user.id === store.currentUserId) {
+                  <span class="muted">(vous)</span>
+                }
+                <small>{{ user.email }}</small>
+              </td>
+              <td>
+                @for (id of user.roleIds; track id) {
+                  <span class="role-line">{{ roleName(id) }}</span>
+                }
+              </td>
+              <td>
+                <binov-status-badge
+                  [label]="states[user.state].label"
+                  [tone]="states[user.state].tone"
+                />
+              </td>
+              <td>{{ user.updatedAt | displayDate: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>
+                <a
+                  class="text-action"
+                  [routerLink]="[user.id]"
+                  [attr.aria-label]="'Consulter la fiche de ' + user.name"
+                  >Consulter</a
+                >
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="table-footer">
+      <span role="status" aria-live="polite">{{ filtered().length }} utilisateur(s)</span
+      ><nz-pagination
+        [nzPageIndex]="page()"
+        (nzPageIndexChange)="page.set($event)"
+        [nzTotal]="filtered().length"
+        [nzPageSize]="pageSize"
+        nzSize="small"
+      />
+    </div>
+  }
+</section>

@@ -1,0 +1,219 @@
+<a
+  class="back-link"
+  [routerLink]="
+    editing() ? ['/platform-admin/organisations', id()] : ['/platform-admin/organisations']
+  "
+>
+  {{ editing() ? 'Retour à la fiche' : 'Toutes les organisations' }}</a
+>
+<binov-page-header
+  [title]="editing() ? 'Modifier les informations' : 'Nouvelle organisation'"
+  [description]="
+    editing()
+      ? 'Actualisez les coordonnées administratives de l’organisation.'
+      : 'Enregistrez votre client avant de préparer son environnement.'
+  "
+/>
+@if (store.loading()) {
+  <binov-loading-state />
+} @else if (store.error()) {
+  <div role="alert" class="notice">
+    {{ store.error() }} <button nz-button (click)="store.load(true)">Réessayer</button>
+  </div>
+} @else if (editing() && !organization()) {
+  <binov-empty-state
+    title="Organisation introuvable"
+    description="Vérifiez l’identifiant ou revenez à la liste."
+    ><a nz-button routerLink="/platform-admin/organisations"
+      >Revenir à la liste</a
+    ></binov-empty-state
+  >
+} @else if (organization()?.status === 'archived') {
+  <binov-empty-state
+    title="Dossier archivé"
+    description="Restaurez le dossier pour modifier ses informations."
+    ><a
+      nz-button
+      [routerLink]="['/platform-admin/organisations', id()]"
+      [queryParams]="{ section: 'lifecycle' }"
+      >Consulter l’archive</a
+    ></binov-empty-state
+  >
+} @else {
+  @if (!editing()) {
+    <ol class="steps" aria-label="Étapes d’ouverture de l’organisation">
+      <li class="current" aria-current="step">
+        <span>1</span>
+        <div><strong>Informations générales</strong><small>Identité et contact</small></div>
+      </li>
+      <li>
+        <span>2</span>
+        <div><strong>Licence et modules</strong><small>À configurer</small></div>
+      </li>
+      <li>
+        <span>3</span>
+        <div><strong>Provisionnement</strong><small>À configurer</small></div>
+      </li>
+      <li>
+        <span>4</span>
+        <div><strong>Invitation et activation</strong><small>À configurer</small></div>
+      </li>
+    </ol>
+  }
+  <div class="editor-layout">
+    <form
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      novalidate
+      aria-label="Informations générales de l’organisation"
+    >
+      <div class="panel form-panel">
+        <div class="section-heading">
+          <span class="section-number">01</span>
+          <div>
+            <h2>Identité et coordonnées</h2>
+            <p>Les champs marqués d’un astérisque (*) sont obligatoires.</p>
+          </div>
+        </div>
+        <div class="field-grid">
+          @for (field of generalFields; track field.key) {
+            <div class="field" [class.full]="field.key === 'name' || field.key === 'address'">
+              <label [for]="field.key"
+                >{{ field.label }}
+                @if (field.required) {
+                  <span aria-hidden="true">*</span>
+                }
+              </label>
+              <input
+                nz-input
+                [id]="field.key"
+                [type]="field.type ?? 'text'"
+                [formControlName]="field.key"
+                [placeholder]="field.placeholder ?? ''"
+                [autocomplete]="'section-organization ' + field.autocomplete"
+                [attr.aria-required]="field.required ? 'true' : null"
+                [attr.aria-invalid]="invalid(field.key)"
+                [attr.aria-describedby]="invalid(field.key) ? field.key + '-error' : null"
+              />
+              @if (invalid(field.key)) {
+                <p class="field-error" [id]="field.key + '-error'">
+                  {{ validationMessage(field.key) }}
+                </p>
+              }
+            </div>
+            @if (field.key === 'acronym') {
+              <div class="field">
+                <label for="type">Type d’organisation <span aria-hidden="true">*</span></label
+                ><select
+                  id="type"
+                  formControlName="type"
+                  aria-required="true"
+                  [attr.aria-invalid]="invalid('type')"
+                  [attr.aria-describedby]="invalid('type') ? 'type-error' : null"
+                >
+                  <option value="">Sélectionner un type</option>
+                  @for (type of types; track type) {
+                    <option [value]="type">{{ type }}</option>
+                  }
+                </select>
+                @if (invalid('type')) {
+                  <p class="field-error" id="type-error">{{ validationMessage('type') }}</p>
+                }
+              </div>
+            }
+          }
+        </div>
+        <div class="section-heading contact-heading">
+          <span class="section-number">02</span>
+          <div>
+            <h2>Contact principal</h2>
+            <p>
+              Un interlocuteur administratif. Aucun compte ni invitation n’est créé à cette étape.
+            </p>
+          </div>
+        </div>
+        <div class="field-grid">
+          @for (field of contactFields; track field.key) {
+            <div class="field">
+              <label [for]="field.key"
+                >{{ field.label }}
+                @if (field.required) {
+                  <span aria-hidden="true">*</span>
+                }
+              </label>
+              <input
+                nz-input
+                [id]="field.key"
+                [type]="field.type ?? 'text'"
+                [formControlName]="field.key"
+                [autocomplete]="'section-contact ' + field.autocomplete"
+                [attr.aria-required]="field.required ? 'true' : null"
+                [attr.aria-invalid]="invalid(field.key)"
+                [attr.aria-describedby]="invalid(field.key) ? field.key + '-error' : null"
+              />
+              @if (invalid(field.key)) {
+                <p class="field-error" [id]="field.key + '-error'">
+                  {{ validationMessage(field.key) }}
+                </p>
+              }
+            </div>
+          }
+        </div>
+        @if (error()) {
+          <div class="save-error" role="alert">{{ error() }}</div>
+        }
+        @if (savedId()) {
+          <a class="saved-link" [routerLink]="['/platform-admin/organisations', savedId()]"
+            >Ouvrir la fiche enregistrée</a
+          >
+        }
+        @if (form.touched && form.invalid) {
+          <p class="validation-summary" role="status">
+            Vérifiez les champs signalés avant d’enregistrer.
+          </p>
+        }
+        <div class="form-footer">
+          <a
+            nz-button
+            [routerLink]="
+              editing()
+                ? ['/platform-admin/organisations', id()]
+                : ['/platform-admin/organisations']
+            "
+            >Annuler</a
+          ><button
+            nz-button
+            nzType="primary"
+            type="submit"
+            [nzLoading]="saving()"
+            [disabled]="saving() || !!savedId()"
+          >
+            {{ editing() ? 'Enregistrer les modifications' : 'Enregistrer et continuer' }}
+          </button>
+        </div>
+      </div>
+    </form>
+    <aside class="editor-help">
+      <div class="help-title">
+        <binov-icon name="info" />
+        <h2>{{ editing() ? 'Informations administratives' : 'Un dossier en préparation' }}</h2>
+      </div>
+      <p>
+        {{
+          editing()
+            ? 'Cette modification concerne uniquement l’identité et les coordonnées. Les quatre états du dossier sont conservés.'
+            : 'L’enregistrement crée un dossier en préparation. L’organisation n’est pas activée et aucun environnement n’est provisionné.'
+        }}
+      </p>
+      @if (!editing()) {
+        <h3>Après l’enregistrement</h3>
+        <ol>
+          <li>Configurer la licence et attribuer les modules.</li>
+          <li>Préparer et vérifier l’environnement métier.</li>
+          <li>Inviter l’administrateur client, puis activer selon les règles validées.</li>
+        </ol>
+        <p class="pending-note"></p>
+      }
+    </aside>
+  </div>
+}

@@ -1,0 +1,289 @@
+@if (!forOrganization()) {
+  <a
+    class="back-link"
+    [routerLink]="editing() ? ['/platform-admin/licences', id()] : ['/platform-admin/licences']"
+  >
+    {{ editing() ? 'Retour à la licence' : 'Toutes les licences' }}</a
+  >
+  <binov-page-header
+    [title]="editing() ? 'Modifier la licence' : 'Nouvelle licence'"
+    description="Définissez la période de validité et les modules inclus."
+  />
+}
+@if (loading()) {
+  <binov-loading-state />
+} @else if (dataError()) {
+  <binov-empty-state title="Données indisponibles" [description]="dataError()"
+    ><button nz-button (click)="refresh()">Réessayer</button></binov-empty-state
+  >
+} @else if (editing() && !license()) {
+  <binov-empty-state
+    title="Licence introuvable"
+    description="Vérifiez l’identifiant ou revenez à la liste."
+    ><a nz-button routerLink="/platform-admin/licences">Revenir aux licences</a></binov-empty-state
+  >
+} @else if (editing() && organizationIssues().length) {
+  <binov-empty-state
+    title="Licence d’un dossier archivé"
+    [description]="organizationIssues().join(' ')"
+    ><a
+      nz-button
+      [routerLink]="['/platform-admin/organisations', information().organizationId]"
+      [queryParams]="{ section: 'lifecycle' }"
+      >Consulter l’archive</a
+    ></binov-empty-state
+  >
+} @else {
+  <div class="editor-layout">
+    <form
+      class="panel editor"
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      novalidate
+      aria-label="Configuration de la licence"
+    >
+      <section class="form-section">
+        <div class="section-heading">
+          <span>01</span>
+          <div>
+            <h2>Organisation et validité</h2>
+            <p>L’organisation et les deux dates sont obligatoires.</p>
+          </div>
+        </div>
+        <div class="field">
+          <label for="license-org">Organisation cliente</label
+          ><select
+            id="license-org"
+            formControlName="organizationId"
+            aria-required="true"
+            [attr.aria-invalid]="
+              form.controls.organizationId.touched && form.controls.organizationId.invalid
+            "
+            aria-describedby="org-help"
+          >
+            <option value="">Choisir une organisation sans licence</option>
+            @for (org of candidates(); track org.id) {
+              <option [value]="org.id">{{ org.name }} · {{ org.id }}</option>
+            }</select
+          ><small id="org-help">L’organisation associée ne peut pas être remplacée.</small>
+          @if (!candidates().length) {
+            <p class="field-error">
+              Toutes les organisations possèdent déjà une licence.
+              <a routerLink="/platform-admin/organisations/nouvelle"
+                >Enregistrer une organisation</a
+              >
+            </p>
+          }
+          @if (form.controls.organizationId.touched && form.controls.organizationId.invalid) {
+            <p class="field-error">Choisissez une organisation.</p>
+          }
+        </div>
+        <div class="date-grid">
+          <div class="field">
+            <label for="license-start">Date de début</label
+            ><input
+              nz-input
+              type="date"
+              id="license-start"
+              formControlName="startDate"
+              min="1900-01-01"
+              max="9999-12-31"
+              aria-required="true"
+            />
+          </div>
+          <div class="field">
+            <label for="license-end">Date d’expiration incluse</label
+            ><input
+              nz-input
+              type="date"
+              id="license-end"
+              formControlName="endDate"
+              min="1900-01-01"
+              max="9999-12-31"
+              aria-required="true"
+            />
+          </div>
+        </div>
+        @if (duration()) {
+          <p class="duration">
+            <binov-icon name="calendar" /> Période proposée : {{ duration() }} jours, dates
+            incluses.
+          </p>
+        }
+      </section>
+      <section class="form-section">
+        <div class="section-heading">
+          <span>02</span>
+          <div>
+            <h2>Périmètre des modules</h2>
+            <p>Le socle commercial initial comprend les quatre modules de base.</p>
+          </div>
+        </div>
+        <div class="base-modules">
+          @for (module of baseModules(); track module.id) {
+            <div>
+              <binov-icon [name]="module.icon" /><span
+                ><strong>{{ module.code }}</strong> {{ module.name }}</span
+              ><small>Inclus</small>
+            </div>
+          }
+        </div>
+        <h3>Compléments et autres capacités</h3>
+        <div class="module-options">
+          @for (module of otherModules(); track module.id) {
+            <label
+              class="module-option"
+              [class.selected]="form.controls.moduleIds.value.includes(module.id)"
+              ><input
+                type="checkbox"
+                [checked]="form.controls.moduleIds.value.includes(module.id)"
+                (change)="toggle(module.id)"
+              /><span class="option-icon"><binov-icon [name]="module.icon" /></span
+              ><span
+                ><strong>{{ module.code }} · {{ module.name }}</strong
+                ><small>{{
+                  store.commercial.issues(module).length
+                    ? 'Module non disponible commercialement'
+                    : store.commercial.availabilityLabel(module)
+                }}</small>
+                @if (module.dependencies.length) {
+                  <small
+                    >Prérequis :
+                    @for (dependency of module.dependencies; track dependency.moduleId) {
+                      {{ catalog.find(dependency.moduleId)?.code ?? 'Référence absente' }}
+                    }
+                  </small>
+                }
+              </span></label
+            >
+          }
+        </div>
+        <div class="dependency-tools">
+          <p>
+            Les interactions facultatives ne sont pas ajoutées comme prérequis. Les dépendances
+            obligatoires sont contrôlées avant enregistrement.
+          </p>
+          <button nz-button type="button" (click)="addRequiredModules()">
+            Ajouter les prérequis manquants
+          </button>
+        </div>
+      </section>
+      <section class="form-section">
+        <div class="section-heading">
+          <span>03</span>
+          <div>
+            <h2>Conditions et observations</h2>
+            <p>Facultatif · uniquement les éléments convenus pour ce dossier.</p>
+          </div>
+        </div>
+        <div class="field">
+          <label for="license-conditions">Notes commerciales</label
+          ><textarea
+            nz-input
+            id="license-conditions"
+            formControlName="conditions"
+            rows="4"
+            placeholder="Référence du contrat, conditions convenues ou observations…"
+            aria-describedby="conditions-help"
+          ></textarea
+          ><small id="conditions-help">3 000 caractères maximum.</small>
+          @if (form.controls.conditions.touched && form.controls.conditions.invalid) {
+            <p class="field-error">La note dépasse 3 000 caractères.</p>
+          }
+        </div>
+      </section>
+      @if (editing() && license()?.state !== 'draft') {
+        <section class="form-section">
+          <div class="field">
+            <label for="license-change-reason">Motif de modification obligatoire</label
+            ><textarea
+              nz-input
+              id="license-change-reason"
+              formControlName="changeReason"
+              rows="3"
+              aria-required="true"
+            ></textarea
+            ><small
+              >500 caractères maximum. L’état de la licence est conservé, notamment sa suspension
+              éventuelle.</small
+            >
+            @if (form.controls.changeReason.touched && form.controls.changeReason.invalid) {
+              <p class="field-error">Renseignez un motif de 1 à 500 caractères.</p>
+            }
+          </div>
+        </section>
+      }
+      @if (attempted() && issues().length) {
+        <div class="validation-box" role="alert">
+          <strong>Configuration à corriger</strong>
+          <ul>
+            @for (issue of issues(); track issue) {
+              <li>{{ issue }}</li>
+            }
+          </ul>
+        </div>
+      }
+      @if (error()) {
+        <p class="save-error" role="alert">{{ error() }}</p>
+      }
+      @if (savedId()) {
+        <a class="saved-link" [routerLink]="['/platform-admin/licences', savedId()]"
+          >Ouvrir la licence enregistrée</a
+        >
+      }
+      <div class="form-footer">
+        <a
+          nz-button
+          [routerLink]="
+            editing() ? ['/platform-admin/licences', id()] : ['/platform-admin/licences']
+          "
+          >Annuler</a
+        ><button
+          nz-button
+          nzType="primary"
+          type="submit"
+          [nzLoading]="saving()"
+          [disabled]="saving() || !!savedId()"
+        >
+          {{
+            editing() && license()?.state !== 'draft'
+              ? 'Enregistrer les modifications'
+              : 'Enregistrer le brouillon'
+          }}
+        </button>
+      </div>
+    </form>
+    <aside class="configuration-summary">
+      <span class="eyebrow">Récapitulatif</span>
+      <h2>Configuration de la licence</h2>
+      <dl>
+        <div>
+          <dt>Organisation</dt>
+          <dd>{{ organizations.find(information().organizationId)?.name ?? 'À sélectionner' }}</dd>
+        </div>
+        <div>
+          <dt>Périmètre</dt>
+          <dd>{{ selectedModules().length }} module(s), dont {{ baseModules().length }} inclus</dd>
+        </div>
+        <div>
+          <dt>Durée</dt>
+          <dd>{{ duration() ? duration() + ' jours' : 'À renseigner' }}</dd>
+        </div>
+      </dl>
+      @if (eligibility().length) {
+        <div class="eligibility-note">
+          <binov-icon name="lock" /><strong>Émission non éligible en l’état</strong>
+          <p>Vous pouvez enregistrer un brouillon cohérent sans rendre les modules disponibles.</p>
+          <details>
+            <summary>Examiner les conditions</summary>
+            <ul>
+              @for (issue of eligibility(); track issue) {
+                <li>{{ issue }}</li>
+              }
+            </ul>
+          </details>
+        </div>
+      }
+    </aside>
+  </div>
+}

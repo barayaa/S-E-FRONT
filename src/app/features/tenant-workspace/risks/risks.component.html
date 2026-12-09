@@ -1,0 +1,612 @@
+<binov-page-header
+  title="Risques et incidents"
+  description="Suivez les risques du projet, leur criticité et les incidents rencontrés."
+>
+  @if (store.context.activeProject() && mode() === 'list') {
+    @if (view() !== 'incidents' && store.can('create')) {
+      <button nz-button nzType="primary" (click)="editRisk()">Nouveau risque</button>
+    }
+    @if (view() === 'incidents' && store.can('create')) {
+      <button nz-button nzType="primary" (click)="editIncident()">Déclarer un incident</button>
+    }
+    @if (
+      store.can('export') &&
+      ((view() === 'incidents' && store.incidents().length) ||
+        (view() !== 'incidents' && store.risks().length))
+    ) {
+      <button nz-button (click)="exportCsv()">Exporter (CSV)</button>
+    }
+  }
+</binov-page-header>
+<div class="context">
+  <label for="risks-project">Projet</label
+  ><select
+    id="risks-project"
+    [value]="store.context.activeProject()?.id ?? ''"
+    (change)="chooseProject($event)"
+  >
+    <option value="" [selected]="!store.context.activeProject()?.id">Choisir un projet</option>
+    @for (project of store.context.projects(); track project.id) {
+      <option [value]="project.id" [selected]="project.id === store.context.activeProject()?.id">
+        {{ project.name }}
+      </option>
+    }
+  </select>
+</div>
+@if (store.error()) {
+  <p class="error" role="alert">
+    {{ store.error() }} <button nz-button (click)="store.refresh()">Réessayer</button>
+  </p>
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (success()) {
+  <p class="success" role="status">{{ success() }}</p>
+}
+@if (!store.context.activeProject()) {
+  <section class="empty">
+    <h2>Choisissez un projet pour commencer</h2>
+    <p>Son registre de risques et ses incidents apparaîtront ici.</p>
+    <a nz-button routerLink="/tenant-workspace/modules/M01">Accéder aux projets</a>
+  </section>
+} @else if (mode() === 'risk-edit') {
+  <section class="editor">
+    <button class="back" (click)="back()">Revenir au registre</button>
+    <h2>{{ riskId() ? 'Modifier le risque' : 'Identifier un risque' }}</h2>
+    <form [formGroup]="riskForm" (ngSubmit)="saveRisk()">
+      <div class="form-grid">
+        <label class="wide"
+          >Intitulé *<input nz-input formControlName="title" maxlength="180"
+        /></label>
+        <label
+          >Catégorie<select formControlName="category">
+            @for (item of categoryOptions; track item[0]) {
+              <option [value]="item[0]">{{ item[1] }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Responsable *<select formControlName="responsibleId">
+            <option value="">Choisir un responsable</option>
+            @for (person of people(); track person.id) {
+              <option [value]="person.id">{{ person.name }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Probabilité (1 à 5) *<select formControlName="probability">
+            @for (n of scale; track n) {
+              <option [ngValue]="n">{{ n }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Impact (1 à 5) *<select formControlName="impact">
+            @for (n of scale; track n) {
+              <option [ngValue]="n">{{ n }}</option>
+            }
+          </select></label
+        >
+        <div class="score">
+          <span>Criticité calculée</span><strong>{{ formScore() }} / 25</strong
+          ><binov-status-badge
+            [label]="levels[levelOf(formScore())]"
+            [tone]="tone(levelOf(formScore()))"
+          />
+        </div>
+        <label
+          >Statut<select formControlName="status">
+            @for (item of statusChoices(); track item[0]) {
+              <option [value]="item[0]">{{ item[1] }}</option>
+            }
+          </select></label
+        >
+        <label class="wide"
+          >Mesures d’atténuation<textarea
+            nz-input
+            formControlName="mitigation"
+            maxlength="3000"
+            rows="3"
+            placeholder="Obligatoire pour un risque en traitement ou maîtrisé."
+          ></textarea>
+        </label>
+        @if (riskId()) {
+          <label class="wide"
+            >Motif de la modification<textarea
+              nz-input
+              formControlName="reason"
+              maxlength="1000"
+              rows="2"
+            ></textarea>
+          </label>
+        }
+      </div>
+      <footer>
+        <button nz-button type="button" (click)="back()">Annuler</button
+        ><button nz-button nzType="primary" type="submit">Enregistrer le risque</button>
+      </footer>
+    </form>
+  </section>
+} @else if (mode() === 'incident-edit') {
+  <section class="editor">
+    <button class="back" (click)="back()">Revenir aux incidents</button>
+    <h2>{{ incidentId() ? 'Modifier l’incident' : 'Déclarer un incident' }}</h2>
+    <form [formGroup]="incidentForm" (ngSubmit)="saveIncident()">
+      <div class="form-grid">
+        <label
+          >Date de l’incident *<input nz-input type="date" formControlName="date" [max]="today"
+        /></label>
+        <label
+          >Gravité<select formControlName="severity">
+            @for (item of severityOptions(); track item[0]) {
+              <option [value]="item[0]">{{ item[1] }}</option>
+            }
+          </select></label
+        >
+        <label class="wide"
+          >Description *<textarea
+            nz-input
+            formControlName="description"
+            maxlength="3000"
+            rows="3"
+          ></textarea>
+        </label>
+        <label
+          >Risque lié<select formControlName="riskId">
+            <option value="">Aucun risque lié</option>
+            @for (item of store.risks(); track item.id) {
+              <option [value]="item.id">{{ item.title }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Statut<select formControlName="status">
+            @for (item of incidentStatusChoices(); track item[0]) {
+              <option [value]="item[0]">{{ item[1] }}</option>
+            }
+          </select></label
+        >
+        <label class="wide"
+          >Actions correctives<textarea
+            nz-input
+            formControlName="correctiveActions"
+            maxlength="3000"
+            rows="3"
+            placeholder="Obligatoire pour clore l’incident."
+          ></textarea>
+        </label>
+        <label class="check"
+          ><input type="checkbox" formControlName="escalated" />Incident escaladé</label
+        >
+        @if (incidentForm.controls.escalated.value) {
+          <label
+            >Escaladé à *<input
+              nz-input
+              formControlName="escalationNote"
+              maxlength="1000"
+              placeholder="Personne ou instance saisie"
+          /></label>
+        }
+        @if (incidentId()) {
+          <label class="wide"
+            >Motif de la modification<textarea
+              nz-input
+              formControlName="reason"
+              maxlength="1000"
+              rows="2"
+            ></textarea>
+          </label>
+        }
+      </div>
+      <footer>
+        <button nz-button type="button" (click)="back()">Annuler</button
+        ><button nz-button nzType="primary" type="submit">Enregistrer l’incident</button>
+      </footer>
+    </form>
+  </section>
+} @else if (mode() === 'risk' && selectedRisk(); as risk) {
+  <button class="back" (click)="back()">Retour</button>
+  <section class="detail">
+    <div class="detail-heading">
+      <div>
+        <small>{{ categories[risk.category] }}</small>
+        <h2>{{ risk.title }}</h2>
+      </div>
+      <binov-status-badge [label]="riskStatuses[risk.status]" [tone]="riskTone(risk.status)" />
+      <div class="actions">
+        @if (store.can('update')) {
+          <button nz-button nzType="primary" (click)="editRisk(risk)">Modifier</button>
+        }
+        @if (store.can('create')) {
+          <button nz-button (click)="editIncident(undefined, risk.id)">
+            Déclarer un incident lié
+          </button>
+        }
+      </div>
+    </div>
+    <div class="facts">
+      <div>
+        <span>Criticité</span
+        ><strong>{{ risk.criticality }} / 25 · {{ risk.probability }} × {{ risk.impact }}</strong>
+      </div>
+      <div>
+        <span>Niveau</span
+        ><binov-status-badge [label]="levels[level_(risk)]" [tone]="tone(level_(risk))" />
+      </div>
+      <div>
+        <span>Responsable</span><strong>{{ person(risk.responsibleId) }}</strong>
+      </div>
+    </div>
+    <h3>Mesures d’atténuation</h3>
+    <p class="prose">{{ risk.mitigation || 'Aucune mesure renseignée.' }}</p>
+    <h3>Incidents liés</h3>
+    <ul class="links">
+      @for (item of store.incidents(); track item.id) {
+        @if (item.riskId === risk.id) {
+          <li>
+            <span>{{ item.date | displayDate: store.context.dateFormat() }}</span
+            ><strong>{{ item.description }}</strong
+            ><button nz-button nzType="link" (click)="showIncident(item)">Consulter</button>
+          </li>
+        }
+      }
+    </ul>
+    <h3>Historique</h3>
+    <ol class="history">
+      @for (event of risk.history; track event.id) {
+        <li>
+          <small
+            >{{
+              event.date
+                | displayDate: store.context.dateFormat() + ' HH:mm' : store.context.timezone()
+            }}
+            · {{ event.actor }}</small
+          ><strong>{{ event.action }}</strong>
+          <p>{{ event.reason }}</p>
+        </li>
+      }
+    </ol>
+  </section>
+} @else if (mode() === 'incident' && selectedIncident(); as incident) {
+  <button class="back" (click)="back()">Retour</button>
+  <section class="detail">
+    <div class="detail-heading">
+      <div>
+        <small>{{ incident.date | displayDate: store.context.dateFormat() }}</small>
+        <h2>Incident {{ severities[incident.severity].toLowerCase() }}</h2>
+      </div>
+      <binov-status-badge
+        [label]="incidentStatuses[incident.status]"
+        [tone]="incidentTone(incident.status)"
+      /><binov-status-badge
+        [label]="severities[incident.severity]"
+        [tone]="severityTone(incident.severity)"
+      />
+      <div class="actions">
+        @if (store.can('update')) {
+          <button nz-button nzType="primary" (click)="editIncident(incident)">Modifier</button>
+        }
+      </div>
+    </div>
+    <div class="facts">
+      <div>
+        <span>Risque lié</span><strong>{{ riskTitle(incident.riskId) || 'Aucun' }}</strong>
+      </div>
+      <div>
+        <span>Escalade</span
+        ><strong>{{
+          incident.escalated ? 'Escaladé à ' + incident.escalationNote : 'Non escaladé'
+        }}</strong>
+      </div>
+    </div>
+    <h3>Description</h3>
+    <p class="prose">{{ incident.description }}</p>
+    <h3>Actions correctives</h3>
+    <p class="prose">{{ incident.correctiveActions || 'Aucune action renseignée.' }}</p>
+    <h3>Historique</h3>
+    <ol class="history">
+      @for (event of incident.history; track event.id) {
+        <li>
+          <small
+            >{{
+              event.date
+                | displayDate: store.context.dateFormat() + ' HH:mm' : store.context.timezone()
+            }}
+            · {{ event.actor }}</small
+          ><strong>{{ event.action }}</strong>
+          <p>{{ event.reason }}</p>
+        </li>
+      }
+    </ol>
+  </section>
+} @else {
+  <div class="summary">
+    <span>{{ openRisks().length }} risques actifs</span
+    ><span [class.alert]="criticalRisks() > 0">{{ criticalRisks() }} critiques</span
+    ><span>{{ store.incidents().length }} incidents dont {{ openIncidents() }} non clos</span>
+  </div>
+  <nav class="tabs">
+    <button [class.active]="view() === 'risks'" (click)="setView('risks')">
+      Registre des risques</button
+    ><button [class.active]="view() === 'matrix'" (click)="setView('matrix')">
+      Matrice de criticité</button
+    ><button [class.active]="view() === 'incidents'" (click)="setView('incidents')">
+      Incidents
+    </button>
+  </nav>
+  @if (view() === 'matrix') {
+    @if (store.risks().length) {
+      <div class="matrix-wrap">
+        <div
+          class="matrix"
+          role="grid"
+          aria-label="Matrice de criticité, impact en ordonnée, probabilité en abscisse"
+        >
+          <span class="axis y">Impact</span>
+          <div class="grid">
+            @for (impact of impactRows; track impact) {
+              @for (probability of scale; track probability) {
+                <button
+                  type="button"
+                  class="cell"
+                  [class]="'cell ' + levelOf(probability * impact)"
+                  [class.selected]="isCell(probability, impact)"
+                  [attr.aria-pressed]="isCell(probability, impact)"
+                  [attr.aria-label]="
+                    'Probabilité ' +
+                    probability +
+                    ', impact ' +
+                    impact +
+                    ' : ' +
+                    countAt(probability, impact) +
+                    ' risque(s)'
+                  "
+                  (click)="chooseCell(probability, impact)"
+                >
+                  <small>{{ probability * impact }}</small
+                  ><strong>{{ countAt(probability, impact) || '' }}</strong>
+                </button>
+              }
+            }
+          </div>
+          <span class="axis x">Probabilité</span>
+        </div>
+        <ul class="legend">
+          @for (item of levelOptions; track item[0]) {
+            <li><i [class]="item[0]"></i>{{ item[1] }}</li>
+          }
+        </ul>
+      </div>
+      @if (cell(); as selected) {
+        <h3 class="cell-title">
+          Risques en probabilité {{ selected.probability }} et impact {{ selected.impact }}
+        </h3>
+        @if (cellRisks().length) {
+          <div class="table-wrap">
+            <table>
+              <tbody>
+                @for (item of cellRisks(); track item.id) {
+                  <tr>
+                    <td>
+                      <strong>{{ item.title }}</strong
+                      ><small>{{ categories[item.category] }}</small>
+                    </td>
+                    <td>{{ person(item.responsibleId) }}</td>
+                    <td>
+                      <binov-status-badge
+                        [label]="riskStatuses[item.status]"
+                        [tone]="riskTone(item.status)"
+                      />
+                    </td>
+                    <td>
+                      <button nz-button nzType="link" (click)="showRisk(item)">Consulter</button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="hint">Aucun risque dans cette case.</p>
+        }
+      } @else {
+        <p class="hint">
+          Sélectionnez une case pour afficher les risques correspondants. Les risques clos ne sont
+          pas comptés.
+        </p>
+      }
+    } @else {
+      <section class="empty">
+        <h2>La matrice est vide</h2>
+        <p>
+          Identifiez des risques avec leur probabilité et leur impact pour les positionner dans la
+          matrice.
+        </p>
+        @if (store.can('create')) {
+          <button nz-button nzType="primary" (click)="editRisk()">Nouveau risque</button>
+        }
+      </section>
+    }
+  } @else {
+    <div class="toolbar">
+      <input
+        nz-input
+        [formControl]="search"
+        placeholder="Rechercher"
+        aria-label="Rechercher"
+        (input)="page.set(1)"
+      />
+      @if (view() === 'risks') {
+        <select [formControl]="status" aria-label="Filtrer par statut" (change)="page.set(1)">
+          <option value="">Tous les statuts</option>
+          @for (item of riskStatusOptions(); track item[0]) {
+            <option [value]="item[0]">{{ item[1] }}</option>
+          }
+        </select>
+        <select [formControl]="category" aria-label="Filtrer par catégorie" (change)="page.set(1)">
+          <option value="">Toutes les catégories</option>
+          @for (item of categoryOptions; track item[0]) {
+            <option [value]="item[0]">{{ item[1] }}</option>
+          }
+        </select>
+        <select [formControl]="level" aria-label="Filtrer par niveau" (change)="page.set(1)">
+          <option value="">Tous les niveaux</option>
+          @for (item of levelOptions; track item[0]) {
+            <option [value]="item[0]">{{ item[1] }}</option>
+          }
+        </select>
+      } @else {
+        <select [formControl]="status" aria-label="Filtrer par statut" (change)="page.set(1)">
+          <option value="">Tous les statuts</option>
+          @for (item of incidentStatusOptions(); track item[0]) {
+            <option [value]="item[0]">{{ item[1] }}</option>
+          }
+        </select>
+        <select [formControl]="severity" aria-label="Filtrer par gravité" (change)="page.set(1)">
+          <option value="">Toutes les gravités</option>
+          @for (item of severityOptions(); track item[0]) {
+            <option [value]="item[0]">{{ item[1] }}</option>
+          }
+        </select>
+      }
+    </div>
+    @if (view() === 'risks') {
+      @if (riskRows().length) {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Risque</th>
+                <th>Responsable</th>
+                <th>P × I</th>
+                <th>Criticité</th>
+                <th>Statut</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of riskRows(); track item.id) {
+                <tr>
+                  <td>
+                    <small>{{ categories[item.category] }}</small
+                    ><strong>{{ item.title }}</strong>
+                  </td>
+                  <td>{{ person(item.responsibleId) }}</td>
+                  <td>{{ item.probability }} × {{ item.impact }}</td>
+                  <td>
+                    <binov-status-badge
+                      [label]="item.criticality + ' · ' + levels[level_(item)]"
+                      [tone]="tone(level_(item))"
+                    />
+                  </td>
+                  <td>
+                    <binov-status-badge
+                      [label]="riskStatuses[item.status]"
+                      [tone]="riskTone(item.status)"
+                    />
+                  </td>
+                  <td>
+                    <button nz-button nzType="link" (click)="showRisk(item)">Consulter</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <section class="empty">
+          <h2>
+            {{
+              store.risks().length
+                ? 'Aucun risque ne correspond à votre recherche'
+                : 'Identifiez votre premier risque'
+            }}
+          </h2>
+          <p>
+            Évaluez sa probabilité et son impact, désignez un responsable et décrivez les mesures
+            d’atténuation.
+          </p>
+          @if (store.can('create')) {
+            <button nz-button nzType="primary" (click)="editRisk()">Nouveau risque</button>
+          }
+        </section>
+      }
+    } @else {
+      @if (incidentRows().length) {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Incident</th>
+                <th>Gravité</th>
+                <th>Escalade</th>
+                <th>Statut</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of incidentRows(); track item.id) {
+                <tr>
+                  <td>{{ item.date | displayDate: store.context.dateFormat() }}</td>
+                  <td>
+                    <strong class="clamp">{{ item.description }}</strong>
+                    @if (item.riskId) {
+                      <small>Risque : {{ riskTitle(item.riskId) }}</small>
+                    }
+                  </td>
+                  <td>
+                    <binov-status-badge
+                      [label]="severities[item.severity]"
+                      [tone]="severityTone(item.severity)"
+                    />
+                  </td>
+                  <td>{{ item.escalated ? 'Oui' : 'Non' }}</td>
+                  <td>
+                    <binov-status-badge
+                      [label]="incidentStatuses[item.status]"
+                      [tone]="incidentTone(item.status)"
+                    />
+                  </td>
+                  <td>
+                    <button nz-button nzType="link" (click)="showIncident(item)">Consulter</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <section class="empty">
+          <h2>
+            {{
+              store.incidents().length
+                ? 'Aucun incident ne correspond à votre recherche'
+                : 'Aucun incident déclaré'
+            }}
+          </h2>
+          <p>
+            Déclarez un incident pour garder une trace de sa gravité, de son escalade et des actions
+            correctives.
+          </p>
+          @if (store.can('create')) {
+            <button nz-button nzType="primary" (click)="editIncident()">
+              Déclarer un incident
+            </button>
+          }
+        </section>
+      }
+    }
+    @if (total() > 12) {
+      <div class="pagination">
+        <nz-pagination
+          [nzPageIndex]="shownPage()"
+          [nzTotal]="total()"
+          [nzPageSize]="12"
+          (nzPageIndexChange)="page.set($event)"
+        />
+      </div>
+    }
+  }
+}

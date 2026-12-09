@@ -1,0 +1,263 @@
+@if (loading()) {
+  <binov-loading-state />
+} @else if (dataError()) {
+  <p class="error" role="alert">{{ dataError() }}</p>
+  <button nz-button (click)="refresh()">Réessayer</button>
+} @else {
+  @if (success()) {
+    <p class="success" role="status"><binov-icon name="check" /> {{ success() }}</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  <div class="lifecycle-layout">
+    <section class="panel lifecycle-state">
+      <div class="section-heading">
+        <h2>Situation administrative</h2>
+        <binov-status-badge
+          [label]="statuses[organization().status].label"
+          [tone]="statuses[organization().status].tone"
+        />
+      </div>
+      <dl>
+        <div>
+          <dt>Licence</dt>
+          <dd>
+            <binov-status-badge
+              [label]="licenses[organization().license].label"
+              [tone]="licenses[organization().license].tone"
+            />
+          </dd>
+        </div>
+        <div>
+          <dt>Environnement</dt>
+          <dd>
+            <binov-status-badge
+              [label]="provisions[organization().provisioning].label"
+              [tone]="provisions[organization().provisioning].tone"
+            />
+          </dd>
+        </div>
+        <div>
+          <dt>Administrateur principal</dt>
+          <dd>
+            <binov-status-badge
+              [label]="invitationStatuses[organization().invitation].label"
+              [tone]="invitationStatuses[organization().invitation].tone"
+            />
+          </dd>
+        </div>
+      </dl>
+      @if (organization().lifecycle; as lifecycle) {
+        <div class="last-decision">
+          <span>Dernière décision administrative</span>
+          <p>{{ lifecycle.reason }}</p>
+          <small>{{ lifecycle.changedAt | date: 'dd MMM yyyy à HH:mm' }}</small>
+        </div>
+      }
+      <div class="retention-note">
+        <binov-icon name="shield" />
+        <p>
+          Les données, les comptes et les historiques sont conservés. Une suspension ou un archivage
+          ne modifie pas automatiquement la licence.
+        </p>
+      </div>
+    </section>
+    <section class="operation-options">
+      <h2>Gérer l’accès de l’organisation</h2>
+      @if (organization().status === 'active') {
+        <p>
+          L’organisation est ouverte. Vous pouvez interrompre son accès sans supprimer ses
+          informations.
+        </p>
+        <button nz-button (click)="prepare('suspend')" [disabled]="saving()">
+          Suspendre l’organisation
+        </button>
+      } @else if (organization().status === 'suspended') {
+        <p>La reprise dépend de la licence, de l’environnement et de l’administrateur principal.</p>
+        <button
+          nz-button
+          nzType="primary"
+          (click)="prepare('reactivate')"
+          [disabled]="saving() || issues('reactivate').length > 0"
+        >
+          Réactiver l’organisation
+        </button>
+        @if (issues('reactivate').length) {
+          <ul class="blockers">
+            @for (issue of issues('reactivate'); track issue) {
+              <li>{{ issue }}</li>
+            }
+          </ul>
+        }
+      } @else if (organization().status === 'archived') {
+        <p>Ce dossier est conservé en archive et reste inaccessible aux utilisateurs clients.</p>
+        <button
+          nz-button
+          nzType="primary"
+          (click)="prepare('restore')"
+          [disabled]="saving() || issues('restore').length > 0"
+        >
+          Restaurer le dossier
+        </button>
+        @if (organization().lifecycle?.statusBeforeArchive) {
+          <small class="restore-note"
+            >La restauration revient à
+            {{
+              organization().lifecycle?.statusBeforeArchive === 'preparing'
+                ? 'un dossier en préparation'
+                : 'un dossier suspendu'
+            }}, sans activation automatique.</small
+          >
+        }
+        @if (issues('restore').length) {
+          <ul class="blockers">
+            @for (issue of issues('restore'); track issue) {
+              <li>{{ issue }}</li>
+            }
+          </ul>
+        }
+      } @else {
+        <p>L’organisation doit terminer son parcours d’ouverture avant sa première activation.</p>
+        <a
+          nz-button
+          nzType="primary"
+          [routerLink]="['/platform-admin/organisations', organization().id, 'ouverture']"
+          >Poursuivre l’ouverture</a
+        >
+      }
+      @if (organization().status !== 'archived') {
+        <div class="commercial-tools">
+          <h3>Licence et périmètre commercial</h3>
+          @if (linkedLicense(); as license) {
+            <a
+              [routerLink]="['/platform-admin/licences', license.id]"
+              [queryParams]="license.state !== 'draft' ? { operation: 'renew' } : {}"
+              >{{
+                license.state === 'draft' ? 'Consulter la configuration' : 'Renouveler la licence'
+              }}</a
+            ><a [routerLink]="['/platform-admin/licences', license.id, 'modifier']"
+              >Modifier les modules et les dates</a
+            ><a [routerLink]="['/platform-admin/licences', license.id]"
+              >Suspendre ou réactiver la licence</a
+            >
+          } @else {
+            <a
+              [routerLink]="['/platform-admin/licences/nouvelle']"
+              [queryParams]="{ organisation: organization().id }"
+              >Configurer une licence</a
+            >
+          }
+        </div>
+      }
+    </section>
+  </div>
+  @if (organization().status === 'preparing' || organization().status === 'suspended') {
+    <section class="panel archive-section">
+      <div>
+        <h2>Archivage du dossier</h2>
+        <p>
+          Réservez l’archivage aux dossiers retirés du service. Il ne supprime ni les données ni les
+          historiques.
+        </p>
+        @if (issues('archive').length) {
+          <ul class="blockers">
+            @for (issue of issues('archive'); track issue) {
+              <li>{{ issue }}</li>
+            }
+          </ul>
+        }
+        <div class="support-links">
+          <a [routerLink]="['/platform-admin/invitations/organisation', organization().id]"
+            >Gérer l’invitation</a
+          ><a [routerLink]="['/platform-admin/provisionnement/organisation', organization().id]"
+            >Consulter le provisionnement</a
+          >
+        </div>
+      </div>
+      <button
+        nz-button
+        (click)="prepare('archive')"
+        [disabled]="saving() || issues('archive').length > 0"
+      >
+        Archiver le dossier
+      </button>
+    </section>
+  }
+  @if (pending(); as action) {
+    <section class="panel confirmation" [class.archive-confirmation]="action === 'archive'">
+      <div class="section-heading">
+        <h2>{{ titles[action] }}</h2>
+      </div>
+      <p class="impact">{{ explanations[action] }}</p>
+      <form [formGroup]="form" (ngSubmit)="confirm()" novalidate>
+        <div class="field">
+          <label for="lifecycle-reason">Motif administratif *</label
+          ><textarea
+            nz-input
+            id="lifecycle-reason"
+            formControlName="reason"
+            rows="3"
+            maxlength="500"
+            [readOnly]="saving()"
+          ></textarea
+          ><small>Ce motif sera conservé dans l’historique de l’organisation.</small>
+        </div>
+        @if (action === 'archive') {
+          <div class="field">
+            <label for="lifecycle-confirmation"
+              >Saisissez {{ organization().id }} pour confirmer *</label
+            ><input
+              nz-input
+              id="lifecycle-confirmation"
+              formControlName="confirmationId"
+              autocomplete="off"
+              [readOnly]="saving()"
+            />
+          </div>
+        }
+        @if (blockers().length) {
+          <ul class="blockers" role="status">
+            @for (issue of blockers(); track issue) {
+              <li>{{ issue }}</li>
+            }
+          </ul>
+        }
+        <div class="form-actions">
+          <button nz-button type="button" (click)="cancel()" [disabled]="saving()">Annuler</button
+          ><button
+            nz-button
+            nzType="primary"
+            type="submit"
+            [nzLoading]="saving()"
+            [disabled]="saving() || loading() || form.invalid || blockers().length > 0"
+          >
+            Confirmer
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+  <section class="panel decision-history">
+    <div class="section-heading"><h2>Décisions sur le cycle de vie</h2></div>
+    <ol>
+      @for (event of transitions(); track event.id) {
+        <li>
+          <div>
+            <h3>{{ event.title }}</h3>
+            <p>{{ event.detail }}</p>
+            @if (event.transition; as transition) {
+              <small
+                >{{ statuses[transition.from].label }} vers
+                {{ statuses[transition.to].label }}</small
+              >
+            }
+          </div>
+          <time>{{ event.date | date: 'dd MMM yyyy à HH:mm' }}</time>
+        </li>
+      } @empty {
+        <li>Aucune décision administrative enregistrée.</li>
+      }
+    </ol>
+  </section>
+}

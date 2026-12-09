@@ -1,0 +1,120 @@
+<a class="back-link" routerLink="/tenant-workspace/modules/M03">Tous les indicateurs</a>
+
+<binov-page-header
+  [title]="id ? 'Modifier l’indicateur' : 'Nouvel indicateur'"
+  [description]="context.activeProject()?.name ?? ''"
+/>
+
+@if (error()) {
+  <p class="feedback error" role="alert">{{ error() }}</p>
+}
+
+<form class="panel indicator-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <h2>Définition</h2>
+  <div class="grid">
+    <label>
+      Code *
+      <input nz-input formControlName="code" placeholder="Ex. IND-01" />
+    </label>
+    <label class="wide">
+      Intitulé *
+      <input nz-input formControlName="title" />
+    </label>
+    <label class="full">
+      Définition
+      <textarea nz-input rows="3" formControlName="definition"></textarea>
+    </label>
+    <label>
+      Type
+      <select formControlName="type">
+        @for (item of types | keyvalue; track item.key) {
+          <option [value]="item.key">{{ item.value }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Niveau du cadre logique
+      <select formControlName="level">
+        @for (item of levels | keyvalue; track item.key) {
+          <option [value]="item.key">{{ item.value }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Unité
+      <input nz-input formControlName="unit" placeholder="Ex. producteurs, %" />
+    </label>
+  </div>
+
+  <h2>Calcul et suivi</h2>
+  <div class="grid">
+    <label>
+      Valeur de référence
+      <input nz-input type="number" formControlName="baseline" />
+    </label>
+    <label>
+      Date de référence
+      <input nz-input type="date" formControlName="baselineDate" />
+    </label>
+    <label>
+      Sens d’évolution souhaité
+      <select formControlName="direction">
+        <option value="INCREASE">Hausse</option>
+        <option value="DECREASE">Baisse</option>
+      </select>
+    </label>
+    <label>
+      Méthode de calcul
+      <select formControlName="calculationMethod">
+        @for (item of methods | keyvalue; track item.key) {
+          <option [value]="item.key">{{ item.value }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Fréquence de mesure
+      <select formControlName="frequency">
+        @for (item of frequencies | keyvalue; track item.key) {
+          <option [value]="item.key">{{ item.value }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Responsable
+      <select formControlName="managerId">
+        <option value="">Non désigné</option>
+        @for (person of people(); track person.id) {
+          <option [value]="person.id">{{ person.name }}</option>
+        }
+      </select>
+    </label>
+    <label class="wide">
+      Source des données
+      <input nz-input formControlName="source" />
+    </label>
+    <label class="wide">
+      Moyens de vérification
+      <input nz-input formControlName="meansOfVerification" />
+    </label>
+    @if (id) {
+      <label>
+        État
+        <select formControlName="status">
+          @for (item of statuses | keyvalue; track item.key) {
+            <option [value]="item.key">{{ item.value }}</option>
+          }
+        </select>
+      </label>
+    }
+  </div>
+
+  @if (form.touched && form.invalid) {
+    <p class="feedback error">Renseignez au moins le code et l’intitulé.</p>
+  }
+  <div class="form-actions">
+    <a nz-button routerLink="/tenant-workspace/modules/M03">Annuler</a>
+    <button nz-button nzType="primary" type="submit" [nzLoading]="saving()">
+      {{ id ? 'Enregistrer' : 'Créer l’indicateur' }}
+    </button>
+  </div>
+</form>

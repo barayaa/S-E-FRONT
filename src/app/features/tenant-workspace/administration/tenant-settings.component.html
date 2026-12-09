@@ -1,0 +1,129 @@
+<binov-page-header
+  title="Paramètres de l’organisation"
+  description="Personnalisez l’affichage de votre espace."
+/>
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (success()) {
+  <p class="notice" role="status">{{ success() }}</p>
+}
+<nav class="row-actions" style="margin-bottom: 24px" aria-label="Rubriques des paramètres">
+  <button nz-button nzType="primary">Identité et préférences</button>
+  @if (store.can('audit.read')) {
+    <a nz-button routerLink="/tenant-workspace/audit">Journal d’audit</a>
+  }
+</nav>
+@if (tab() === 'general') {
+  <form class="panel editor" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="section-heading">
+      <h2>Identité de l’espace</h2>
+      <p>
+        Le nom d’affichage personnalise votre espace. L’identité contractuelle reste administrée par
+        BINOV.
+      </p>
+    </div>
+    <div class="detail-grid" style="margin-bottom: 24px">
+      <dl>
+        <div>
+          <dt>Organisation enregistrée</dt>
+          <dd>{{ organization()?.name }}</dd>
+        </div>
+      </dl>
+      <dl>
+        <div>
+          <dt>Identifiant et pays</dt>
+          <dd>{{ organization()?.id }} · {{ organization()?.country }}</dd>
+        </div>
+      </dl>
+    </div>
+    <div class="field">
+      <label for="org-logo">Logo de l’organisation</label>
+      @if (form.controls.logoDataUrl.value) {
+        <img
+          [src]="form.controls.logoDataUrl.value"
+          alt="Logo de l’organisation"
+          style="display: block; max-width: 140px; max-height: 70px; margin-bottom: 14px"
+        />
+      }
+      @if (store.can('settings.manage')) {
+        <input
+          id="org-logo"
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          (change)="uploadLogo($event)"
+        /><small>PNG, JPEG ou WebP · 200 Ko maximum.</small>
+        @if (form.controls.logoDataUrl.value) {
+          <button
+            type="button"
+            class="text-action"
+            (click)="form.controls.logoDataUrl.setValue(''); form.markAsDirty()"
+          >
+            Retirer le logo
+          </button>
+        }
+      }
+    </div>
+    <div class="field-grid">
+      <div class="field">
+        <label for="org-display">Nom d’affichage *</label
+        ><input
+          nz-input
+          id="org-display"
+          formControlName="displayName"
+          [readOnly]="!store.can('settings.manage')"
+        />
+      </div>
+      <div class="field">
+        <label for="org-color">Couleur d’identité</label
+        ><input
+          type="color"
+          id="org-color"
+          formControlName="primaryColor"
+          [attr.disabled]="!store.can('settings.manage') ? '' : null"
+        /><small>Utilisée pour le repère visuel de l’organisation.</small>
+      </div>
+      <div class="field">
+        <label for="org-timezone">Fuseau horaire</label
+        ><input
+          nz-input
+          id="org-timezone"
+          formControlName="timezone"
+          placeholder="Africa/Niamey"
+          [readOnly]="!store.can('settings.manage')"
+        />
+      </div>
+      <div class="field">
+        <label for="org-dateformat">Présentation des dates</label
+        ><select
+          id="org-dateformat"
+          formControlName="dateFormat"
+          [attr.disabled]="!store.can('settings.manage') ? '' : null"
+        >
+          <option value="dd/MM/yyyy">Jour / mois / année</option>
+          <option value="yyyy-MM-dd">Année - mois - jour</option>
+        </select>
+      </div>
+    </div>
+    <div class="check-list">
+      <label
+        ><input
+          type="checkbox"
+          formControlName="digest"
+          [attr.disabled]="!store.can('settings.manage') ? '' : null"
+        />
+        Recevoir les synthèses administratives</label
+      >
+    </div>
+    @if (form.touched && form.invalid) {
+      <p class="error">Vérifiez le nom, la couleur et le fuseau horaire.</p>
+    }
+    @if (store.can('settings.manage')) {
+      <div class="form-actions">
+        <button nz-button nzType="primary" type="submit" [nzLoading]="saving()">
+          Enregistrer les paramètres
+        </button>
+      </div>
+    }
+  </form>
+}

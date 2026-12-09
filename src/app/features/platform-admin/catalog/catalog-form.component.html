@@ -1,0 +1,396 @@
+<a
+  class="back-link"
+  [routerLink]="editing() ? ['/platform-admin/catalogue', id()] : ['/platform-admin/catalogue']"
+>
+  {{ editing() ? 'Retour à la fiche' : 'Catalogue des modules' }}</a
+>
+<binov-page-header
+  [title]="editing() ? 'Modifier le module' : 'Nouveau module'"
+  description="Décrivez une capacité du produit et préparez ses relations avec les autres modules."
+/>
+@if (store.loading()) {
+  <binov-loading-state />
+} @else if (store.error()) {
+  <binov-empty-state title="Catalogue indisponible" [description]="store.error()"
+    ><button nz-button (click)="store.load(true)">Réessayer</button></binov-empty-state
+  >
+} @else if (editing() && !module()) {
+  <binov-empty-state
+    title="Module introuvable"
+    description="Vérifiez l’identifiant ou revenez au catalogue."
+    ><a nz-button routerLink="/platform-admin/catalogue">Revenir au catalogue</a></binov-empty-state
+  >
+} @else {
+  <div class="editor-layout">
+    <form
+      class="panel editor"
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      novalidate
+      aria-label="Déclaration du module"
+    >
+      <nav class="editor-sections" aria-label="Sections du formulaire">
+        <button
+          type="button"
+          [class.selected]="section() === 'information'"
+          [attr.aria-current]="section() === 'information' ? 'page' : null"
+          (click)="section.set('information')"
+        >
+          01 · Informations générales</button
+        ><button
+          type="button"
+          [class.selected]="section() === 'relations'"
+          [attr.aria-current]="section() === 'relations' ? 'page' : null"
+          (click)="section.set('relations')"
+        >
+          02 · Dépendances et échanges
+        </button>
+      </nav>
+      @if (section() === 'information') {
+        <div class="editor-body">
+          <h2>Identité du module</h2>
+          <p class="section-description">
+            Tous les champs de cette section sont obligatoires. Les fonctionnalités et objectifs
+            décrivent le périmètre prévu.
+          </p>
+          <div class="field-grid">
+            <div class="field">
+              <label for="catalog-code">Code fonctionnel</label
+              ><input
+                nz-input
+                id="catalog-code"
+                formControlName="code"
+                [readOnly]="editing()"
+                (blur)="normalizeCode()"
+                placeholder="Ex. : M11"
+                autocapitalize="characters"
+                aria-required="true"
+                [attr.aria-invalid]="invalid('code')"
+                aria-describedby="code-help code-error"
+              /><small id="code-help">{{
+                editing()
+                  ? 'Code stable : sa
+            modification est verrouillée après déclaration pour préserver les références.'
+                  : '2 à 20 caractères.
+            Lettres, chiffres, tirets et soulignements ; commence par une lettre.'
+              }}</small>
+              <p class="field-error" id="code-error">
+                @if (invalid('code')) {
+                  @for (message of messages('code'); track message) {
+                    <span>{{ message }}</span>
+                  }
+                }
+              </p>
+            </div>
+            <div class="field">
+              <label for="catalog-version">Version déclarée</label
+              ><input
+                nz-input
+                id="catalog-version"
+                formControlName="version"
+                placeholder="0.1.0"
+                aria-required="true"
+                [attr.aria-invalid]="invalid('version')"
+                aria-describedby="version-error"
+              /><small>Format x.y.z. </small>
+              <p class="field-error" id="version-error">
+                @if (invalid('version')) {
+                  @for (message of messages('version'); track message) {
+                    <span>{{ message }}</span>
+                  }
+                }
+              </p>
+            </div>
+            <div class="field full">
+              <label for="catalog-name">Nom du module</label
+              ><input
+                nz-input
+                id="catalog-name"
+                formControlName="name"
+                aria-required="true"
+                [attr.aria-invalid]="invalid('name')"
+                aria-describedby="name-error"
+              />
+              <p class="field-error" id="name-error">
+                @if (invalid('name')) {
+                  @for (message of messages('name'); track message) {
+                    <span>{{ message }}</span>
+                  }
+                }
+              </p>
+            </div>
+            <div class="field">
+              <label for="catalog-category">Catégorie</label
+              ><select id="catalog-category" formControlName="category">
+                <option value="base">Module de base</option>
+                <option value="complementary">Module complémentaire</option>
+              </select>
+              @if (module()?.systemDefined) {
+                <small>Classification initiale conservée pour les dix modules du dossier.</small>
+              }
+            </div>
+            <div class="field">
+              <label for="catalog-icon">Icône</label>
+              <div class="icon-picker">
+                <span><binov-icon [name]="form.controls.icon.value" /></span
+                ><select id="catalog-icon" formControlName="icon">
+                  @for (icon of icons; track icon.value) {
+                    <option [value]="icon.value">{{ icon.label }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+            <div class="field full">
+              <label for="catalog-description">Description</label
+              ><textarea
+                nz-input
+                id="catalog-description"
+                formControlName="description"
+                rows="3"
+                aria-required="true"
+                [attr.aria-invalid]="invalid('description')"
+                aria-describedby="description-error"
+              ></textarea>
+              <p class="field-error" id="description-error">
+                @if (invalid('description')) {
+                  @for (message of messages('description'); track message) {
+                    <span>{{ message }}</span>
+                  }
+                }
+              </p>
+            </div>
+            <div class="field full">
+              <label for="catalog-objectives">Objectifs</label
+              ><textarea
+                nz-input
+                id="catalog-objectives"
+                formControlName="objectives"
+                rows="3"
+                aria-required="true"
+                [attr.aria-invalid]="invalid('objectives')"
+                aria-describedby="objectives-error"
+              ></textarea>
+              <p class="field-error" id="objectives-error">
+                @if (invalid('objectives')) {
+                  @for (message of messages('objectives'); track message) {
+                    <span>{{ message }}</span>
+                  }
+                }
+              </p>
+            </div>
+            <div class="field full">
+              <label for="catalog-features">Fonctionnalités principales</label
+              ><textarea
+                nz-input
+                id="catalog-features"
+                formControlName="featureText"
+                rows="5"
+                placeholder="Une fonctionnalité par ligne"
+                aria-required="true"
+                [attr.aria-invalid]="invalid('featureText')"
+                aria-describedby="features-help features-error"
+              ></textarea
+              ><small id="features-help"
+                >Une fonctionnalité par ligne · 1 à 20 lignes · 200 caractères maximum par
+                fonctionnalité.</small
+              >
+              <p class="field-error" id="features-error">
+                @if (invalid('featureText')) {
+                  @for (message of messages('features'); track message) {
+                    <span>{{ message }}</span>
+                  }
+                }
+              </p>
+            </div>
+          </div>
+        </div>
+      } @else {
+        <div class="editor-body">
+          <h2>Prérequis techniques obligatoires</h2>
+          <p class="section-description">
+            Réservez ces liens aux modules indispensables au fonctionnement. Toute configuration
+            enregistrée ici reste une proposition à valider.
+          </p>
+          <div formArrayName="dependencies" class="relations-array">
+            @for (group of form.controls.dependencies.controls; track group; let index = $index) {
+              <div class="dependency-row" [formGroupName]="index">
+                <div class="field">
+                  <label [for]="'dependency-' + index">Module requis</label
+                  ><select
+                    [id]="'dependency-' + index"
+                    formControlName="moduleId"
+                    aria-required="true"
+                  >
+                    <option value="">Choisir un module</option>
+                    @for (target of candidates(); track target.id) {
+                      <option [value]="target.id">{{ target.code }} — {{ target.name }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="field">
+                  <label [for]="'minimum-version-' + index">Version minimale (facultative)</label
+                  ><input
+                    nz-input
+                    [id]="'minimum-version-' + index"
+                    formControlName="minimumVersion"
+                    placeholder="Ex. : 0.1.0"
+                  />
+                </div>
+                <button
+                  type="button"
+                  class="remove-button"
+                  (click)="removeDependency(index)"
+                  [attr.aria-label]="'Retirer le prérequis ' + (index + 1)"
+                >
+                  <binov-icon name="close" />
+                </button>
+              </div>
+            } @empty {
+              <p class="inline-empty">
+                Aucun prérequis renseigné. Cela ne constitue pas une validation d’indépendance
+                technique.
+              </p>
+            }
+          </div>
+          <button
+            nz-button
+            type="button"
+            (click)="addDependency()"
+            [disabled]="!candidates().length"
+          >
+            <binov-icon name="plus" /> Ajouter un prérequis
+          </button>
+          <div class="relations-divider">
+            <h2>Interactions fonctionnelles facultatives</h2>
+            <p class="section-description">
+              Un échange de données ne rend pas automatiquement l’autre module obligatoire. Les
+              cycles d’échanges facultatifs sont permis.
+            </p>
+          </div>
+          <div formArrayName="interactions" class="relations-array">
+            @for (group of form.controls.interactions.controls; track group; let index = $index) {
+              <div class="interaction-row" [formGroupName]="index">
+                <div class="field">
+                  <label [for]="'interaction-' + index">Autre module</label
+                  ><select
+                    [id]="'interaction-' + index"
+                    formControlName="moduleId"
+                    aria-required="true"
+                  >
+                    <option value="">Choisir un module</option>
+                    @for (target of candidates(); track target.id) {
+                      <option [value]="target.id">{{ target.code }} — {{ target.name }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="field">
+                  <label [for]="'direction-' + index">Sens de l’échange</label
+                  ><select [id]="'direction-' + index" formControlName="direction">
+                    <option value="consumes">Ce module exploite ses données</option>
+                    <option value="provides">Ce module lui fournit des données</option>
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  class="remove-button"
+                  (click)="removeInteraction(index)"
+                  [attr.aria-label]="'Retirer l’interaction ' + (index + 1)"
+                >
+                  <binov-icon name="close" />
+                </button>
+                <div class="field full">
+                  <label [for]="'exchange-description-' + index"
+                    >Description de l’échange proposé</label
+                  ><textarea
+                    nz-input
+                    [id]="'exchange-description-' + index"
+                    rows="2"
+                    formControlName="description"
+                    aria-required="true"
+                  ></textarea>
+                </div>
+              </div>
+            } @empty {
+              <p class="inline-empty">Aucune interaction facultative renseignée.</p>
+            }
+          </div>
+          <button
+            nz-button
+            type="button"
+            (click)="addInteraction()"
+            [disabled]="!candidates().length"
+          >
+            <binov-icon name="plus" /> Ajouter une interaction
+          </button>
+          @if (relationIssues().length) {
+            <div class="validation-box" role="alert">
+              <strong>Configuration à vérifier</strong>
+              <ul>
+                @for (issue of relationIssues(); track $index) {
+                  <li>{{ issue.message }}</li>
+                }
+              </ul>
+            </div>
+          } @else {
+            <p class="graph-valid">
+              <binov-icon name="check" /> Aucun cycle ni incompatibilité détecté.
+            </p>
+          }
+          <div class="commercial-note">
+            <strong>Conditions commerciales distinctes</strong>
+            <p>Le regroupement de modules dans une licence n’ajoute aucun prérequis technique.</p>
+          </div>
+        </div>
+      }
+      @if (attempted() && (form.invalid || issues().length)) {
+        <p class="validation-summary" role="alert">
+          L’enregistrement est bloqué. Vérifiez les champs et les relations signalés dans les deux
+          sections.
+        </p>
+      }
+      @if (error()) {
+        <p class="save-error" role="alert">{{ error() }}</p>
+      }
+      @if (savedId()) {
+        <a class="saved-link" [routerLink]="['/platform-admin/catalogue', savedId()]"
+          >Ouvrir la fiche enregistrée</a
+        >
+      }
+      <div class="form-footer">
+        <a
+          nz-button
+          [routerLink]="
+            editing() ? ['/platform-admin/catalogue', id()] : ['/platform-admin/catalogue']
+          "
+          >Annuler</a
+        ><button
+          nz-button
+          nzType="primary"
+          type="submit"
+          [nzLoading]="saving()"
+          [disabled]="saving() || !!savedId()"
+        >
+          {{ editing() ? 'Enregistrer les modifications' : 'Déclarer le module' }}
+        </button>
+      </div>
+    </form>
+    <aside class="editor-help">
+      <span class="help-icon"><binov-icon name="info" /></span>
+      <h2>
+        {{ editing() ? 'Administrer le référentiel' : 'Une déclaration, puis une réalisation' }}
+      </h2>
+      <p>
+        Décrire un module prépare le produit. Les fonctionnalités annoncées devront ensuite être
+        développées et validées.
+      </p>
+      <ol>
+        <li><strong>Déclaré</strong><span>Rôle, capacités et relations documentés.</span></li>
+        <li><strong>Développé</strong><span>Fonctionnalités effectivement réalisées.</span></li>
+        <li><strong>Testé</strong><span>Version et intégrations validées.</span></li>
+        <li><strong>Publié</strong><span>Commercialisation autorisée après vérification.</span></li>
+      </ol>
+      <hr />
+      <p>Les dépendances sont vérifiées lors de la configuration des licences.</p>
+    </aside>
+  </div>
+}

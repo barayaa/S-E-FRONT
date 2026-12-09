@@ -1,0 +1,333 @@
+<a class="back-link" routerLink="/platform-admin/provisionnement"> Toutes les opérations</a>
+@if (store.busy()) {
+  <binov-loading-state />
+} @else if (store.dataError()) {
+  <binov-empty-state title="Opération indisponible" [description]="store.dataError()"
+    ><button nz-button (click)="store.refresh()">Réessayer</button></binov-empty-state
+  >
+} @else if (organization(); as org) {
+  <binov-page-header
+    [title]="org.name"
+    [description]="'Préparation de l’environnement · ' + (operation()?.id ?? org.id)"
+  >
+    @if (operation(); as item) {
+      <binov-status-badge
+        [label]="statuses[item.status].label"
+        [tone]="statuses[item.status].tone"
+      />
+    }
+    <a nz-button [routerLink]="['/platform-admin/organisations', org.id]"
+      >Dossier de l’organisation</a
+    ><button nz-button (click)="store.refresh()" [disabled]="saving()">
+      Actualiser
+    </button></binov-page-header
+  >
+  @if (success()) {
+    <p class="success-note" role="status"><binov-icon name="check" /> {{ success() }}</p>
+  }
+  @if (operation(); as item) {
+    <div class="detail-layout">
+      <section class="panel preparation-plan">
+        <div class="section-heading">
+          <div>
+            <h2>Préparation de l’environnement</h2>
+            <p>Tentative {{ item.attempt }} · {{ item.steps.length }} étapes suivies</p>
+          </div>
+          <strong class="progress-percent">{{ store.progress(item) }} %</strong>
+        </div>
+        <div
+          class="progress-track detail-progress"
+          role="progressbar"
+          aria-label="Étapes terminées"
+          [attr.aria-valuenow]="store.progress(item)"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        >
+          <span
+            [style.width.%]="store.progress(item)"
+            [class.failed]="item.status === 'failed'"
+          ></span>
+        </div>
+        <ol class="step-plan">
+          @for (step of item.steps; track step.key; let index = $index) {
+            <li
+              [class.completed]="step.status === 'succeeded'"
+              [class.active]="step.status === 'running'"
+              [class.failed]="step.status === 'failed'"
+            >
+              <span class="step-marker">
+                @if (step.status === 'succeeded') {
+                  <binov-icon name="check" />
+                } @else if (step.status === 'failed') {
+                  <binov-icon name="alert" />
+                } @else {
+                  {{ index + 1 }}
+                }
+              </span>
+              <div>
+                <div class="step-title">
+                  <h3>{{ stepName(step.key) }}</h3>
+                  <span>{{ stepStatuses[step.status] }}</span>
+                </div>
+                <p>{{ stepDescription(step.key) }}</p>
+                @if (step.completedAt) {
+                  <small>Confirmée le {{ step.completedAt | date: 'dd MMM yyyy à HH:mm' }}</small>
+                }
+              </div>
+            </li>
+          }
+        </ol>
+        @if (item.error; as failure) {
+          <div class="operation-error" role="alert">
+            <binov-icon name="alert" />
+            <div>
+              <h3>{{ failure.message }}</h3>
+              <p>{{ stepName(failure.step) }} · {{ failure.date | date: 'dd MMM yyyy à HH:mm' }}</p>
+              <span>Référence d’erreur : {{ failure.code }}</span>
+            </div>
+          </div>
+        }
+      </section>
+      <aside class="operation-aside">
+        <section class="panel operation-facts">
+          <h2>Repères de l’opération</h2>
+          <dl>
+            <div>
+              <dt>Référence</dt>
+              <dd>{{ item.id }}</dd>
+            </div>
+            <div>
+              <dt>Organisation</dt>
+              <dd>{{ org.id }}</dd>
+            </div>
+            <div>
+              <dt>Demandée le</dt>
+              <dd>{{ item.createdAt | date: 'dd MMM yyyy à HH:mm' }}</dd>
+            </div>
+            <div>
+              <dt>Dernière opération</dt>
+              <dd>{{ item.updatedAt | date: 'dd MMM yyyy à HH:mm' }}</dd>
+            </div>
+            <div>
+              <dt>Version de schéma communiquée</dt>
+              <dd>{{ item.schemaVersion ?? 'Non renseignée' }}</dd>
+            </div>
+            <div>
+              <dt>Licence</dt>
+              <dd>
+                @if (license(); as license) {
+                  <a [routerLink]="['/platform-admin/licences', license.id]">{{ license.id }}</a>
+                } @else {
+                  À configurer
+                }
+              </dd>
+            </div>
+          </dl>
+        </section>
+        <section class="operation-controls">
+          <h2>
+            {{
+              item.status === 'failed'
+                ? 'Reprendre la préparation'
+                : item.status === 'succeeded'
+                  ? 'Environnement prêt'
+                  : 'Suivre la préparation'
+            }}
+          </h2>
+          @if (item.status === 'failed') {
+            <p>
+              La relance reprend à la première étape non terminée. Les étapes déjà confirmées et
+              l’historique sont conservés.
+            </p>
+            <button
+              nz-button
+              nzType="primary"
+              (click)="prepare('retry')"
+              [disabled]="saving() || issues('retry').length > 0"
+            >
+              Relancer l’opération
+            </button>
+            @if (issues('retry').length) {
+              <ul class="blockers">
+                @for (issue of issues('retry'); track issue) {
+                  <li>{{ issue }}</li>
+                }
+              </ul>
+              <a
+                [routerLink]="['/platform-admin/organisations', org.id, 'ouverture']"
+                [queryParams]="{ etape: 1 }"
+                >Examiner la licence et les modules</a
+              >
+            }
+          } @else if (item.status === 'running') {
+            <p>{{ stepName(currentStep()?.key) }}</p>
+            @if (store.manualProgress) {
+              <div class="control-buttons">
+                <button
+                  nz-button
+                  nzType="primary"
+                  (click)="prepare('advance')"
+                  [disabled]="saving() || issues('advance').length > 0"
+                >
+                  Confirmer l’étape</button
+                ><button nz-button (click)="prepare('fail')" [disabled]="saving()">
+                  Signaler un échec
+                </button>
+              </div>
+              @if (issues('advance').length) {
+                <ul class="blockers">
+                  @for (issue of issues('advance'); track issue) {
+                    <li>{{ issue }}</li>
+                  }
+                </ul>
+                <a
+                  [routerLink]="['/platform-admin/organisations', org.id, 'ouverture']"
+                  [queryParams]="{ etape: 1 }"
+                  >Examiner la licence et les modules</a
+                >
+              }
+            }
+          } @else {
+            <p>
+              La préparation est terminée. L’invitation et l’activation restent des opérations
+              distinctes.
+            </p>
+            @if (org.status === 'preparing') {
+              <a
+                nz-button
+                nzType="primary"
+                [routerLink]="['/platform-admin/organisations', org.id, 'ouverture']"
+                [queryParams]="{ etape: 3 }"
+                >Poursuivre l’ouverture</a
+              >
+            }
+          }
+        </section>
+      </aside>
+    </div>
+    <section class="panel operation-history">
+      <div class="section-heading">
+        <div>
+          <h2>Historique de préparation</h2>
+          <p>Demandes, étapes confirmées, interruptions et relances.</p>
+        </div>
+      </div>
+      <ol>
+        @for (event of item.history; track event.id) {
+          <li>
+            <span class="history-dot" [class.failed]="!!event.error"></span>
+            <div>
+              <h3>{{ event.title }}</h3>
+              <p>{{ event.detail }}</p>
+              <small
+                >Tentative {{ event.attempt }}
+                @if (event.step) {
+                  · {{ stepName(event.step) }}
+                }
+              </small>
+              @if (event.error) {
+                <p class="history-error">{{ event.error.code }} · {{ event.error.message }}</p>
+              }
+            </div>
+            <time>{{ event.date | date: 'dd MMM yyyy à HH:mm' }}</time>
+          </li>
+        }
+      </ol>
+    </section>
+  } @else {
+    <section class="panel no-operation">
+      <span class="operation-symbol"><binov-icon name="server" /></span>
+      <h2>Aucune préparation demandée</h2>
+      <p>Vérifiez la licence et les modules avant de préparer cet environnement.</p>
+      <button
+        nz-button
+        nzType="primary"
+        (click)="prepare('request')"
+        [disabled]="saving() || issues('request').length > 0"
+      >
+        Demander la préparation
+      </button>
+      @if (issues('request').length) {
+        <ul class="blockers">
+          @for (issue of issues('request'); track issue) {
+            <li>{{ issue }}</li>
+          }
+        </ul>
+        <a
+          nz-button
+          [routerLink]="['/platform-admin/organisations', org.id, 'ouverture']"
+          [queryParams]="{ etape: 1 }"
+          >Configurer la licence</a
+        >
+      }
+    </section>
+  }
+  @if (pendingAction(); as action) {
+    <section class="panel confirmation" aria-labelledby="provision-confirmation-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="provision-confirmation-title">{{ titles[action] }}</h2>
+          <p>{{ org.name }} · {{ org.id }}</p>
+        </div>
+      </div>
+      <form [formGroup]="form" (ngSubmit)="confirm()" novalidate>
+        @if (action === 'fail') {
+          <div class="field">
+            <label for="provision-failure">Catégorie d’erreur</label
+            ><select
+              id="provision-failure"
+              formControlName="failureCode"
+              [attr.disabled]="saving() ? '' : null"
+            >
+              @for (failure of failures(); track failure.key) {
+                <option [value]="failure.key">{{ failure.label }}</option>
+              }
+            </select>
+          </div>
+        }
+        <div class="field">
+          <label for="provision-action-reason">Motif administratif *</label
+          ><textarea
+            nz-input
+            id="provision-action-reason"
+            formControlName="reason"
+            rows="3"
+            maxlength="500"
+            [readOnly]="saving()"
+          ></textarea
+          ><small>500 caractères maximum.</small>
+        </div>
+        @if (pendingIssues().length) {
+          <ul class="blockers" role="status">
+            @for (issue of pendingIssues(); track issue) {
+              <li>{{ issue }}</li>
+            }
+          </ul>
+        }
+        @if (error()) {
+          <p class="field-error" role="alert">{{ error() }}</p>
+        }
+        <div class="form-actions">
+          <button nz-button type="button" (click)="cancel()" [disabled]="saving()">Annuler</button
+          ><button
+            nz-button
+            nzType="primary"
+            type="submit"
+            [nzLoading]="saving()"
+            [disabled]="saving() || store.busy() || pendingIssues().length > 0 || form.invalid"
+          >
+            Confirmer
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+} @else {
+  <binov-empty-state
+    title="Opération introuvable"
+    description="Vérifiez la référence ou revenez au registre des préparations."
+    ><a nz-button routerLink="/platform-admin/provisionnement"
+      >Toutes les opérations</a
+    ></binov-empty-state
+  >
+}

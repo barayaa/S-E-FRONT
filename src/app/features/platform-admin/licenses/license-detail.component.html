@@ -1,0 +1,366 @@
+<a class="back-link" routerLink="/platform-admin/licences"> Toutes les licences</a>
+@if (loading()) {
+  <binov-loading-state />
+} @else if (dataError()) {
+  <binov-empty-state title="Données indisponibles" [description]="dataError()"
+    ><button nz-button (click)="refresh()">Réessayer</button></binov-empty-state
+  >
+} @else if (license(); as item) {
+  <binov-page-header [title]="item.id" [description]="organization()?.name ?? item.organizationId"
+    ><binov-status-badge
+      [label]="statuses[store.status(item)].label"
+      [tone]="statuses[store.status(item)].tone"
+    />
+    @if (!organizationIssues().length) {
+      <a nz-button [routerLink]="['modifier']">Modifier la licence</a>
+    }
+  </binov-page-header>
+  @if (organizationIssues().length) {
+    <p class="small-note">
+      Le dossier est archivé. La licence et son historique restent consultables.
+      <a
+        [routerLink]="['/platform-admin/organisations', item.organizationId]"
+        [queryParams]="{ section: 'lifecycle' }"
+        >Consulter l’archive</a
+      >
+    </p>
+  }
+
+  @if (success()) {
+    <p class="success-note" role="status">{{ success() }}</p>
+  }
+  <nav class="section-nav" aria-label="Sections de la licence">
+    <button
+      [class.selected]="section() === 'overview'"
+      [attr.aria-current]="section() === 'overview' ? 'page' : null"
+      (click)="section.set('overview')"
+    >
+      Vue d’ensemble</button
+    ><button
+      [class.selected]="section() === 'modules'"
+      [attr.aria-current]="section() === 'modules' ? 'page' : null"
+      (click)="section.set('modules')"
+    >
+      Modules et dépendances</button
+    ><button
+      [class.selected]="section() === 'history'"
+      [attr.aria-current]="section() === 'history' ? 'page' : null"
+      (click)="section.set('history')"
+    >
+      Historique
+    </button>
+  </nav>
+  @if (section() === 'overview') {
+    <div class="detail-layout">
+      <section class="panel agreement">
+        <div class="agreement-head">
+          <span class="license-symbol"><binov-icon name="key" /></span>
+          <div>
+            <p class="eyebrow">Périmètre commercial</p>
+            <h2>{{ organization()?.name ?? item.organizationId }}</h2>
+            <a [routerLink]="['/platform-admin/organisations', item.organizationId]"
+              >{{ item.organizationId }} · Consulter l’organisation</a
+            >
+          </div>
+        </div>
+        <div class="validity-period">
+          <div>
+            <span>Début de validité</span
+            ><strong>{{ item.startDate | date: 'dd MMM yyyy' : 'UTC' }}</strong>
+          </div>
+          <span class="period-line"></span>
+          <div>
+            <span>Expiration incluse</span
+            ><strong>{{ item.endDate | date: 'dd MMM yyyy' : 'UTC' }}</strong>
+          </div>
+        </div>
+        <div class="period-meta">
+          <span>{{ duration() }} jours de validité prévue</span>
+          @if (store.status(item) === 'expiring') {
+            <strong>Échéance dans {{ store.remainingDays(item) }} jours</strong>
+          } @else if (store.status(item) === 'expired') {
+            <strong>Période expirée depuis {{ -store.remainingDays(item) }} jours</strong>
+          }
+        </div>
+        <dl class="facts">
+          <div>
+            <dt>Référence</dt>
+            <dd>{{ item.id }}</dd>
+          </div>
+          <div>
+            <dt>Modules prévus</dt>
+            <dd>{{ item.moduleIds.length }} module(s) référencé(s)</dd>
+          </div>
+          <div>
+            <dt>Création</dt>
+            <dd>{{ item.createdAt | date: 'dd/MM/yyyy à HH:mm' }}</dd>
+          </div>
+          <div>
+            <dt>Dernière modification</dt>
+            <dd>{{ item.updatedAt | date: 'dd/MM/yyyy à HH:mm' }}</dd>
+          </div>
+        </dl>
+        <div class="conditions">
+          <h3>Conditions et observations</h3>
+          <p>{{ item.conditions || 'Aucune condition complémentaire renseignée.' }}</p>
+        </div>
+      </section>
+      <aside class="lifecycle-actions">
+        <p class="eyebrow">Opérations administratives</p>
+        <h2>Gérer la validité</h2>
+        <p>Les modifications et leurs motifs sont conservés dans l’historique.</p>
+        <div class="action-buttons">
+          @if (item.state === 'draft') {
+            <button
+              nz-button
+              nzType="primary"
+              (click)="openAction('issue')"
+              [disabled]="organizationIssues().length > 0"
+            >
+              Émettre / activer la licence
+            </button>
+          } @else {
+            <button
+              nz-button
+              (click)="openAction('renew')"
+              [disabled]="organizationIssues().length > 0"
+            >
+              <binov-icon name="calendar" /> Renouveler / prolonger
+            </button>
+            @if (item.state === 'issued' && store.status(item) !== 'expired') {
+              <button
+                nz-button
+                (click)="openAction('suspend')"
+                [disabled]="organizationIssues().length > 0"
+              >
+                Suspendre la licence
+              </button>
+            }
+            @if (item.state === 'suspended') {
+              <button
+                nz-button
+                (click)="openAction('reactivate')"
+                [disabled]="organizationIssues().length > 0"
+              >
+                Réactiver la licence
+              </button>
+            }
+          }
+        </div>
+        @if (eligibility().length) {
+          <div class="blocked-note">
+            <binov-icon name="lock" /><strong
+              >Émission, renouvellement et réactivation à vérifier</strong
+            >
+            <p>
+              La disponibilité commerciale et les règles de cohérence sont requises. Une licence
+              historique active ne contourne pas ces contrôles.
+            </p>
+            <button class="text-action" (click)="section.set('modules')">
+              Examiner les conditions
+            </button>
+          </div>
+        }
+        <p class="small-note">
+          Une suspension ne supprime aucune donnée. Le renouvellement prolonge la date de fin et
+          conserve le début et les modules ; il ne lève pas une suspension.
+        </p>
+      </aside>
+    </div>
+  } @else if (section() === 'modules') {
+    <section class="panel module-panel">
+      <div class="section-head">
+        <h2>Modules prévus par la licence</h2>
+        <p>L’offre inclut les quatre modules de base et les compléments sélectionnés.</p>
+      </div>
+      <ul class="module-list">
+        @for (entry of selectedModules(); track entry.id) {
+          <li>
+            @if (entry.module; as module) {
+              <span class="module-icon"><binov-icon [name]="module.icon" /></span>
+              <div>
+                <a [routerLink]="['/platform-admin/catalogue', module.id]"
+                  ><strong>{{ module.code }}</strong> {{ module.name }}</a
+                ><small
+                  >{{
+                    module.systemDefined && module.category === 'base'
+                      ? 'Socle commercial inclus'
+                      : 'Capacité
+          additionnelle sélectionnée'
+                  }}
+                  · version {{ module.version }}</small
+                >
+                @for (dependency of module.dependencies; track dependency.moduleId) {
+                  <small
+                    >Requiert {{ catalog.find(dependency.moduleId)?.code ?? dependency.moduleId }}
+                    {{ dependency.minimumVersion ? '≥ ' + dependency.minimumVersion : '' }} ·
+                    {{ dependency.validation === 'confirmed' ? 'confirmé' : 'proposé' }}</small
+                  >
+                }
+              </div>
+              <span class="availability-tag">{{
+                store.commercial.issues(module).length
+                  ? 'Non éligible actuellement'
+                  : store.commercial.availabilityLabel(module)
+              }}</span>
+            } @else {
+              <span class="field-error">Référence absente : {{ entry.id }}</span>
+            }
+          </li>
+        }
+      </ul>
+      <div class="configuration-check">
+        <h3>Contrôle de configuration</h3>
+        @if (configuration().length) {
+          <ul>
+            @for (issue of configuration(); track issue) {
+              <li>{{ issue }}</li>
+            }
+          </ul>
+        } @else {
+          <p>Socle, références, dépendances et versions cohérents.</p>
+        }
+        <h3>Conditions d’émission et de réactivation</h3>
+        @if (eligibility().length) {
+          <ul class="blocking-list">
+            @for (issue of eligibility(); track issue) {
+              <li>{{ issue }}</li>
+            }
+          </ul>
+        } @else {
+          <p>Les modules sélectionnés sont admissibles commercialement.</p>
+        }
+      </div>
+    </section>
+  } @else {
+    <section class="panel history-panel">
+      <div class="section-head">
+        <h2>Historique de la licence</h2>
+        <p>Motifs et configuration avant/après ; aucune suppression des historiques métier.</p>
+      </div>
+      <ol class="timeline">
+        @for (event of item.history; track event.id) {
+          <li>
+            <strong>{{ event.title }}</strong
+            ><time>{{ event.date | date: 'dd/MM/yyyy à HH:mm' }}</time>
+            <p>{{ event.detail }}</p>
+            <details>
+              <summary>Consulter la configuration enregistrée</summary>
+              @if (event.before; as before) {
+                <div>
+                  <b>Avant</b> ·
+                  {{
+                    before.state === 'draft'
+                      ? 'Brouillon'
+                      : before.state === 'suspended'
+                        ? 'Suspendue'
+                        : 'Émise'
+                  }}
+                  · {{ before.startDate }} vers {{ before.endDate }} ·
+                  {{ before.moduleIds.length }} module(s)
+                </div>
+              }
+              <div>
+                <b>Après</b> ·
+                {{
+                  event.after.state === 'draft'
+                    ? 'Brouillon'
+                    : event.after.state === 'suspended'
+                      ? 'Suspendue'
+                      : 'Émise'
+                }}
+                · {{ event.after.startDate }} vers {{ event.after.endDate }} ·
+                {{ event.after.moduleIds.length }} module(s)
+              </div>
+              <p>
+                Modules :
+                @for (id of event.after.moduleIds; track id) {
+                  {{ catalog.find(id)?.code ?? id }}
+                }
+              </p>
+              <p>Notes : {{ event.after.conditions || 'Non renseignées' }}</p>
+            </details>
+          </li>
+        }
+      </ol>
+    </section>
+  }
+
+  <nz-modal
+    [nzVisible]="action() !== null"
+    [nzTitle]="actionLabels[action() ?? 'issue']"
+    [nzFooter]="null"
+    [nzMaskClosable]="!saving()"
+    [nzClosable]="!saving()"
+    (nzOnCancel)="closeAction()"
+    ><ng-container *nzModalContent>
+      <form [formGroup]="actionForm" (ngSubmit)="confirmAction()" novalidate>
+        <p class="modal-intro">
+          Cette opération modifie uniquement la licence {{ item.id }}. L’organisation, son
+          environnement et son invitation ne changent pas d’état.
+        </p>
+        @if (action() === 'renew') {
+          <div class="modal-field">
+            <label for="renewal-end">Nouvelle échéance incluse</label
+            ><input
+              nz-input
+              type="date"
+              id="renewal-end"
+              formControlName="endDate"
+              [min]="minimumRenewal()"
+              max="9999-12-31"
+              aria-required="true"
+            /><small
+              >Prolongation de la même licence ; début conservé, aucune reprise implicite d’une
+              licence suspendue.</small
+            >
+          </div>
+        }
+        <div class="modal-field">
+          <label for="license-reason">Motif obligatoire</label
+          ><textarea
+            nz-input
+            id="license-reason"
+            formControlName="reason"
+            rows="3"
+            aria-required="true"
+            placeholder="Décrivez le motif de l’opération…"
+          ></textarea
+          ><small>500 caractères maximum. Ne renseignez aucune donnée sensible.</small>
+        </div>
+        @if (actionBlockers().length) {
+          <div class="action-blockers" role="status">
+            <strong>Conditions à remplir</strong>
+            <ul>
+              @for (issue of actionBlockers(); track issue) {
+                <li>{{ issue }}</li>
+              }
+            </ul>
+          </div>
+        }
+        @if (error()) {
+          <p role="alert" class="field-error">{{ error() }}</p>
+        }
+        <div class="modal-actions">
+          <button nz-button type="button" (click)="closeAction()" [disabled]="saving()">
+            Annuler</button
+          ><button
+            nz-button
+            nzType="primary"
+            type="submit"
+            [nzLoading]="saving()"
+            [disabled]="saving() || loading() || actionBlockers().length > 0 || actionForm.invalid"
+          >
+            Confirmer
+          </button>
+        </div>
+      </form>
+    </ng-container></nz-modal
+  >
+} @else {
+  <binov-empty-state
+    title="Licence introuvable"
+    description="Vérifiez l’identifiant ou revenez à la liste."
+    ><a nz-button routerLink="/platform-admin/licences">Revenir aux licences</a></binov-empty-state
+  >
+}

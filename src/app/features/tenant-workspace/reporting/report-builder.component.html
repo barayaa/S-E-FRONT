@@ -1,0 +1,97 @@
+<section class="panel">
+  <h2>Générer un rapport périodique</h2>
+  <p class="lead">
+    Le rapport reprend uniquement les données réelles et autorisées du projet. Les sections dont le
+    module source n’est pas accessible sont désactivées.
+  </p>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="success" role="status">{{ success() }}</p>
+  }
+  <form [formGroup]="form" (ngSubmit)="generate()" novalidate>
+    <div class="grid">
+      <label
+        >Modèle<select formControlName="template" (change)="chooseTemplate()">
+          @for (item of templates; track item[0]) {
+            <option [value]="item[0]">{{ item[1] }}</option>
+          }
+        </select></label
+      ><label
+        >Titre du rapport *<input
+          formControlName="title"
+          maxlength="160"
+          placeholder="Ex. : Rapport de progrès du premier trimestre" /></label
+      ><label
+        >Début de période<input
+          type="date"
+          formControlName="from"
+          [max]="form.controls.to.value" /></label
+      ><label
+        >Fin de période<input type="date" formControlName="to" [min]="form.controls.from.value"
+      /></label>
+      @if (store.scopeOptions().length) {
+        <label class="wide"
+          >Périmètre<select formControlName="scope">
+            <option value="">Tout le projet</option>
+            @for (option of store.scopeOptions(); track option.id) {
+              <option [value]="option.id">{{ option.text }}</option>
+            }</select
+          ><small>Le rapport porte sur l’élément choisi et ses sous-éléments.</small></label
+        >
+      }
+    </div>
+    <fieldset formGroupName="sections">
+      <legend>Sections à inclure</legend>
+      <div class="checks">
+        @for (section of sectionList; track section[0]) {
+          <label class="check"
+            ><input type="checkbox" [formControlName]="section[0]" /><span
+              >{{ section[1] }}
+              @if (!available(section[0])) {
+                <small>Module source non accessible</small>
+              }
+            </span></label
+          >
+        }
+      </div>
+    </fieldset>
+    <footer>
+      <button nz-button nzType="primary" type="submit" [disabled]="!store.can('create')">
+        Générer le rapport
+      </button>
+      @if (!store.can('create')) {
+        <small>Le droit de création est requis pour générer un rapport.</small>
+      }
+    </footer>
+  </form>
+</section>
+@if (generated(); as report) {
+  <section class="panel">
+    <div class="bar">
+      <h2>Aperçu imprimable</h2>
+      <div class="actions">
+        <button nz-button type="button" (click)="print()">Imprimer / enregistrer en PDF</button>
+        @if (store.can('export')) {
+          <button nz-button type="button" (click)="exportCsv()">Exporter la synthèse (CSV)</button>
+        }
+      </div>
+    </div>
+    <binov-report-preview
+      [report]="report"
+      [author]="report.author"
+      [createdAt]="report.createdAt"
+      [dateFormat]="store.context.dateFormat()"
+    />
+  </section>
+} @else if (preview(); as draft) {
+  <section class="panel">
+    <div class="bar"><h2>Prévisualisation</h2></div>
+    <p class="lead">
+      Aperçu non enregistré, mis à jour selon vos choix. Générez le rapport pour l’archiver et
+      l’imprimer.
+    </p>
+    <binov-report-preview [report]="draft" [dateFormat]="store.context.dateFormat()" />
+  </section>
+}

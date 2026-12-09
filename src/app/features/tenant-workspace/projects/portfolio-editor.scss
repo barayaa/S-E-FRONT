@@ -1,0 +1,274 @@
+:host,
+.editor-page {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.back {
+  display: inline-block;
+  margin-bottom: 20px;
+  color: #64748b;
+  font-size: 13px;
+  text-decoration: none;
+}
+.project-form {
+  width: 100%;
+  background: #fff;
+  border: 1px solid #e1e7ef;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.stepper {
+  padding: 28px 30px;
+  background: #f9fbfe;
+  border-bottom: 1px solid #e5ebf3;
+}
+.step-heading {
+  padding: 28px 32px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+.step-heading h2 {
+  font-size: 20px;
+  color: #263f5c;
+  margin: 7px 0 0;
+}
+.step-count {
+  font-size: 11px;
+  color: #7c8fa7;
+}
+.step-heading > span {
+  font-size: 11px;
+  color: #8392a5;
+}
+.step-content {
+  padding: 28px 32px 36px;
+  min-height: 360px;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px 32px;
+  align-items: start;
+}
+.identity-grid {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+  grid-column: 1/-1;
+}
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #3d526e;
+  min-width: 0;
+}
+.fields > label:has(textarea) {
+  grid-column: 1/-1;
+}
+input,
+textarea,
+select {
+  font: inherit;
+}
+input,
+textarea {
+  border-radius: 7px;
+  padding: 11px 13px;
+  border-color: #dce4ef;
+  background: #fcfdff;
+}
+input:focus,
+textarea:focus {
+  background: #fff;
+  box-shadow: 0 0 0 3px #edf3fc;
+}
+textarea {
+  resize: vertical;
+}
+select {
+  padding: 10px 12px;
+  background: #fcfdff;
+  border: 1px solid #dce4ef;
+  border-radius: 7px;
+  width: 100%;
+  color: #3d526e;
+}
+nz-select {
+  width: 100%;
+}
+small,
+.hint {
+  font-size: 11px;
+  color: #5a6a80;
+  font-weight: 400;
+  line-height: 1.7;
+}
+.optional {
+  font-size: 11px;
+  color: #5a6a80;
+}
+.field-error {
+  color: #b42327;
+  grid-column: 1/-1;
+}
+[aria-invalid='true'] {
+  border-color: #c75158;
+}
+.milestone {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px auto;
+  gap: 20px;
+  align-items: end;
+  grid-column: 1/-1;
+}
+.fields > a {
+  font-size: 12px;
+  color: #1a4da8;
+  grid-column: 1/-1;
+}
+.hint {
+  grid-column: 1/-1;
+  padding: 24px;
+  background: #f6f9fd;
+  border-radius: 7px;
+}
+.review-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 40px;
+}
+.review-grid section {
+  padding: 0 0 22px;
+  border-bottom: 1px solid #e8edf4;
+  min-width: 0;
+}
+.review-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.review-title h3 {
+  font-size: 14px;
+  margin: 0;
+}
+.review-grid h2 {
+  font-size: 19px;
+  line-height: 1.6;
+  margin: 12px 0 3px;
+}
+.reference {
+  font-size: 11px;
+  color: #5a6a80;
+}
+.objective {
+  font-size: 13px;
+  line-height: 1.8;
+  color: #5d7190;
+  white-space: pre-wrap;
+}
+.review-grid dl > div {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 15px;
+  margin: 16px 0;
+  font-size: 12px;
+}
+.review-grid dt {
+  color: #5a6a80;
+}
+.review-grid dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.review-milestone {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 15px 0;
+  font-size: 12px;
+}
+.review-milestone strong {
+  font-weight: 500;
+  color: #677e9a;
+}
+footer {
+  padding: 20px 32px;
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: center;
+  background: #fff;
+  border-top: 1px solid #e6ecf4;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+}
+footer > div {
+  display: flex;
+  gap: 12px;
+}
+.error,
+.notice {
+  padding: 15px 20px;
+  background: #fff1ef;
+  color: #a72d35;
+  font-size: 13px;
+  border-radius: 7px;
+}
+.error {
+  margin: 22px 32px 0;
+}
+@media (max-width: 750px) {
+  .fields,
+  .review-grid,
+  .field-row,
+  .milestone {
+    grid-template-columns: 1fr;
+  }
+  .stepper {
+    padding: 22px;
+  }
+  .step-heading,
+  .step-content,
+  footer {
+    padding-left: 22px;
+    padding-right: 22px;
+  }
+  .step-heading {
+    align-items: flex-start;
+  }
+  .step-content {
+    min-height: 0;
+  }
+  .review-grid dl > div {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .error {
+    margin-left: 22px;
+    margin-right: 22px;
+  }
+  footer {
+    flex-wrap: wrap;
+  }
+  .milestone {
+    gap: 14px;
+  }
+  .step-heading > span {
+    display: none;
+  }
+}
+.fields.wide {
+  display: block;
+}

@@ -1,0 +1,25 @@
+<a href="#main-content" class="skip-link">Aller au contenu principal</a>
+<binov-sidebar
+  [groups]="groups"
+  [collapsed]="collapsed()"
+  [mobileOpen]="mobileOpen()"
+  (toggle)="collapsed.set(!collapsed())"
+  (closeMenu)="mobileOpen.set(false)"
+  (navigate)="mobileOpen.set(false)"
+/>
+@if (mobileOpen()) {
+  <button
+    class="backdrop"
+    aria-label="Fermer la navigation"
+    (click)="mobileOpen.set(false)"
+  ></button>
+}
+<div class="workspace" [class.compact]="collapsed()" [attr.inert]="mobileOpen() ? '' : null">
+  <binov-header
+    [breadcrumb]="breadcrumb()"
+    [menuOpen]="mobileOpen()"
+    (openMenu)="mobileOpen.set(true)"
+    (signOut)="signOut()"
+  />
+  <main id="main-content" tabindex="-1"><router-outlet /></main>
+</div>

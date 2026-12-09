@@ -1,0 +1,158 @@
+<header>
+  <div>
+    <span class="level" [attr.data-level]="level()">{{ levels[level()].label }}</span>
+    <h2>{{ target().mode === 'create' ? 'Nouvel élément' : (result()?.title ?? '') }}</h2>
+    @if (parentTitle()) {
+      <p>Contribue à : {{ parentTitle() }}</p>
+    }
+  </div>
+  <button nz-button nzType="text" type="button" aria-label="Fermer" (click)="closed.emit()">
+    ✕
+  </button>
+</header>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+<!-- Contenu du résultat ------------------------------------------------------------ -->
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  @if (target().mode === 'create') {
+    <p class="prompt">{{ levels[level()].prompt }}</p>
+  }
+  <label>
+    Code
+    <input nz-input formControlName="code" placeholder="Ex. P1.1" />
+  </label>
+  <label>
+    Intitulé *
+    <textarea nz-input rows="2" formControlName="title"></textarea>
+  </label>
+  <label>
+    Description
+    <textarea nz-input rows="3" formControlName="description"></textarea>
+  </label>
+  <label>
+    Sources de vérification
+    <textarea nz-input rows="2" formControlName="verificationSources"></textarea>
+  </label>
+  @if (canEdit()) {
+    <div class="actions">
+      @if (target().mode === 'view') {
+        <button
+          nz-button
+          nzType="text"
+          nzDanger
+          type="button"
+          [disabled]="busy()"
+          (click)="remove()"
+        >
+          Supprimer
+        </button>
+      }
+      <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+        {{ target().mode === 'create' ? 'Ajouter' : 'Enregistrer' }}
+      </button>
+    </div>
+  }
+</form>
+
+@if (result(); as current) {
+  <!-- Hypothèses ----------------------------------------------------------------------- -->
+  <section>
+    <h3>Hypothèses et conditions externes</h3>
+    <ul>
+      @for (assumption of current.assumptions; track assumption.id) {
+        <li>
+          <div>
+            <small>{{ assumptionLabel(assumption) }}</small>
+            <span>{{ assumption.description }}</span>
+          </div>
+          @if (canEdit()) {
+            <button
+              type="button"
+              class="text-action"
+              [disabled]="busy()"
+              (click)="removeAssumption(assumption)"
+            >
+              Retirer
+            </button>
+          }
+        </li>
+      } @empty {
+        <li class="empty">Aucune hypothèse formulée.</li>
+      }
+    </ul>
+    @if (canEdit()) {
+      <form class="inline" [formGroup]="assumptionForm" (ngSubmit)="addAssumption()">
+        <select formControlName="assumptionType" aria-label="Type">
+          <option value="HYPOTHESIS">Hypothèse</option>
+          <option value="EXTERNAL_CONDITION">Condition externe</option>
+        </select>
+        <input
+          nz-input
+          formControlName="description"
+          placeholder="Ex. les pluies arrivent à temps"
+        />
+        <button nz-button type="submit" [disabled]="busy()">Ajouter</button>
+      </form>
+    }
+  </section>
+
+  <!-- Activités liées (produits) ------------------------------------------------------ -->
+  @if (current.level === 'PRODUIT') {
+    <section>
+      <h3>Activités qui produisent ce livrable</h3>
+      <ul>
+        @for (activity of linkedActivities(); track activity.id) {
+          <li>
+            <div>
+              <small>{{ activity.code || '—' }}</small>
+              <span>{{ activity.name }}</span>
+            </div>
+            @if (canEdit()) {
+              <button
+                type="button"
+                class="text-action"
+                [disabled]="busy()"
+                (click)="unlinkActivity(activity)"
+              >
+                Détacher
+              </button>
+            }
+          </li>
+        } @empty {
+          <li class="empty">Aucune activité rattachée.</li>
+        }
+      </ul>
+      @if (canEdit()) {
+        @if (linkableActivities().length) {
+          <div class="inline">
+            <select [formControl]="activityToLink" aria-label="Activité à rattacher">
+              <option value="">Choisir une activité du projet</option>
+              @for (activity of linkableActivities(); track activity.id) {
+                <option [value]="activity.id">{{ activity.code }} {{ activity.name }}</option>
+              }
+            </select>
+            <button
+              nz-button
+              type="button"
+              [disabled]="busy() || !activityToLink.value"
+              (click)="linkActivity()"
+            >
+              Rattacher
+            </button>
+          </div>
+        } @else {
+          <p class="empty">Les activités se créent dans la fiche projet, onglet « Activités ».</p>
+        }
+      }
+    </section>
+  }
+
+  @if (canEdit() && levels[current.level].child; as child) {
+    <button nz-button type="button" class="add-child" (click)="requestChild()">
+      + Ajouter un {{ levels[child].label.toLowerCase() }}
+    </button>
+  }
+}

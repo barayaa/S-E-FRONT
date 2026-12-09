@@ -1,0 +1,306 @@
+@if (store.error()) {
+  <p class="error" role="alert">
+    {{ store.error() }}
+    <button nz-button nzSize="small" (click)="store.refresh()">Réessayer</button>
+  </p>
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (success()) {
+  <p class="success" role="status">{{ success() }}</p>
+}
+
+@if (mode() === 'form') {
+  <section class="editor">
+    <button class="back" type="button" (click)="back()">Revenir aux dépenses</button>
+    <h3>{{ selected() ? 'Modifier la dépense ' + selected()!.reference : 'Nouvelle dépense' }}</h3>
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <div class="form-grid">
+        <label
+          >Pièce justificative (référence) *<input
+            nz-input
+            formControlName="reference"
+            maxlength="60"
+        /></label>
+        <label>Date *<input nz-input type="date" formControlName="date" /></label>
+        <label>Bénéficiaire *<input nz-input formControlName="payee" maxlength="160" /></label>
+        <label>Libellé *<input nz-input formControlName="description" maxlength="2000" /></label>
+        <label
+          >Ligne budgétaire *<select formControlName="lineId">
+            <option value="">Choisir une ligne</option>
+            @for (line of lines(); track line.id) {
+              <option [value]="line.id">{{ line.code }} · {{ line.label }}</option>
+            }
+          </select>
+          @if (capacity(); as c) {
+            <small [class.neg]="c.available < 0"
+              >Disponible sur la ligne :
+              {{
+                c.available
+                  | currency: currencyOf(form.controls.lineId.value) : 'code' : '1.0-0' : 'fr'
+              }}</small
+            >
+          }
+        </label>
+        <label
+          >Activité liée<select formControlName="activityId">
+            <option value="">Aucune</option>
+            @for (activity of activityList(); track activity.id) {
+              <option [value]="activity.id">{{ activity.code }} · {{ activity.name }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Engagement<select formControlName="commitmentId">
+            <option value="">Sans engagement</option>
+            @for (item of commitmentOptions(); track item.id) {
+              <option [value]="item.id">{{ item.reference }} · {{ item.supplier }}</option>
+            }
+          </select>
+          @if (!form.controls.lineId.value) {
+            <small>Choisissez d’abord une ligne.</small>
+          }
+        </label>
+        <label [class.invalid]="overrun()"
+          >Montant *<input nz-input type="number" formControlName="amount" min="0" step="0.01"
+        /></label>
+        <label class="wide"
+          >Lien du justificatif (http ou https)<input
+            nz-input
+            type="url"
+            formControlName="evidenceUrl"
+            maxlength="1500"
+            placeholder="https://"
+          /><small [class.neg]="form.controls.evidenceUrl.invalid">{{
+            form.controls.evidenceUrl.invalid
+              ? 'Saisissez une adresse commençant par http:// ou https://.'
+              : 'Facultatif.'
+          }}</small></label
+        >
+        @if (overrun()) {
+          <p class="warning wide" role="status">
+            Ce montant dépasse le disponible pour cette dépense ({{
+              capacity()!.total
+                | currency: currencyOf(form.controls.lineId.value) : 'code' : '1.0-0' : 'fr'
+            }}). Justifiez le dépassement.
+          </p>
+          <label class="wide" [class.invalid]="!form.controls.overrunReason.value.trim()"
+            >Justification du dépassement *<textarea
+              nz-input
+              formControlName="overrunReason"
+              maxlength="1000"
+              rows="2"
+            ></textarea>
+          </label>
+        }
+      </div>
+      <footer>
+        <button nz-button type="button" (click)="back()">Annuler</button
+        ><button nz-button nzType="primary" type="submit">Enregistrer la dépense</button>
+      </footer>
+    </form>
+  </section>
+} @else if (mode() === 'detail' && detail(); as d) {
+  <section class="editor">
+    <button class="back" type="button" (click)="back()">Revenir aux dépenses</button>
+    <h3>{{ d.item.reference }} · {{ d.item.payee }}</h3>
+    <p><binov-status-badge [label]="statusLabel(d.item.status)" [tone]="tone(d.item.status)" /></p>
+    @if (d.item.status === 'recorded' && store.can('update') && !store.can('validate')) {
+      <div class="row-actions"><button nz-button (click)="edit(d.item)">Modifier</button></div>
+    }
+    @if (d.item.status === 'recorded' && store.can('validate')) {
+      <div class="decision">
+        <strong>Décision de validation</strong>
+        <label
+          >Commentaire (obligatoire pour un rejet)<textarea
+            nz-input
+            [formControl]="comment"
+            maxlength="1000"
+            rows="2"
+          ></textarea>
+        </label>
+        <div class="row">
+          <button nz-button nzType="primary" (click)="decide('validated')">Valider</button
+          ><button nz-button nzDanger (click)="decide('rejected')">Rejeter</button>
+          @if (store.can('update')) {
+            <button nz-button (click)="edit(d.item)">Modifier</button>
+          }
+        </div>
+      </div>
+    }
+    <div class="facts">
+      <div>
+        <span>Date</span><strong>{{ d.item.date | displayDate }}</strong>
+      </div>
+      <div>
+        <span>Montant</span
+        ><strong>{{ d.item.amount | currency: d.item.currency : 'code' : '1.0-0' : 'fr' }}</strong>
+      </div>
+      <div>
+        <span>Ligne</span><strong>{{ lineText(d.item.lineId) }}</strong>
+      </div>
+      <div>
+        <span>Activité</span><strong>{{ activityText(d.item.activityId) }}</strong>
+      </div>
+      <div>
+        <span>Engagement</span
+        ><strong>{{ d.commitment ? d.commitment.reference : 'Aucun' }}</strong>
+      </div>
+      <div>
+        <span>Justificatif</span
+        ><strong>
+          @if (d.item.evidenceUrl && safeUrl(d.item.evidenceUrl)) {
+            <a [href]="d.item.evidenceUrl" target="_blank" rel="noopener noreferrer"
+              >Ouvrir le lien</a
+            >
+          } @else {
+            Aucun
+          }
+        </strong>
+      </div>
+    </div>
+    <p class="hint">{{ d.item.description }}</p>
+    @if (d.item.overrunReason) {
+      <p class="warning">Justification du dépassement : {{ d.item.overrunReason }}</p>
+    }
+    @if (d.item.decidedBy) {
+      <p class="hint">
+        Décision de {{ d.item.decidedBy }} le {{ d.item.decidedOn | displayDate }}
+        @if (d.item.decisionComment) {
+          . {{ d.item.decisionComment }}
+        }
+      </p>
+    }
+    <h4>Historique</h4>
+    @if (d.item.history.length) {
+      <ul class="history">
+        @for (event of d.item.history; track event.id) {
+          <li>
+            <small>{{ event.date | displayDate: 'dd/MM/yyyy HH:mm' }} · {{ event.actor }}</small
+            ><strong>{{ event.action }}</strong>
+            @if (event.reason) {
+              <p>{{ event.reason }}</p>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="hint">Aucun événement enregistré.</p>
+    }
+  </section>
+} @else {
+  <header class="head">
+    <h2>Dépenses</h2>
+    <div class="actions">
+      @if (store.can('export') && expenses().length) {
+        <button nz-button (click)="exportCsv()">Exporter le journal (CSV)</button>
+      }
+      @if (store.can('create') && lines().length) {
+        <button nz-button nzType="primary" (click)="create()">Nouvelle dépense</button>
+      }
+    </div>
+  </header>
+  @if (!expenses().length) {
+    <section class="empty">
+      @if (lines().length) {
+        <p>Aucune dépense n’est encore enregistrée pour ce projet.</p>
+        @if (store.can('create')) {
+          <button nz-button nzType="primary" (click)="create()">Enregistrer une dépense</button>
+        }
+      } @else {
+        <p>Créez d’abord une ligne budgétaire pour pouvoir enregistrer des dépenses.</p>
+      }
+    </section>
+  } @else {
+    <div class="tabs" role="tablist">
+      @for (tab of tabs; track tab.id) {
+        <button
+          type="button"
+          role="tab"
+          [class.active]="view() === tab.id"
+          [attr.aria-selected]="view() === tab.id"
+          (click)="setView(tab.id)"
+        >
+          {{ tab.label }}<span>({{ counts()[tab.id] }})</span>
+        </button>
+      }
+    </div>
+    <div class="toolbar">
+      <input
+        nz-input
+        [formControl]="search"
+        placeholder="Rechercher une pièce ou un bénéficiaire"
+        aria-label="Rechercher une dépense"
+        (input)="page.set(1)"
+      />
+      <select [formControl]="lineFilter" aria-label="Filtrer par ligne" (change)="page.set(1)">
+        <option value="">Toutes les lignes</option>
+        @for (line of lines(); track line.id) {
+          <option [value]="line.id">{{ line.code }} · {{ line.label }}</option>
+        }
+      </select>
+    </div>
+    @if (!filtered().length) {
+      <section class="empty">
+        <p>
+          {{
+            view() === 'recorded' && !search.value && !lineFilter.value
+              ? 'Aucune dépense n’attend de validation.'
+              : 'Aucune
+    dépense ne correspond à ces critères.'
+          }}
+        </p>
+        <button nz-button (click)="resetFilters()">Réinitialiser les filtres</button>
+      </section>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Pièce</th>
+              <th>Bénéficiaire</th>
+              <th>Ligne</th>
+              <th class="num">Montant</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of rows(); track item.id) {
+              <tr class="clickable" tabindex="0" (click)="open(item)" (keydown.enter)="open(item)">
+                <td>{{ item.date | displayDate }}</td>
+                <td>
+                  <strong>{{ item.reference }}</strong>
+                </td>
+                <td>
+                  {{ item.payee }}<small>{{ item.description }}</small>
+                </td>
+                <td>{{ lineText(item.lineId) }}</td>
+                <td class="num">
+                  {{ item.amount | currency: item.currency : 'code' : '1.0-0' : 'fr' }}
+                </td>
+                <td>
+                  <binov-status-badge
+                    [label]="statusLabel(item.status)"
+                    [tone]="tone(item.status)"
+                  />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (filtered().length > 12) {
+        <div class="pagination">
+          <nz-pagination
+            [nzPageIndex]="shownPage()"
+            [nzTotal]="filtered().length"
+            [nzPageSize]="12"
+            (nzPageIndexChange)="page.set($event)"
+          />
+        </div>
+      }
+    }
+  }
+}

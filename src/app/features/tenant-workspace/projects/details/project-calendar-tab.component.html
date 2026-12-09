@@ -1,0 +1,72 @@
+<section class="detail-section">
+  <div class="section-head">
+    <div>
+      <h2>Échéances de l’intervention</h2>
+      <p>
+        Du {{ project().startDate | displayDate: store.context.dateFormat() }} au
+        {{ project().endDate | displayDate: store.context.dateFormat() }}.
+      </p>
+    </div>
+  </div>
+
+  @if (error()) {
+    <p class="feedback error" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="empty">Chargement du calendrier…</p>
+  } @else {
+    <ol class="timeline">
+      @for (item of items(); track $index) {
+        <li [class.milestone]="item.milestone">
+          <span>
+            {{ item.startDate | displayDate: store.context.dateFormat() }}
+            @if (!item.milestone && item.endDate !== item.startDate) {
+              → {{ item.endDate | displayDate: store.context.dateFormat() }}
+            }
+            · {{ item.milestone ? 'Jalon' : 'Période' }}
+          </span>
+          <h3>{{ item.label }}</h3>
+          @if (canEdit()) {
+            <button
+              nz-button
+              nzType="link"
+              nzDanger
+              type="button"
+              [disabled]="saving()"
+              (click)="remove(item)"
+            >
+              Retirer
+            </button>
+          }
+        </li>
+      } @empty {
+        <li>Aucune échéance enregistrée.</li>
+      }
+    </ol>
+  }
+
+  @if (canEdit()) {
+    <form class="inline-form" [formGroup]="form" (ngSubmit)="add()">
+      <label>
+        Intitulé
+        <input nz-input formControlName="label" placeholder="Ex. revue à mi-parcours" />
+      </label>
+      <label>
+        Date
+        <input nz-input type="date" formControlName="startDate" />
+      </label>
+      @if (!form.controls.milestone.value) {
+        <label>
+          Fin de période
+          <input nz-input type="date" formControlName="endDate" />
+        </label>
+      }
+      <label class="checkbox">
+        <input type="checkbox" formControlName="milestone" />
+        Jalon ponctuel
+      </label>
+      <button nz-button nzType="primary" type="submit" [nzLoading]="saving()">Ajouter</button>
+    </form>
+  }
+</section>

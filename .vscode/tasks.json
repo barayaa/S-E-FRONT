@@ -1,0 +1,18 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Start BINOV",
+      "type": "npm",
+      "script": "start",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Verify BINOV",
+      "type": "npm",
+      "script": "verify",
+      "problemMatcher": []
+    }
+  ]
+}

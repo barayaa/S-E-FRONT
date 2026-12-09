@@ -1,0 +1,362 @@
+@if (!list()) {
+  <a class="back-link" routerLink="/platform-admin/invitations"> Toutes les invitations</a>
+}
+<binov-page-header
+  [title]="
+    list()
+      ? 'Invitations'
+      : creating()
+        ? 'Inviter l’administrateur'
+        : (invitation()?.profile?.name ?? invitation()?.recipientName ?? 'Invitation introuvable')
+  "
+  [description]="
+    list()
+      ? 'Accompagnez les administrateurs principaux jusqu’à l’ouverture de leur espace.'
+      : (organization()?.name ?? 'Administrateur principal de l’organisation')
+  "
+>
+  @if (list()) {
+    <a nz-button nzType="primary" routerLink="nouvelle"
+      ><binov-icon name="plus" /> Nouvelle invitation</a
+    >
+  }
+  @if (invitation(); as item) {
+    <binov-status-badge
+      [label]="statuses[store.status(item)].label"
+      [tone]="statuses[store.status(item)].tone"
+    />
+  }
+  <button nz-button (click)="store.refresh()" [disabled]="saving() || store.busy()">
+    <binov-icon name="refresh" /> Actualiser
+  </button>
+</binov-page-header>
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (success()) {
+  <p class="success" role="status">{{ success() }}</p>
+}
+@if (store.busy()) {
+  <binov-loading-state />
+} @else if (store.dataError()) {
+  <binov-empty-state title="Invitations indisponibles" [description]="store.dataError()"
+    ><button nz-button (click)="store.refresh()">Réessayer</button></binov-empty-state
+  >
+} @else if (list()) {
+  <section class="panel directory">
+    <div class="directory-heading">
+      <h2>Administrateurs principaux</h2>
+      <span>{{ store.invitations().length }} invitations enregistrées</span>
+    </div>
+    <div class="filters">
+      <div class="search">
+        <label for="inv-search">Rechercher</label
+        ><input
+          nz-input
+          id="inv-search"
+          type="search"
+          [formControl]="search"
+          placeholder="Organisation, destinataire ou adresse électronique…"
+        />
+      </div>
+      <div>
+        <label for="inv-status">État de l’invitation</label
+        ><select id="inv-status" [formControl]="status">
+          <option value="">Tous les états</option>
+          @for (key of statusKeys; track key) {
+            <option [value]="key">{{ statuses[key].label }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Organisation</th>
+            <th>Administrateur invité</th>
+            <th>État</th>
+            <th>Expiration</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of rows(); track item.id) {
+            <tr>
+              <td>
+                <a [routerLink]="[item.id]"
+                  ><strong>{{
+                    store.organizations.find(item.organizationId)?.name ?? item.organizationId
+                  }}</strong></a
+                ><small>{{ item.organizationId }} · {{ item.id }}</small>
+              </td>
+              <td>
+                {{ item.profile?.name ?? item.recipientName
+                }}<small>{{ item.recipientEmail }}</small>
+              </td>
+              <td>
+                <binov-status-badge
+                  [label]="statuses[store.status(item)].label"
+                  [tone]="statuses[store.status(item)].tone"
+                />
+              </td>
+              <td>{{ item.expiresAt ? (item.expiresAt | date: 'dd MMM yyyy à HH:mm') : '—' }}</td>
+              <td><a [routerLink]="[item.id]">Consulter</a></td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5">
+                <binov-empty-state
+                  title="Aucune invitation trouvée"
+                  description="Élargissez les filtres ou invitez l’administrateur d’une organisation prête."
+                />
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="directory-footer">
+      <span>{{ filtered().length }} résultat(s)</span
+      ><nz-pagination
+        [nzPageIndex]="shownPage()"
+        (nzPageIndexChange)="page.set($event)"
+        [nzTotal]="filtered().length"
+        [nzPageSize]="12"
+      />
+    </div>
+  </section>
+} @else if (creating()) {
+  <form class="panel editor" [formGroup]="form" (ngSubmit)="prepare('create')" novalidate>
+    <div class="section-heading">
+      <h2>Choisir le responsable de l’espace client</h2>
+      <p>
+        Son invitation sera valable {{ validity }} jours. L’acceptation ne déclenche pas
+        l’activation de l’organisation.
+      </p>
+    </div>
+    <div class="field">
+      <label for="inv-org">Organisation *</label
+      ><select
+        id="inv-org"
+        formControlName="organizationId"
+        (change)="changeOrganization($event)"
+        [attr.disabled]="pendingAction() ? '' : null"
+      >
+        <option value="">Choisir une organisation prête</option>
+        @for (org of candidates(); track org.id) {
+          <option [value]="org.id">{{ org.name }} · {{ org.id }}</option>
+        }
+      </select>
+      @if (!candidates().length) {
+        <small
+          >Aucune organisation prête n’attend d’invitation.
+          <a routerLink="/platform-admin/organisations">Consulter les organisations</a></small
+        >
+      }
+    </div>
+    <div class="field-grid">
+      <div class="field">
+        <label for="inv-name">Nom de l’administrateur *</label
+        ><input nz-input id="inv-name" formControlName="name" [readOnly]="!!pendingAction()" />
+      </div>
+      <div class="field">
+        <label for="inv-email">Adresse électronique *</label
+        ><input
+          nz-input
+          id="inv-email"
+          type="email"
+          formControlName="email"
+          [readOnly]="!!pendingAction()"
+        />
+      </div>
+    </div>
+    @if (form.touched && form.invalid) {
+      <p class="error">Vérifiez l’organisation, le nom et l’adresse électronique.</p>
+    }
+    <div class="form-actions">
+      <a nz-button routerLink="/platform-admin/invitations">Annuler</a
+      ><button nz-button nzType="primary" type="submit" [disabled]="!!pendingAction()">
+        Vérifier l’invitation
+      </button>
+    </div>
+  </form>
+} @else if (invitation(); as item) {
+  <div class="detail-layout">
+    <section class="panel invitation-card">
+      <div class="recipient-heading">
+        <span class="recipient-icon"><binov-icon name="mail" /></span>
+        <div>
+          <span class="eyebrow">Administrateur principal</span>
+          <h2>{{ item.profile?.name ?? item.recipientName }}</h2>
+          <p>{{ item.recipientEmail }}</p>
+        </div>
+      </div>
+      <dl>
+        <div>
+          <dt>Organisation</dt>
+          <dd>
+            <a [routerLink]="['/platform-admin/organisations', item.organizationId]">{{
+              organization()?.name ?? item.organizationId
+            }}</a>
+          </dd>
+        </div>
+        <div>
+          <dt>Invitation</dt>
+          <dd>{{ item.id }}</dd>
+        </div>
+        <div>
+          <dt>Création</dt>
+          <dd>{{ item.createdAt | date: 'dd MMM yyyy à HH:mm' }}</dd>
+        </div>
+        <div>
+          <dt>Dernière émission</dt>
+          <dd>{{ item.lastIssuedAt | date: 'dd MMM yyyy à HH:mm' }}</dd>
+        </div>
+        <div>
+          <dt>Expiration</dt>
+          <dd>
+            {{ item.expiresAt ? (item.expiresAt | date: 'dd MMM yyyy à HH:mm') : 'Non renseignée' }}
+          </dd>
+        </div>
+        <div>
+          <dt>Configuration du compte</dt>
+          <dd>{{ item.setupCompletedAt ? 'Renseignée' : 'À compléter' }}</dd>
+        </div>
+      </dl>
+      @if (item.profile) {
+        <div class="configured-profile">
+          <h3>Profil renseigné</h3>
+          <p>{{ item.profile.jobTitle || 'Fonction non renseignée' }}</p>
+          <p>{{ item.profile.phone || 'Téléphone non renseigné' }}</p>
+        </div>
+      }
+    </section>
+    <aside class="invitation-actions">
+      <h2>
+        {{ item.state === 'accepted' ? 'Ouverture de l’organisation' : 'Suivi de l’invitation' }}
+      </h2>
+      @if (organization()?.status === 'archived') {
+        <p>Ce dossier est archivé. L’invitation et son historique restent consultables.</p>
+        <a
+          nz-button
+          [routerLink]="['/platform-admin/organisations', item.organizationId]"
+          [queryParams]="{ section: 'lifecycle' }"
+          >Consulter l’archive</a
+        >
+      } @else if (item.state !== 'accepted') {
+        <p>Un renvoi renouvelle la validité et remplace le lien précédent.</p>
+        <div class="action-buttons">
+          <button
+            nz-button
+            (click)="prepare('resend')"
+            [disabled]="saving() || issues('resend').length > 0"
+          >
+            Renvoyer l’invitation
+          </button>
+          @if (item.state === 'pending') {
+            <button nz-button (click)="prepare('revoke')" [disabled]="saving()">Révoquer</button>
+          }
+        </div>
+        @if (store.status(item) === 'pending') {
+          <a class="recipient-link" nz-button [routerLink]="['/invitation', item.id, item.revision]"
+            >Ouvrir le parcours invité</a
+          >
+        }
+        @if (issues('resend').length) {
+          <ul class="blockers">
+            @for (issue of issues('resend'); track issue) {
+              <li>{{ issue }}</li>
+            }
+          </ul>
+        }
+      } @else if (organization()?.status === 'active') {
+        <p>L’organisation est active. L’administrateur peut rejoindre son espace.</p>
+        <a nz-button [routerLink]="['/platform-admin/organisations', item.organizationId]"
+          >Consulter l’organisation</a
+        >
+      } @else {
+        <p>
+          Le compte doit être configuré, la licence valide et l’environnement prêt avant
+          l’activation.
+        </p>
+        <button
+          nz-button
+          nzType="primary"
+          (click)="prepare('activate')"
+          [disabled]="saving() || issues('activate').length > 0"
+        >
+          Activer l’organisation
+        </button>
+        @if (issues('activate').length) {
+          <ul class="blockers">
+            @for (issue of issues('activate'); track issue) {
+              <li>{{ issue }}</li>
+            }
+          </ul>
+        }
+      }
+    </aside>
+  </div>
+  <section class="panel history-panel">
+    <div class="section-heading">
+      <h2>Historique de l’invitation</h2>
+      <p>Création, renouvellements, acceptation et opérations d’activation.</p>
+    </div>
+    <ol>
+      @for (event of item.history; track event.id) {
+        <li>
+          <span></span>
+          <div>
+            <h3>{{ event.title }}</h3>
+            <p>{{ event.reason }}</p>
+          </div>
+          <time>{{ event.date | date: 'dd MMM yyyy à HH:mm' }}</time>
+        </li>
+      }
+    </ol>
+  </section>
+} @else {
+  <binov-empty-state
+    title="Invitation introuvable"
+    description="Vérifiez l’identifiant ou revenez à la liste."
+  />
+}
+@if (pendingAction(); as action) {
+  <section class="panel confirmation">
+    <div class="section-heading">
+      <h2>{{ actionTitles[action] }}</h2>
+      <p>{{ organization()?.name }} · {{ organization()?.id }}</p>
+    </div>
+    <div class="field">
+      <label for="inv-reason">Motif administratif *</label
+      ><textarea
+        nz-input
+        id="inv-reason"
+        [formControl]="reason"
+        rows="3"
+        maxlength="500"
+        [readOnly]="saving()"
+      ></textarea>
+    </div>
+    @if (pendingIssues().length) {
+      <ul class="blockers" role="status">
+        @for (issue of pendingIssues(); track issue) {
+          <li>{{ issue }}</li>
+        }
+      </ul>
+    }
+    <div class="form-actions">
+      <button nz-button (click)="cancel()" [disabled]="saving()">Annuler</button
+      ><button
+        nz-button
+        nzType="primary"
+        (click)="confirm()"
+        [nzLoading]="saving()"
+        [disabled]="saving() || store.busy() || reason.invalid || pendingIssues().length > 0"
+      >
+        Confirmer
+      </button>
+    </div>
+  </section>
+}

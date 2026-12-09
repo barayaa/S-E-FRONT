@@ -1,0 +1,110 @@
+<section class="lifecycle" [attr.data-status]="status()">
+  <!-- Fil des étapes ------------------------------------------------------------------- -->
+  <ol class="stepper" aria-label="Cycle de vie du projet">
+    @for (step of steps; track step.status; let index = $index) {
+      <li
+        [class.done]="index < currentIndex()"
+        [class.current]="index === currentIndex()"
+        [attr.aria-current]="index === currentIndex() ? 'step' : null"
+      >
+        <span class="dot">
+          @if (index < currentIndex()) {
+            ✓
+          } @else {
+            {{ index + 1 }}
+          }
+        </span>
+        <span class="label">
+          {{ step.label }}
+          @if (index === currentIndex() && suspended()) {
+            <em class="suspended">Suspendu</em>
+          }
+        </span>
+      </li>
+    }
+  </ol>
+
+  <!-- Ce qui est attendu et actions ---------------------------------------------------- -->
+  <div class="status-row">
+    <div class="guidance">
+      <strong>{{ guidance() }}</strong>
+      @if (lastChange(); as event) {
+        <small>
+          {{ eventLabel(event) }} le
+          {{ event.occurredAt | displayDate: store.context.dateFormat() + ' HH:mm' }}
+          @if (event.actorId && store.person(event.actorId) !== 'Non renseigné') {
+            par {{ store.person(event.actorId) }}
+          }
+          @if (event.comment) {
+            · « {{ event.comment }} »
+          }
+        </small>
+      }
+    </div>
+
+    @if (actions().length) {
+      <div class="actions">
+        @for (action of actions(); track action.code) {
+          <button
+            nz-button
+            type="button"
+            [nzType]="action.tone === 'primary' ? 'primary' : 'default'"
+            [nzDanger]="action.tone === 'danger'"
+            [disabled]="blocked(action)"
+            [title]="blocked(action) ? 'Complétez le projet avant de le soumettre.' : ''"
+            (click)="open(action)"
+          >
+            {{ action.label }}
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Liste de contrôle avant soumission ---------------------------------------------- -->
+  @if (checks().length && actions().length) {
+    <ul class="checks" aria-label="Prêt pour la soumission">
+      @for (check of checks(); track check.label) {
+        <li [class.ok]="check.ok">
+          <span aria-hidden="true">{{ check.ok ? '✓' : '!' }}</span>
+          {{ check.label }}
+          <span class="sr-only">{{ check.ok ? 'renseigné' : 'manquant' }}</span>
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<!-- Confirmation et motif ----------------------------------------------------------------- -->
+@if (pending(); as action) {
+  <div class="backdrop" (click)="cancel()"></div>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="lifecycle-dialog-title">
+    <h2 id="lifecycle-dialog-title">{{ action.label }}</h2>
+    <p>{{ action.question }}</p>
+
+    @if (action.reason !== 'none') {
+      <label>
+        {{ action.reason === 'required' ? 'Motif (obligatoire)' : 'Note (facultative)' }}
+        <textarea nz-input rows="4" maxlength="1000" [formControl]="reason"></textarea>
+      </label>
+    }
+
+    @if (error()) {
+      <p class="notice-box is-error" role="alert">{{ error() }}</p>
+    }
+
+    <div class="dialog-actions">
+      <button nz-button type="button" (click)="cancel()">Annuler</button>
+      <button
+        nz-button
+        type="button"
+        [nzType]="action.tone === 'danger' ? 'default' : 'primary'"
+        [nzDanger]="action.tone === 'danger'"
+        [nzLoading]="busy()"
+        (click)="confirm()"
+      >
+        Confirmer
+      </button>
+    </div>
+  </div>
+}

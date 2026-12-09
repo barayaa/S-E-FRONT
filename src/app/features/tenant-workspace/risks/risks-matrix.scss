@@ -1,0 +1,112 @@
+.matrix-wrap {
+  display: flex;
+  gap: 32px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  background: #fff;
+  border: 1px solid #dde3ec;
+  border-radius: 6px;
+  padding: 24px;
+}
+.matrix {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  gap: 8px 12px;
+  flex: 1 1 420px;
+  max-width: 640px;
+}
+.axis {
+  font-size: 12px;
+  font-weight: 600;
+  color: #5a6a80;
+}
+.axis.y {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  text-align: center;
+  grid-row: 1;
+}
+.axis.x {
+  grid-column: 2;
+  text-align: center;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+.cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  aspect-ratio: 1.4;
+  min-height: 56px;
+  border: 1px solid #dde3ec;
+  border-radius: 6px;
+  font: inherit;
+  color: #12284a;
+  cursor: pointer;
+}
+.cell small {
+  font-size: 12px;
+  color: #5a6a80;
+}
+.cell strong {
+  font-size: 16px;
+  font-weight: 600;
+  min-height: 20px;
+}
+.cell.low,
+i.low {
+  background: #e6f4ee;
+}
+.cell.moderate,
+i.moderate {
+  background: #fbf1de;
+}
+.cell.high,
+i.high {
+  background: #f8dcc3;
+}
+.cell.critical,
+i.critical {
+  background: #f4c7c4;
+}
+.cell:hover {
+  border-color: #1f5fd6;
+}
+.cell.selected {
+  border: 2px solid #1f5fd6;
+}
+.cell:focus-visible {
+  outline: 2px solid #1f5fd6;
+  outline-offset: 2px;
+}
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+i {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #dde3ec;
+  border-radius: 3px;
+}
+.cell-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 24px 0 12px;
+}

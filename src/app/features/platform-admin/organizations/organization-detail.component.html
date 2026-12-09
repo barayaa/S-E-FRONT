@@ -1,0 +1,410 @@
+<a class="back-link" routerLink="/platform-admin/organisations"> Toutes les organisations</a>
+@if (store.loading() || licenseStore.loading()) {
+  <binov-loading-state />
+} @else if (store.error() || licenseStore.error()) {
+  <div role="alert" class="notice error">
+    {{ store.error() || licenseStore.error() }}
+    <button nz-button (click)="store.load(true)">Réessayer</button>
+  </div>
+} @else if (organization(); as org) {
+  <binov-page-header
+    [title]="org.name"
+    [description]="org.id + ' · ' + org.type + ' · ' + org.country"
+  >
+    <binov-status-badge [label]="statuses[org.status].label" [tone]="statuses[org.status].tone" />
+    @if (org.status === 'preparing') {
+      <a nz-button nzType="primary" [routerLink]="['ouverture']">Poursuivre l’ouverture</a>
+    }
+    @if (org.status !== 'archived') {
+      <a nz-button [routerLink]="['modifier']"
+        ><binov-icon name="settings" /> Modifier les informations</a
+      >
+    }
+    <button nz-button (click)="selectSection('lifecycle')">Gérer le cycle de vie</button>
+  </binov-page-header>
+  @if (notice() === 'created' || notice() === 'updated') {
+    <div class="notice success" role="status">
+      <binov-icon name="check" />
+      {{
+        notice() === 'created'
+          ? 'Organisation enregistrée.'
+          : 'Informations générales mises à jour.'
+      }}
+    </div>
+  }
+
+  <nav class="section-nav" aria-label="Sections du dossier">
+    @for (item of sections; track item.key) {
+      <button
+        type="button"
+        [class.selected]="section() === item.key"
+        [attr.aria-current]="section() === item.key ? 'page' : null"
+        (click)="selectSection(item.key)"
+      >
+        {{ item.label }}
+      </button>
+    }
+  </nav>
+  @switch (section()) {
+    @case ('overview') {
+      <div class="overview-layout">
+        <section class="panel overview" aria-labelledby="situation-title">
+          <div class="section-head">
+            <div>
+              <h2 id="situation-title">Situation du dossier</h2>
+              <p>Quatre dimensions suivies séparément.</p>
+            </div>
+            <span class="reference">{{ org.id }}</span>
+          </div>
+          <dl class="status-list">
+            <div>
+              <dt>
+                <binov-icon name="building" /> Organisation<small>État administratif central</small>
+              </dt>
+              <dd>
+                <binov-status-badge
+                  [label]="statuses[org.status].label"
+                  [tone]="statuses[org.status].tone"
+                />
+              </dd>
+            </div>
+            <div>
+              <dt>
+                <binov-icon name="key" /> Licence<small>Validité commerciale de l’accès</small>
+              </dt>
+              <dd>
+                <binov-status-badge
+                  [label]="licenses[org.license].label"
+                  [tone]="licenses[org.license].tone"
+                />
+              </dd>
+            </div>
+            <div>
+              <dt>
+                <binov-icon name="server" /> Environnement<small
+                  >Préparation de la base dédiée</small
+                >
+              </dt>
+              <dd>
+                <binov-status-badge
+                  [label]="provisions[org.provisioning].label"
+                  [tone]="provisions[org.provisioning].tone"
+                />
+              </dd>
+            </div>
+            <div>
+              <dt>
+                <binov-icon name="mail" /> Invitation administrateur<small
+                  >État de l’invitation</small
+                >
+              </dt>
+              <dd>
+                <binov-status-badge
+                  [label]="invitations[org.invitation].label"
+                  [tone]="invitations[org.invitation].tone"
+                />
+              </dd>
+            </div>
+            <div>
+              <dt>
+                <binov-icon name="layers" /> Modules attribués<small>{{
+                  org.provisioning === 'ready'
+                    ? 'Périmètre de la licence'
+                    : 'Activation en attente de préparation'
+                }}</small>
+              </dt>
+              <dd class="module-total">
+                {{ org.modules.length }}
+                <span>/ {{ catalog.loaded() ? catalog.summary().total : '—' }}</span>
+              </dd>
+            </div>
+          </dl>
+        </section>
+        <aside class="next-steps">
+          <span class="eyebrow">{{
+            org.status === 'preparing' ? 'Parcours d’ouverture' : 'Suivi administratif'
+          }}</span>
+          <h2>
+            {{
+              org.status === 'preparing'
+                ? 'Avant l’activation'
+                : org.status === 'suspended'
+                  ? 'Dossier suspendu'
+                  : org.status === 'archived'
+                    ? 'Dossier archivé'
+                    : 'Environnement ouvert'
+            }}
+          </h2>
+          <ol>
+            @for (step of nextSteps(); track step) {
+              <li>{{ step }}</li>
+            }
+          </ol>
+          @if (org.status === 'preparing') {
+            <a nz-button [routerLink]="['ouverture']">Reprendre le parcours</a>
+          }
+        </aside>
+        <section class="panel administrative">
+          <div class="section-head">
+            <h2>Repères administratifs</h2>
+            <button class="text-action" (click)="selectSection('information')">
+              Voir les informations
+            </button>
+          </div>
+          <dl class="info-grid">
+            <div>
+              <dt>Type d’organisation</dt>
+              <dd>{{ org.type }}</dd>
+            </div>
+            <div>
+              <dt>Localisation</dt>
+              <dd>{{ org.city ? org.city + ', ' : '' }}{{ org.country }}</dd>
+            </div>
+            <div>
+              <dt>Contact principal</dt>
+              <dd>{{ org.contactName || 'Non renseigné' }}</dd>
+            </div>
+            <div>
+              <dt>Adresse professionnelle</dt>
+              <dd>{{ org.email || 'Non renseignée' }}</dd>
+            </div>
+            <div>
+              <dt>Création</dt>
+              <dd>{{ org.createdAt | date: 'dd/MM/yyyy' }}</dd>
+            </div>
+            <div>
+              <dt>Dernière modification</dt>
+              <dd>{{ org.updatedAt | date: 'dd/MM/yyyy' }}</dd>
+            </div>
+          </dl>
+        </section>
+        <section class="recent-history">
+          <h2>Dernières opérations</h2>
+          <ol class="timeline">
+            @for (event of historyEntries().slice(0, 3); track event.id) {
+              <li>
+                <strong>{{ event.title }}</strong
+                ><time>{{ event.date | date: 'dd/MM/yyyy à HH:mm' }}</time>
+                <p>{{ event.detail }}</p>
+              </li>
+            }
+          </ol>
+          <button class="text-action" (click)="selectSection('history')">
+            Consulter l’historique
+          </button>
+        </section>
+      </div>
+    }
+    @case ('information') {
+      <section class="panel information">
+        <div class="section-head">
+          <div>
+            <h2>Informations générales</h2>
+            <p>Identité et coordonnées de l’organisation cliente.</p>
+          </div>
+          @if (org.status !== 'archived') {
+            <a nz-button [routerLink]="['modifier']">Modifier</a>
+          }
+        </div>
+        <dl class="info-grid">
+          <div>
+            <dt>Identifiant</dt>
+            <dd>{{ org.id }}</dd>
+          </div>
+          <div>
+            <dt>Type d’organisation</dt>
+            <dd>{{ org.type }}</dd>
+          </div>
+          @for (field of informationFields; track field.key) {
+            <div>
+              <dt>{{ field.label }}</dt>
+              <dd>{{ org[field.key] || 'Non renseigné' }}</dd>
+            </div>
+          }
+        </dl>
+        <div class="subheading">
+          <h2>Contact principal</h2>
+          <p>Ces coordonnées ne constituent pas un compte administrateur.</p>
+        </div>
+        <dl class="info-grid">
+          @for (field of contactFields; track field.key) {
+            <div>
+              <dt>{{ field.label }}</dt>
+              <dd>{{ org[field.key] || 'Non renseigné' }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+    }
+    @case ('license') {
+      <section class="panel pending-section">
+        <span class="section-symbol"><binov-icon name="key" /></span>
+        <h2>Licence de l’organisation</h2>
+        <binov-status-badge
+          [label]="licenses[org.license].label"
+          [tone]="licenses[org.license].tone"
+        />
+        @if (linkedLicense(); as license) {
+          <p>
+            {{ license.id }} · période du {{ license.startDate | date: 'dd/MM/yyyy' : 'UTC' }} au
+            {{ license.endDate | date: 'dd/MM/yyyy' : 'UTC' }} inclus.
+          </p>
+          <p>Consultez sa période de validité, ses modules et son historique.</p>
+          <a nz-button [routerLink]="['/platform-admin/licences', license.id]"
+            >Consulter la licence</a
+          >
+          @if (license.state === 'draft' && org.status !== 'archived') {
+            <a nz-button [routerLink]="['/platform-admin/licences', license.id, 'modifier']"
+              >Modifier le brouillon</a
+            >
+          }
+        } @else {
+          <p>Aucune licence n’a encore été préparée pour cette organisation.</p>
+          @if (org.status !== 'archived') {
+            <a
+              nz-button
+              nzType="primary"
+              routerLink="/platform-admin/licences/nouvelle"
+              [queryParams]="{ organisation: org.id }"
+              >Préparer une licence</a
+            >
+          }
+        }
+      </section>
+    }
+    @case ('modules') {
+      <section class="panel modules">
+        <div class="section-head">
+          <div>
+            <h2>
+              Modules attribués <span class="reference">{{ org.modules.length }}</span>
+            </h2>
+            <p>Modules inclus dans la licence de l’organisation.</p>
+          </div>
+        </div>
+        @if (org.modules.length) {
+          <ul class="module-list">
+            @for (code of org.modules; track code) {
+              <li>
+                <span class="module-code">{{ code }}</span
+                ><strong>{{ catalog.byCode(code)?.name ?? code }}</strong
+                ><span>{{
+                  org.provisioning === 'ready' ? 'Attribué' : 'Activation en attente'
+                }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="inline-empty">
+            <h3>Aucun module attribué</h3>
+            <p>Les modules seront sélectionnés lors de la configuration de la licence.</p>
+          </div>
+        }
+        @if (catalog.error()) {
+          <p class="section-foot" role="alert">
+            {{ catalog.error() }} <button nz-button (click)="catalog.load(true)">Réessayer</button>
+          </p>
+        }
+        <p class="section-foot">
+          Gérez les modules attribués depuis la licence de l’organisation.
+          <a routerLink="/platform-admin/catalogue">Consulter le catalogue central</a>
+        </p>
+      </section>
+    }
+    @case ('provisioning') {
+      <section class="panel pending-section">
+        <span class="section-symbol"><binov-icon name="server" /></span>
+        <h2>Préparation de l’environnement</h2>
+        <binov-status-badge
+          [label]="provisions[org.provisioning].label"
+          [tone]="provisions[org.provisioning].tone"
+        />
+        @switch (org.provisioning) {
+          @case ('not_started') {
+            <p>
+              Aucun environnement n’a été préparé. La création du dossier ne déclenche aucun
+              provisionnement.
+            </p>
+          }
+          @case ('failed') {
+            <p>La préparation a échoué. L’organisation reste en préparation.</p>
+          }
+          @case ('running') {
+            <p>La préparation de cet environnement est en cours.</p>
+          }
+          @case ('ready') {
+            <p>L’environnement est prêt.</p>
+          }
+        }
+        <a nz-button [routerLink]="['/platform-admin/provisionnement/organisation', org.id]"
+          >Consulter l’opération</a
+        >
+      </section>
+    }
+    @case ('administrators') {
+      <section class="panel pending-section">
+        <span class="section-symbol"><binov-icon name="user" /></span>
+        <h2>Administrateurs et invitation</h2>
+        <binov-status-badge
+          [label]="invitations[org.invitation].label"
+          [tone]="invitations[org.invitation].tone"
+        />
+        <p>
+          {{
+            org.invitation === 'not_sent'
+              ? 'Aucune invitation enregistrée.'
+              : org.invitation === 'pending'
+                ? 'L’invitation est en attente d’acceptation.'
+                : org.invitation === 'expired'
+                  ? 'L’invitation a expiré.'
+                  : org.invitation === 'revoked'
+                    ? 'L’invitation a été révoquée.'
+                    : 'L’invitation a été acceptée.'
+          }}
+        </p>
+        <p>
+          Le contact principal sera confirmé avant la désignation de l’administrateur. Aucun compte
+          n’est créé à partir de ses coordonnées.
+        </p>
+        @if (org.administrator) {
+          <p>{{ org.administrator.name }} · {{ org.administrator.email }}</p>
+        }
+        @if (org.status === 'preparing') {
+          <a nz-button [routerLink]="['/platform-admin/invitations/organisation', org.id]"
+            >Gérer l’invitation et l’activation</a
+          >
+        }
+      </section>
+    }
+    @case ('lifecycle') {
+      <binov-organization-lifecycle [organization]="org" [requestedAction]="requestedAction()" />
+    }
+    @case ('history') {
+      <section class="panel history-panel">
+        <div class="section-head">
+          <div>
+            <h2>Historique administratif</h2>
+            <p>Dernières opérations sur cette organisation.</p>
+          </div>
+        </div>
+        <ol class="timeline">
+          @for (event of historyEntries(); track event.id) {
+            <li>
+              <strong>{{ event.title }}</strong
+              ><time>{{ event.date | date: 'dd/MM/yyyy à HH:mm' }}</time>
+              <p>{{ event.detail }}</p>
+            </li>
+          }
+        </ol>
+      </section>
+    }
+  }
+} @else {
+  <binov-empty-state
+    title="Organisation introuvable"
+    description="Vérifiez l’identifiant ou revenez à la liste."
+    ><a nz-button routerLink="/platform-admin/organisations"
+      >Revenir à la liste</a
+    ></binov-empty-state
+  >
+}

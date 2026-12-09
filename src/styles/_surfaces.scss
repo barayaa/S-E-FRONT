@@ -1,0 +1,212 @@
+// Surfaces communes de l'application : cartes, grilles responsives, en-têtes de section.
+// Classes globales, utilisables dans tous les composants.
+
+:root {
+  --binov-card-radius: 14px;
+  --binov-card-border: #e6ebf2;
+  --binov-card-shadow: 0 1px 2px rgb(15 31 56 / 4%), 0 14px 30px -20px rgb(15 31 56 / 30%);
+  --binov-card-shadow-hover: 0 2px 4px rgb(15 31 56 / 6%), 0 22px 40px -22px rgb(15 31 56 / 40%);
+}
+
+// Carte -------------------------------------------------------------------------
+
+.surface {
+  background: #fff;
+  border: 1px solid var(--binov-card-border);
+  border-radius: var(--binov-card-radius);
+  box-shadow: var(--binov-card-shadow);
+  padding: 20px 22px;
+  min-width: 0;
+}
+
+.surface--flush {
+  padding: 0;
+  overflow: hidden;
+}
+
+.surface--interactive {
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: #c9d8f3;
+    box-shadow: var(--binov-card-shadow-hover);
+  }
+}
+
+// En-tête de carte : titre à gauche, actions à droite.
+.surface-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+
+  h2,
+  h3 {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 650;
+    color: #0f1f38;
+  }
+
+  p {
+    margin: 3px 0 0;
+    font-size: 12.5px;
+    color: #64748b;
+  }
+}
+
+.surface-tag {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #1f5fd6;
+}
+
+// Mises en page ------------------------------------------------------------------
+
+.page-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+// Grille de cartes qui s'adapte à la largeur disponible.
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+}
+
+// Bande d'indicateurs clés (KPI).
+.stat-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 14px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+
+  span {
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+  }
+
+  strong {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: #0f1f38;
+  }
+
+  small {
+    font-size: 11.5px;
+    color: #64748b;
+  }
+}
+
+// Messages --------------------------------------------------------------------------
+
+.notice-box {
+  padding: 11px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+
+  &.is-error {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+  }
+
+  &.is-success {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+  }
+
+  &.is-info {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e40af;
+  }
+}
+
+.empty-hint {
+  padding: 28px 12px;
+  text-align: center;
+  font-size: 13px;
+  color: #64748b;
+}
+
+// Onglets en pilule ------------------------------------------------------------------
+
+.pill-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #e9eef5;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 9px;
+    background: none;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: #526178;
+    cursor: pointer;
+
+    &:hover {
+      color: #0f1f38;
+    }
+
+    &.active {
+      background: #fff;
+      color: #1f5fd6;
+      box-shadow: 0 1px 3px rgb(15 31 56 / 12%);
+    }
+  }
+}
+
+// Barre de progression ----------------------------------------------------------------
+
+.progress {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: #eef2f7;
+  overflow: hidden;
+
+  > i {
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+    background: #1f5fd6;
+  }
+}
+
+@media (max-width: 640px) {
+  .surface {
+    padding: 16px;
+    border-radius: 12px;
+  }
+}

@@ -1,0 +1,261 @@
+:host {
+  display: block;
+}
+
+.lifecycle {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid #eef2f7;
+}
+
+// Fil des étapes ---------------------------------------------------------------------
+
+.stepper {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+
+    // Trait de liaison vers l'étape suivante.
+    &:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 15px;
+      left: calc(50% + 20px);
+      right: calc(-50% + 20px);
+      height: 3px;
+      border-radius: 2px;
+      background: #e2e8f0;
+    }
+
+    &.done::after {
+      background: #16a34a;
+    }
+  }
+
+  .dot {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 2px solid #e2e8f0;
+    border-radius: 50%;
+    background: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    color: #94a3b8;
+  }
+
+  .label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #94a3b8;
+  }
+
+  .done {
+    .dot {
+      border-color: #16a34a;
+      background: #16a34a;
+      color: #fff;
+    }
+
+    .label {
+      color: #166534;
+    }
+  }
+
+  .current {
+    .dot {
+      border-color: #1f5fd6;
+      background: #1f5fd6;
+      color: #fff;
+      box-shadow: 0 0 0 5px #dbe7fd;
+    }
+
+    .label {
+      color: #0f1f38;
+    }
+  }
+}
+
+.suspended {
+  display: block;
+  margin-top: 3px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 11px;
+  font-style: normal;
+}
+
+[data-status='on_hold'] .current .dot {
+  border-color: #e08a0b;
+  background: #e08a0b;
+  box-shadow: 0 0 0 5px #fdf0d5;
+}
+
+// Message et actions ---------------------------------------------------------------------
+
+.status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #f5f8ff;
+}
+
+[data-status='on_hold'] .status-row {
+  background: #fffbeb;
+}
+
+[data-status='completed'] .status-row {
+  background: #f0fdf4;
+}
+
+.guidance {
+  flex: 1 1 320px;
+  min-width: 0;
+
+  strong {
+    display: block;
+    font-size: 13.5px;
+    color: #0f1f38;
+  }
+
+  small {
+    display: block;
+    margin-top: 3px;
+    font-size: 12px;
+    color: #64748b;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+// Liste de contrôle -----------------------------------------------------------------------------
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px 5px 6px;
+    border-radius: 999px;
+    background: #fef2f2;
+    color: #991b1b;
+    font-size: 12.5px;
+    font-weight: 600;
+
+    > span:first-child {
+      display: grid;
+      place-items: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #dc2626;
+      color: #fff;
+      font-size: 11px;
+    }
+
+    &.ok {
+      background: #f0fdf4;
+      color: #166534;
+
+      > span:first-child {
+        background: #16a34a;
+      }
+    }
+  }
+}
+
+// Fenêtre de confirmation -----------------------------------------------------------------------
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgb(15 31 56 / 45%);
+}
+
+.dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 1001;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(480px, calc(100vw - 32px));
+  padding: 24px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 30px 60px -20px rgb(15 31 56 / 45%);
+  transform: translate(-50%, -50%);
+
+  h2 {
+    margin: 0;
+    font-size: 18px;
+  }
+
+  p {
+    margin: 0;
+    color: #526178;
+  }
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 650;
+    color: #475569;
+  }
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .stepper .label {
+    font-size: 11px;
+  }
+
+  .stepper .dot {
+    width: 26px;
+    height: 26px;
+  }
+
+  .stepper li:not(:last-child)::after {
+    top: 12px;
+  }
+}

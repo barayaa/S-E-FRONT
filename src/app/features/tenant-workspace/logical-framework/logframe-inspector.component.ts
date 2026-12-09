@@ -1,0 +1,228 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import type { Observable } from 'rxjs';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzInputModule } from 'ng-zorro-antd/input';
+import { ApiError } from '../../../core/models/api-response';
+import type { Activity } from '../projects/details/project-details.model';
+import { ProjectDetailsService } from '../projects/details/project-details.service';
+import type { InspectorTarget } from './logframe-page.component';
+import {
+  LEVELS,
+  type Assumption,
+  type Logframe,
+  type LogframeLevel,
+  type LogframeResult,
+} from './logframe.model';
+import { LogframeService } from './logframe.service';
+
+/** Panneau latéral : création ou édition d'un résultat, hypothèses et activités liées. */
+@Component({
+  selector: 'binov-logframe-inspector',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, NzButtonModule, NzInputModule],
+  templateUrl: './logframe-inspector.component.html',
+  styleUrl: './logframe-inspector.scss',
+})
+export class LogframeInspectorComponent {
+  readonly target = input.required<InspectorTarget>();
+  readonly logframe = input.required<Logframe>();
+  readonly canEdit = input(false);
+
+  readonly changed = output<void>();
+  readonly closed = output<void>();
+  readonly addChild = output<{ level: LogframeLevel; parentId: string }>();
+
+  private readonly service = inject(LogframeService);
+  private readonly projectDetails = inject(ProjectDetailsService);
+
+  readonly levels = LEVELS;
+  readonly busy = signal(false);
+  readonly error = signal('');
+  readonly projectActivities = signal<readonly Activity[]>([]);
+
+  readonly result = computed<LogframeResult | null>(() => {
+    const target = this.target();
+    if (target.mode !== 'view') return null;
+    // Toujours la version fraîche renvoyée par le serveur.
+    return this.logframe().results.find((item) => item.id === target.result.id) ?? target.result;
+  });
+  readonly level = computed<LogframeLevel>(() => {
+    const target = this.target();
+    return target.mode === 'view' ? target.result.level : target.level;
+  });
+  readonly parentTitle = computed(() => {
+    const target = this.target();
+    const parentId = target.mode === 'view' ? target.result.parentResultId : target.parentId;
+    return this.logframe().results.find((item) => item.id === parentId)?.title ?? '';
+  });
+
+  readonly linkedActivities = computed(() => {
+    const ids = new Set(this.result()?.activityIds ?? []);
+    return this.projectActivities().filter((activity) => ids.has(activity.id));
+  });
+  readonly linkableActivities = computed(() => {
+    const ids = new Set(this.result()?.activityIds ?? []);
+    return this.projectActivities().filter((activity) => !ids.has(activity.id));
+  });
+
+  readonly form = new FormGroup({
+    code: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(30)] }),
+    title: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(300)],
+    }),
+    description: new FormControl('', { nonNullable: true }),
+    verificationSources: new FormControl('', { nonNullable: true }),
+  });
+
+  readonly assumptionForm = new FormGroup({
+    description: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    assumptionType: new FormControl<'HYPOTHESIS' | 'EXTERNAL_CONDITION'>('HYPOTHESIS', {
+      nonNullable: true,
+    }),
+  });
+
+  readonly activityToLink = new FormControl('', { nonNullable: true });
+
+  constructor() {
+    effect(() => {
+      const target = this.target();
+      untracked(() => this.fill(target));
+    });
+
+    // Les activités du projet ne sont utiles qu'aux produits.
+    effect(() => {
+      const projectId = this.logframe().projectId;
+      const isProduct = this.level() === 'PRODUIT';
+      untracked(() => {
+        if (!isProduct) return;
+        this.projectDetails.getActivities(projectId).subscribe({
+          next: (activities) => this.projectActivities.set(activities),
+          error: () => this.projectActivities.set([]),
+        });
+      });
+    });
+  }
+
+  private fill(target: InspectorTarget): void {
+    this.error.set('');
+    const result = target.mode === 'view' ? target.result : null;
+    this.form.reset({
+      code: result?.code ?? '',
+      title: result?.title ?? '',
+      description: result?.description ?? '',
+      verificationSources: result?.verificationSources ?? '',
+    });
+    if (this.canEdit()) this.form.enable();
+    else this.form.disable();
+  }
+
+  // Résultat -------------------------------------------------------------------
+
+  save(): void {
+    this.form.markAllAsTouched();
+    if (this.form.invalid) return;
+
+    const target = this.target();
+    const input = {
+      ...this.form.getRawValue(),
+      level: this.level(),
+      parentResultId:
+        target.mode === 'view' ? (target.result.parentResultId ?? '') : target.parentId,
+    };
+    const request$ =
+      target.mode === 'view'
+        ? this.service.updateResult(target.result.id, input)
+        : this.service.createResult(this.logframe().id, input);
+
+    this.run(request$, () => {
+      this.form.markAsPristine();
+      if (target.mode === 'create') this.closed.emit();
+    });
+  }
+
+  remove(): void {
+    const result = this.result();
+    if (!result) return;
+    const warning =
+      result.level === 'PRODUIT' ? '' : ' Ses éléments enfants doivent être supprimés avant.';
+    if (!globalThis.confirm(`Supprimer « ${result.title} » ?${warning}`)) return;
+    this.run(this.service.deleteResult(result.id), () => this.closed.emit());
+  }
+
+  // Hypothèses -------------------------------------------------------------------
+
+  addAssumption(): void {
+    const result = this.result();
+    this.assumptionForm.markAllAsTouched();
+    if (!result || this.assumptionForm.invalid) return;
+
+    this.run(this.service.addAssumption(result.id, this.assumptionForm.getRawValue()), () =>
+      this.assumptionForm.reset({ assumptionType: 'HYPOTHESIS' }),
+    );
+  }
+
+  removeAssumption(assumption: Assumption): void {
+    const result = this.result();
+    if (!result) return;
+    this.run(this.service.deleteAssumption(result.id, assumption.id));
+  }
+
+  assumptionLabel(assumption: Assumption): string {
+    return assumption.assumptionType === 'EXTERNAL_CONDITION' ? 'Condition externe' : 'Hypothèse';
+  }
+
+  // Activités liées (produits) ------------------------------------------------
+
+  linkActivity(): void {
+    const result = this.result();
+    const activityId = this.activityToLink.value;
+    if (!result || !activityId) return;
+    this.run(this.service.linkActivities(result.id, [activityId]), () =>
+      this.activityToLink.reset(),
+    );
+  }
+
+  unlinkActivity(activity: Activity): void {
+    const result = this.result();
+    if (!result) return;
+    this.run(this.service.unlinkActivity(result.id, activity.id));
+  }
+
+  // Outils -------------------------------------------------------------------------
+
+  requestChild(): void {
+    const result = this.result();
+    const child = LEVELS[this.level()].child;
+    if (result && child) this.addChild.emit({ level: child, parentId: result.id });
+  }
+
+  private run(request$: Observable<unknown>, done?: () => void): void {
+    this.busy.set(true);
+    this.error.set('');
+
+    request$.subscribe({
+      next: () => {
+        this.busy.set(false);
+        done?.();
+        this.changed.emit();
+      },
+      error: (error: unknown) => {
+        this.busy.set(false);
+        this.error.set(ApiError.from(error).message);
+      },
+    });
+  }
+}

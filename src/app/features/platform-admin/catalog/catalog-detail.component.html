@@ -1,0 +1,354 @@
+<a class="back-link" routerLink="/platform-admin/catalogue"> Catalogue des modules</a>
+@if (store.loading()) {
+  <binov-loading-state />
+} @else if (store.error()) {
+  <binov-empty-state title="Catalogue indisponible" [description]="store.error()"
+    ><button nz-button (click)="store.load(true)">Réessayer</button></binov-empty-state
+  >
+} @else if (module(); as item) {
+  <div class="module-identity">
+    <span class="identity-icon" [class.complementary]="item.category === 'complementary'"
+      ><binov-icon [name]="item.icon" /></span
+    ><span class="code">{{ item.code }}</span
+    ><span class="category">{{ categories[item.category] }}</span
+    ><span class="id">{{ item.id }}</span>
+  </div>
+  <binov-page-header [title]="item.name" [description]="categories[item.category]"
+    ><a nz-button [routerLink]="['modifier']"
+      ><binov-icon name="settings" /> Modifier le module</a
+    ></binov-page-header
+  >
+  @if (notice() === 'created' || notice() === 'updated') {
+    <p class="saved-notice" role="status">
+      <binov-icon name="check" />
+      {{ notice() === 'created' ? 'Module enregistré.' : 'Informations du module mises à jour.' }}
+    </p>
+  }
+  <nav class="section-nav" aria-label="Sections de la fiche module">
+    @for (tab of sections; track tab.key) {
+      <button
+        type="button"
+        [class.selected]="section() === tab.key"
+        [attr.aria-current]="section() === tab.key ? 'page' : null"
+        (click)="selectSection(tab.key)"
+      >
+        {{ tab.label }}
+      </button>
+    }
+  </nav>
+  @switch (section()) {
+    @case ('overview') {
+      <div class="overview-layout">
+        <section class="module-overview">
+          <p class="section-eyebrow">Rôle dans le produit</p>
+          <h2>{{ item.name }}</h2>
+          <p class="lead">{{ item.description }}</p>
+          <div class="objective">
+            <h3>Objectifs</h3>
+            <p>{{ item.objectives }}</p>
+          </div>
+          <h3>Fonctionnalités prévues</h3>
+          <ul class="features">
+            @for (feature of item.features; track $index) {
+              <li>
+                <span><binov-icon name="layers" /></span>{{ feature }}
+              </li>
+            }
+          </ul>
+        </section>
+        <aside class="panel module-summary">
+          <h2>État du module</h2>
+          <dl>
+            <div>
+              <dt>Développement</dt>
+              <dd>
+                <binov-status-badge
+                  [label]="development[item.development].label"
+                  [tone]="development[item.development].tone"
+                />
+              </dd>
+            </div>
+            <div>
+              <dt>Disponibilité technique</dt>
+              <dd>
+                <binov-status-badge
+                  [label]="availability[item.availability].label"
+                  [tone]="availability[item.availability].tone"
+                />
+              </dd>
+            </div>
+            <div>
+              <dt>Publication réelle</dt>
+              <dd>
+                <binov-status-badge
+                  [label]="publication[item.publication].label"
+                  [tone]="publication[item.publication].tone"
+                />
+              </dd>
+            </div>
+            <div>
+              <dt>{{ store.commercial.contextLabel }}</dt>
+              <dd>
+                <binov-status-badge
+                  [label]="store.commercial.publicationBadge(item).label"
+                  [tone]="store.commercial.publicationBadge(item).tone"
+                /><small>{{ store.commercial.availabilityLabel(item) }}</small>
+              </dd>
+            </div>
+            <div>
+              <dt>Prérequis proposés</dt>
+              <dd>{{ item.dependencies.length }} renseigné(s)</dd>
+            </div>
+            <div>
+              <dt>Création au catalogue</dt>
+              <dd>{{ item.createdAt | date: 'dd/MM/yyyy à HH:mm' }}</dd>
+            </div>
+            <div>
+              <dt>Dernière modification</dt>
+              <dd>{{ item.updatedAt | date: 'dd/MM/yyyy à HH:mm' }}</dd>
+            </div>
+          </dl>
+          <button type="button" class="text-action" (click)="selectSection('availability')">
+            Examiner les conditions de disponibilité
+          </button>
+        </aside>
+      </div>
+    }
+    @case ('availability') {
+      <section class="panel availability-panel">
+        <div class="section-head">
+          <h2>De la déclaration à la publication</h2>
+          <p>
+            Les métadonnées du catalogue ne certifient pas une livraison. Aucun changement d’état
+            n’est exécuté ici.
+          </p>
+        </div>
+        <ol class="lifecycle" aria-label="Cycle de vie cible">
+          <li [class.current]="item.development === 'declared'">
+            <span>1</span><strong>Déclaré</strong><small>Périmètre documenté</small>
+          </li>
+          <li [class.current]="item.development === 'developed'">
+            <span>2</span><strong>Développé</strong><small>Code effectivement livré</small>
+          </li>
+          <li [class.current]="item.development === 'tested'">
+            <span>3</span><strong>Testé</strong><small>Version vérifiée</small>
+          </li>
+          <li [class.current]="item.publication === 'published'">
+            <span>4</span><strong>Publié réellement</strong
+            ><small>Livraison et validation attestées</small>
+          </li>
+        </ol>
+        <dl class="availability-facts">
+          <div>
+            <dt>Version déclarée</dt>
+            <dd>{{ item.version }}</dd>
+          </div>
+          <div>
+            <dt>Développement</dt>
+            <dd>{{ development[item.development].label }}</dd>
+          </div>
+          <div>
+            <dt>Technique</dt>
+            <dd>{{ availability[item.availability].label }}</dd>
+          </div>
+          <div>
+            <dt>{{ store.commercial.contextLabel }}</dt>
+            <dd>{{ store.commercial.publicationBadge(item).label }}</dd>
+          </div>
+        </dl>
+        <div class="publication-gate">
+          <h3>Avant une publication réelle</h3>
+          <ul>
+            @for (reason of blockers(); track reason) {
+              <li><binov-icon name="lock" /> {{ reason }}</li>
+            }
+          </ul>
+          <p>
+            Les attestations de livraison, les validations et les règles définitives de publication
+            seront intégrées ultérieurement.
+          </p>
+          <button nz-button disabled>Publication réelle non disponible</button>
+        </div>
+      </section>
+    }
+    @case ('dependencies') {
+      <section class="panel dependencies-panel">
+        <div class="section-head split">
+          <div>
+            <h2>Prérequis techniques obligatoires</h2>
+            <p>
+              Flèche : le module à gauche nécessite le module à droite. Les liens enregistrés
+              restent proposés.
+            </p>
+          </div>
+          <a nz-button [routerLink]="['modifier']" [queryParams]="{ section: 'dependencies' }"
+            >Configurer les dépendances</a
+          >
+        </div>
+        <div class="dependency-graph" role="group" aria-label="Dépendances directes du module">
+          @for (dependency of item.dependencies; track dependency.moduleId) {
+            <div class="graph-edge">
+              <span class="graph-node current-node"
+                ><strong>{{ item.code }}</strong
+                ><small>Module consulté</small></span
+              ><span class="edge-label"><small>nécessite</small></span
+              ><a
+                class="graph-node"
+                [routerLink]="['/platform-admin/catalogue', dependency.moduleId]"
+                ><strong>{{ store.find(dependency.moduleId)?.code ?? 'Référence absente' }}</strong
+                ><span>{{ store.find(dependency.moduleId)?.name }}</span
+                ><small>{{
+                  dependency.minimumVersion
+                    ? 'Version ≥ ' + dependency.minimumVersion
+                    : 'Version minimale non précisée'
+                }}</small></a
+              ><span class="proposed">{{
+                dependency.validation === 'proposed' ? 'Proposition à valider' : 'Confirmé'
+              }}</span>
+            </div>
+          } @empty {
+            <div class="inline-empty">
+              <binov-icon name="network" />
+              <h3>Aucun prérequis obligatoire renseigné</h3>
+              <p>
+                L’absence de lien ne certifie pas l’indépendance technique du module. La matrice
+                reste à analyser et valider.
+              </p>
+            </div>
+          }
+        </div>
+        @if (paths().length) {
+          <div class="indirect-paths">
+            <h3>Chemins indirects</h3>
+            <ul>
+              @for (path of paths(); track path) {
+                <li>{{ path }}</li>
+              }
+            </ul>
+          </div>
+        }
+        <div class="dependent-modules">
+          <h3>Modules qui déclarent ce module comme prérequis</h3>
+          <div class="reference-links">
+            @for (dependent of dependents(); track dependent.id) {
+              <a [routerLink]="['/platform-admin/catalogue', dependent.id]"
+                >{{ dependent.code }} · {{ dependent.name }} <small>Proposition</small></a
+              >
+            } @empty {
+              <p>Aucun lien obligatoire entrant renseigné.</p>
+            }
+          </div>
+        </div>
+      </section>
+      <div class="exchange-layout">
+        <section class="panel exchange-panel">
+          <div class="section-head">
+            <h2>Données que ce module peut exploiter</h2>
+            <p>Échanges facultatifs proposés, sans prérequis implicite.</p>
+          </div>
+          <ul class="exchange-list">
+            @for (exchange of sources(); track $index) {
+              <li>
+                <a [routerLink]="['/platform-admin/catalogue', exchange.target.id]"
+                  ><span>{{ exchange.target.code }}</span
+                  >{{ exchange.target.name }}</a
+                >
+                <p>{{ exchange.description }}</p>
+                <small>{{
+                  exchange.validation === 'proposed'
+                    ? 'Interaction proposée'
+                    : 'Interaction confirmée'
+                }}</small>
+              </li>
+            } @empty {
+              <li class="muted">Aucune source facultative renseignée.</li>
+            }
+          </ul>
+        </section>
+        <section class="panel exchange-panel">
+          <div class="section-head">
+            <h2>Modules pouvant exploiter ses données</h2>
+            <p>Lecture croisée des interactions du catalogue.</p>
+          </div>
+          <ul class="exchange-list">
+            @for (exchange of consumers(); track $index) {
+              <li>
+                <a [routerLink]="['/platform-admin/catalogue', exchange.target.id]"
+                  ><span>{{ exchange.target.code }}</span
+                  >{{ exchange.target.name }}</a
+                >
+                <p>{{ exchange.description }}</p>
+                <small>{{
+                  exchange.validation === 'proposed'
+                    ? 'Interaction proposée'
+                    : 'Interaction confirmée'
+                }}</small>
+              </li>
+            } @empty {
+              <li class="muted">Aucun consommateur facultatif renseigné.</li>
+            }
+          </ul>
+        </section>
+      </div>
+      <div class="commercial-note">
+        <binov-icon name="key" />
+        <div>
+          <h3>Une offre commerciale n’est pas une dépendance technique</h3>
+          <p>
+            Les modules inclus dans une licence ne sont pas nécessairement des prérequis techniques.
+          </p>
+        </div>
+      </div>
+    }
+    @case ('permissions') {
+      <section class="panel permissions-panel">
+        <div class="section-head">
+          <h2>Permissions associées</h2>
+          <p>
+            Les actions et leurs périmètres seront harmonisés avec les fonctionnalités métier
+            réellement développées.
+          </p>
+        </div>
+        @if (item.permissions.length) {
+          <dl class="permission-list">
+            @for (permission of item.permissions; track permission.code) {
+              <div>
+                <dt>{{ permission.code }}</dt>
+                <dd>{{ permission.description }}</dd>
+              </div>
+            }
+          </dl>
+        } @else {
+          <div class="inline-empty">
+            <binov-icon name="shield" />
+            <h3>Aucune permission définie</h3>
+            <p>Les permissions de ce module ne sont pas encore configurées.</p>
+          </div>
+        }
+      </section>
+    }
+    @case ('history') {
+      <section class="panel history-panel">
+        <div class="section-head">
+          <h2>Historique du catalogue</h2>
+          <p>Retrouvez les opérations effectuées sur ce module.</p>
+        </div>
+        <ol class="timeline">
+          @for (event of item.history; track event.id) {
+            <li>
+              <strong>{{ event.title }}</strong
+              ><time>{{ event.date | date: 'dd/MM/yyyy à HH:mm' }}</time>
+              <p>{{ event.detail }}</p>
+            </li>
+          }
+        </ol>
+      </section>
+    }
+  }
+} @else {
+  <binov-empty-state
+    title="Module introuvable"
+    description="Vérifiez l’identifiant ou revenez au catalogue."
+    ><a nz-button routerLink="/platform-admin/catalogue">Revenir au catalogue</a></binov-empty-state
+  >
+}
