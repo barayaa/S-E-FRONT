@@ -2,7 +2,8 @@
 Prépare un jeu de données de développement via l'API du backend S&E.
 
 Crée, s'ils n'existent pas :
-  - un compte par rôle métier (direction, coordination, finances, suivi-évaluation) ;
+  - un compte par rôle métier (direction, coordination, finances, suivi-évaluation,
+    chef de projet, superviseur, agent de terrain) ;
   - trois régions (Niamey, Zinder, Tahoua) ;
   - deux bailleurs (UE, AFD) et deux partenaires (Croix-Rouge, ONG Karkara).
 
@@ -33,6 +34,9 @@ ACCOUNTS = [
     ('COORD', 'coord@binov.dev', 'Ibrahim', 'Sani'),
     ('FIN', 'fin@binov.dev', 'Hadiza', 'Issoufou'),
     ('SE', 'se@binov.dev', 'Mariama', 'Garba'),
+    ('CP', 'cp@binov.dev', 'Oumarou', 'Hamani'),
+    ('SUP', 'sup@binov.dev', 'Fati', 'Abdou'),
+    ('AGENT', 'agent@binov.dev', 'Moussa', 'Idrissa'),
 ]
 
 REGIONS = [('NIA', 'Niamey'), ('ZIN', 'Zinder'), ('TAH', 'Tahoua')]

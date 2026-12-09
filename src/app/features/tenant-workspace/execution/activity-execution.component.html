@@ -1,0 +1,307 @@
+<div class="page-stack">
+  <a class="back" routerLink="/tenant-workspace/modules/M05">← Suivi de l’exécution</a>
+
+  @if (error()) {
+    <p class="notice-box is-error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="notice-box is-success" role="status">{{ success() }}</p>
+  }
+
+  @if (timeline(); as line) {
+    <!-- En-tête de l'activité ------------------------------------------------------------ -->
+    <section class="surface hero" [class.late]="line.overdue" [class.blocked]="line.blocked">
+      <div class="hero-main">
+        <div class="tags">
+          <span class="tag">{{ statuses[line.status] ?? line.status }}</span>
+          @if (line.overdue) {
+            <span class="tag late">{{ line.daysLate }} j de retard</span>
+          }
+          @if (line.blocked) {
+            <span class="tag blocked">Bloquée</span>
+          }
+        </div>
+        <h1>{{ line.name }}</h1>
+        @if (line.blocked && line.blockedReason) {
+          <p class="blocked-reason">Motif du blocage : {{ line.blockedReason }}</p>
+        }
+
+        <dl class="facts">
+          <div>
+            <dt>Prévu</dt>
+            <dd>
+              {{ line.plannedStartDate ? (line.plannedStartDate | date: 'dd/MM/yyyy') : '—' }} →
+              {{ line.plannedEndDate ? (line.plannedEndDate | date: 'dd/MM/yyyy') : '—' }}
+            </dd>
+          </div>
+          <div>
+            <dt>Réel</dt>
+            <dd>
+              {{
+                line.actualStartDate ? (line.actualStartDate | date: 'dd/MM/yyyy') : 'pas commencé'
+              }}
+              @if (line.actualEndDate) {
+                → {{ line.actualEndDate | date: 'dd/MM/yyyy' }}
+              }
+            </dd>
+          </div>
+          @if (activity(); as item) {
+            <div>
+              <dt>Responsable</dt>
+              <dd>{{ person(item.responsibleId) }}</dd>
+            </div>
+          }
+        </dl>
+      </div>
+
+      <div class="hero-rate">
+        <span>Avancement validé</span>
+        <strong>{{ format(line.executionRate, 0) }} %</strong>
+        <span class="progress big"><i [style.width.%]="width(line.executionRate)"></i></span>
+        @if (activity(); as item) {
+          <small>
+            {{ format(item.completedQuantity) }}
+            @if (item.plannedQuantity !== null) {
+              sur {{ format(item.plannedQuantity) }}
+            }
+            {{ item.unit }}
+            @if (item.remainingQuantity) {
+              · reste {{ format(item.remainingQuantity) }}
+            }
+          </small>
+        }
+      </div>
+    </section>
+
+    <div class="activity-layout">
+      <!-- Déclarations ---------------------------------------------------------------------- -->
+      <section class="surface">
+        <header class="surface-head">
+          <div>
+            <span class="surface-tag">Avancement</span>
+            <h2>Déclarations</h2>
+            <p>Chaque déclaration indique la quantité réalisée depuis la précédente.</p>
+          </div>
+          @if (canCreate() && !closed() && !mode()) {
+            <button nz-button nzType="primary" (click)="openNew()">Déclarer un avancement</button>
+          }
+        </header>
+
+        @if (mode(); as current) {
+          <form class="declare" [formGroup]="form" (ngSubmit)="save(true)">
+            <strong class="form-title">{{ formTitle(current) }}</strong>
+            @if (current.kind === 'corrective') {
+              <p class="hint">
+                Elle remplacera la version {{ current.progress.versionNumber }} une fois validée.
+              </p>
+            }
+            <label>
+              Quantité réalisée
+              <input
+                nz-input
+                type="number"
+                min="0"
+                step="any"
+                formControlName="quantityCompleted"
+              />
+            </label>
+            <label>
+              Unité
+              <input nz-input formControlName="unit" [placeholder]="unit() || 'ex. forages'" />
+            </label>
+            <label>
+              Date du constat
+              <input nz-input type="date" formControlName="reportedAt" />
+            </label>
+            <label class="wide">
+              Commentaire
+              <textarea
+                nz-input
+                rows="3"
+                formControlName="comment"
+                placeholder="Ce qui a été fait, difficultés rencontrées…"
+              ></textarea>
+            </label>
+            <div class="form-actions wide">
+              <button nz-button type="button" (click)="closeForm()">Annuler</button>
+              <button nz-button type="button" [disabled]="busy()" (click)="save(false)">
+                Garder en brouillon
+              </button>
+              <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+                Transmettre pour validation
+              </button>
+            </div>
+          </form>
+        }
+
+        @if (progress().length) {
+          <ol class="progress-list">
+            @for (item of progress(); track item.id) {
+              <li [attr.data-status]="item.status">
+                <div class="entry-head">
+                  <strong class="qty">+{{ format(item.quantityCompleted) }} {{ item.unit }}</strong>
+                  <span class="pill" [attr.data-status]="item.status">
+                    {{ progressStatuses[item.status] }}
+                  </span>
+                  @if (item.correctiveOfProgressId) {
+                    <span class="pill corrective">Version {{ item.versionNumber }}</span>
+                  }
+                </div>
+                <small class="meta">
+                  Constat du {{ item.reportedAt | date: 'dd/MM/yyyy' }} · déclaré par
+                  {{ person(item.reportedBy) }}
+                  @if (item.validatedAt) {
+                    · validé le {{ item.validatedAt | date: 'dd/MM/yyyy' }} par
+                    {{ person(item.validatedBy) }}
+                  }
+                </small>
+                @if (item.comment) {
+                  <p class="comment">{{ item.comment }}</p>
+                }
+                @if (item.decisionComment) {
+                  <p class="decision" [class.rejected]="item.status === 'REJECTED'">
+                    {{ item.status === 'REJECTED' ? 'Motif du rejet' : 'Commentaire' }} :
+                    {{ item.decisionComment }}
+                  </p>
+                }
+
+                <div class="entry-actions">
+                  @switch (item.status) {
+                    @case ('DRAFT') {
+                      @if (canUpdate()) {
+                        <button nz-button nzSize="small" (click)="openEdit(item)">Modifier</button>
+                      }
+                      @if (canCreate()) {
+                        <button
+                          nz-button
+                          nzSize="small"
+                          nzType="primary"
+                          [disabled]="busy()"
+                          (click)="submit(item)"
+                        >
+                          Transmettre
+                        </button>
+                      }
+                    }
+                    @case ('SUBMITTED') {
+                      @if (canValidate()) {
+                        @if (isOwn(item)) {
+                          <span class="hint"
+                            >Un autre responsable doit valider votre déclaration.</span
+                          >
+                        } @else {
+                          <button nz-button nzSize="small" (click)="openDecision('reject', item)">
+                            Rejeter
+                          </button>
+                          <button
+                            nz-button
+                            nzSize="small"
+                            nzType="primary"
+                            (click)="openDecision('validate', item)"
+                          >
+                            Valider
+                          </button>
+                        }
+                      } @else {
+                        <span class="hint">En attente de validation.</span>
+                      }
+                    }
+                    @case ('REJECTED') {
+                      @if (canUpdate()) {
+                        <button nz-button nzSize="small" nzType="primary" (click)="openEdit(item)">
+                          Corriger et renvoyer
+                        </button>
+                      } @else if (canCreate()) {
+                        <button nz-button nzSize="small" (click)="openCorrective(item)">
+                          Nouvelle version
+                        </button>
+                      }
+                    }
+                    @case ('VALIDATED') {
+                      @if (canCreate() && !closed()) {
+                        <button nz-button nzSize="small" (click)="openCorrective(item)">
+                          Créer une version corrective
+                        </button>
+                      }
+                    }
+                  }
+                </div>
+              </li>
+            }
+          </ol>
+        } @else if (!mode()) {
+          <p class="empty-hint">Aucun avancement déclaré pour cette activité.</p>
+        }
+      </section>
+
+      <!-- Jalons ------------------------------------------------------------------------------- -->
+      <aside class="surface milestones">
+        <span class="surface-tag">Jalons</span>
+        @if (line.milestones.length) {
+          <ol>
+            @for (milestone of line.milestones; track milestone.id) {
+              <li [class.done]="milestone.completedAt">
+                <span class="dot" aria-hidden="true">{{ milestone.completedAt ? '✓' : '' }}</span>
+                <div>
+                  <strong>{{ milestone.title }}</strong>
+                  <small>
+                    {{
+                      milestone.completedAt
+                        ? 'Atteint le ' + (milestone.completedAt | date: 'dd/MM/yyyy')
+                        : milestone.plannedDate
+                          ? 'Prévu le ' + (milestone.plannedDate | date: 'dd/MM/yyyy')
+                          : 'Sans date'
+                    }}
+                  </small>
+                  @if (milestone.deliverable) {
+                    <small>Livrable : {{ milestone.deliverable }}</small>
+                  }
+                </div>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="empty-hint">Aucun jalon pour cette activité.</p>
+        }
+      </aside>
+    </div>
+  } @else if (loading()) {
+    <p class="surface empty-hint">Chargement de l’activité…</p>
+  }
+</div>
+
+<!-- Décision ------------------------------------------------------------------------------------ -->
+@if (decision(); as current) {
+  <div class="backdrop" (click)="closeDecision()"></div>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="decision-title">
+    <h2 id="decision-title">
+      {{ current.kind === 'validate' ? 'Valider l’avancement' : 'Rejeter la déclaration' }}
+    </h2>
+    <p>
+      +{{ format(current.progress.quantityCompleted) }} {{ current.progress.unit }}, constat du
+      {{ current.progress.reportedAt | date: 'dd/MM/yyyy' }}.
+      {{
+        current.kind === 'validate'
+          ? 'Une fois validée, cette quantité compte dans l’avancement de l’activité.'
+          : 'La déclaration retourne à son auteur pour correction.'
+      }}
+    </p>
+    <label>
+      {{ current.kind === 'reject' ? 'Motif du rejet (obligatoire)' : 'Commentaire (facultatif)' }}
+      <textarea nz-input rows="3" maxlength="1000" [formControl]="decisionComment"></textarea>
+    </label>
+    <div class="dialog-actions">
+      <button nz-button type="button" (click)="closeDecision()">Annuler</button>
+      <button
+        nz-button
+        type="button"
+        nzType="primary"
+        [nzDanger]="current.kind === 'reject'"
+        [nzLoading]="busy()"
+        (click)="confirmDecision()"
+      >
+        {{ current.kind === 'validate' ? 'Valider' : 'Rejeter' }}
+      </button>
+    </div>
+  </div>
+}

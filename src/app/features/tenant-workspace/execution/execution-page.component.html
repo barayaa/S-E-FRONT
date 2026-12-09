@@ -1,0 +1,244 @@
+<div class="page-stack">
+  <binov-page-header
+    title="Suivi de l’exécution"
+    description="Avancement validé des activités, retards et déclarations à valider."
+  >
+    <button nz-button (click)="refresh()" [disabled]="loading()">
+      {{ loading() ? 'Chargement…' : 'Actualiser' }}
+    </button>
+  </binov-page-header>
+
+  <!-- Choix du projet ------------------------------------------------------------------- -->
+  <section class="surface picker">
+    <label for="execution-project">Projet</label>
+    <select id="execution-project" [value]="project()?.id ?? ''" (change)="chooseProject($event)">
+      <option value="" [selected]="!project()">Choisir un projet</option>
+      @for (item of context.projects(); track item.id) {
+        <option [value]="item.id" [selected]="item.id === project()?.id">{{ item.name }}</option>
+      }
+    </select>
+  </section>
+
+  @if (error()) {
+    <p class="notice-box is-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (!project()) {
+    <section class="surface empty-state">
+      <span class="empty-icon"><binov-icon name="checklist" /></span>
+      <h2>Choisissez un projet</h2>
+      <p>Le suivi de l’exécution se consulte projet par projet.</p>
+    </section>
+  } @else if (summary(); as data) {
+    <!-- Chiffres clés ------------------------------------------------------------------- -->
+    <section class="stat-strip" aria-label="Chiffres clés de l’exécution">
+      <div class="surface stat rate-card">
+        <span>Taux d’exécution du projet</span>
+        <strong>{{ format(rate()) }} %</strong>
+        <span class="progress"><i [style.width.%]="width(rate())"></i></span>
+      </div>
+      <div class="surface stat accent-green">
+        <span>Activités terminées</span>
+        <strong>{{ data.completedActivities }} / {{ data.totalActivities }}</strong>
+        <small>{{ counts().running }} en cours</small>
+      </div>
+      <div class="surface stat" [class.accent-red]="data.overdueActivities">
+        <span>En retard</span>
+        <strong>{{ data.overdueActivities }}</strong>
+        <small>échéance dépassée</small>
+      </div>
+      <div class="surface stat" [class.accent-amber]="data.blockedActivities">
+        <span>Bloquées</span>
+        <strong>{{ data.blockedActivities }}</strong>
+        <small>en attente d’un déblocage</small>
+      </div>
+    </section>
+
+    <!-- Avancement par composante ------------------------------------------------------- -->
+    @if (data.components.length) {
+      <section class="surface">
+        <header class="surface-head">
+          <div>
+            <span class="surface-tag">Structure</span>
+            <h2>Avancement par composante</h2>
+          </div>
+        </header>
+        <ul class="components">
+          @for (component of data.components; track component.componentId) {
+            <li>
+              <div class="component-head">
+                <span>
+                  @if (component.code) {
+                    <small>{{ component.code }}</small>
+                  }
+                  {{ component.name }}
+                </span>
+                <strong>{{ format(component.executionRate) }} %</strong>
+              </div>
+              <span class="progress"><i [style.width.%]="width(component.executionRate)"></i></span>
+              <small class="muted">{{ component.totalActivities }} activité(s)</small>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <!-- Onglets ---------------------------------------------------------------------------- -->
+    <nav class="pill-tabs" aria-label="Vues de l’exécution">
+      <button
+        type="button"
+        [class.active]="view() === 'activities'"
+        (click)="view.set('activities')"
+      >
+        Activités <span class="count">{{ counts().all }}</span>
+      </button>
+      @if (canValidate()) {
+        <button type="button" [class.active]="view() === 'pending'" (click)="showPending()">
+          À valider
+          @if (pending(); as items) {
+            <span class="count" [class.hot]="items.length">{{ items.length }}</span>
+          }
+        </button>
+      }
+    </nav>
+
+    @if (view() === 'activities') {
+      <!-- Liste des activités ------------------------------------------------------------- -->
+      <section class="surface surface--flush">
+        <div class="list-toolbar">
+          <div class="chips" role="group" aria-label="Filtrer les activités">
+            @for (item of filters; track item.code) {
+              <button
+                type="button"
+                [class.active]="filter() === item.code"
+                (click)="filter.set(item.code)"
+              >
+                {{ item.label }} <span>{{ counts()[item.code] }}</span>
+              </button>
+            }
+          </div>
+          <input
+            nz-input
+            aria-label="Rechercher une activité"
+            placeholder="Rechercher une activité…"
+            [formControl]="search"
+          />
+        </div>
+
+        @if (rows().length) {
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Activité</th>
+                  <th>Responsable</th>
+                  <th>Échéance</th>
+                  <th>Avancement validé</th>
+                  <th class="actions"><span class="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of rows(); track item.activityId) {
+                  <tr [attr.data-band]="band(item)">
+                    <td>
+                      <a class="activity-link" [routerLink]="['activites', item.activityId]">
+                        <strong>{{ item.name }}</strong>
+                        <span class="tags">
+                          <span class="tag">{{ statuses[item.status] ?? item.status }}</span>
+                          @if (item.overdue) {
+                            <span class="tag late">{{ item.daysLate }} j de retard</span>
+                          }
+                          @if (item.blocked) {
+                            <span class="tag blocked">Bloquée</span>
+                          }
+                          @if (item.openCorrectiveActions) {
+                            <span class="tag corrective">
+                              {{ item.openCorrectiveActions }} action(s) corrective(s)
+                            </span>
+                          }
+                        </span>
+                      </a>
+                    </td>
+                    <td>{{ person(item.responsibleId) }}</td>
+                    <td class="nowrap">
+                      {{ item.plannedEndDate ? (item.plannedEndDate | date: 'dd/MM/yyyy') : '—' }}
+                    </td>
+                    <td class="rate">
+                      <span class="progress">
+                        <i [style.width.%]="width(item.executionRate)"></i>
+                      </span>
+                      <small>
+                        {{ format(item.completedQuantity, 2) }}
+                        @if (item.plannedQuantity !== null) {
+                          / {{ format(item.plannedQuantity, 2) }}
+                        }
+                        {{ item.unit }} · {{ format(item.executionRate) }} %
+                      </small>
+                    </td>
+                    <td class="actions">
+                      <a nz-button nzSize="small" [routerLink]="['activites', item.activityId]">
+                        Suivre
+                      </a>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="empty-hint">
+            {{
+              activities().length
+                ? 'Aucune activité ne correspond à ce filtre.'
+                : 'Aucune activité planifiée : créez-les depuis la fiche du projet.'
+            }}
+          </p>
+        }
+      </section>
+    } @else {
+      <!-- Déclarations à valider ----------------------------------------------------------- -->
+      <section class="surface">
+        <header class="surface-head">
+          <div>
+            <span class="surface-tag">Décisions</span>
+            <h2>Déclarations d’avancement à valider</h2>
+            <p>Vous ne pouvez pas valider une déclaration que vous avez faite.</p>
+          </div>
+        </header>
+        @if (pending(); as items) {
+          @if (items.length) {
+            <ul class="pending">
+              @for (item of items; track item.progress.id) {
+                <li>
+                  <div>
+                    <strong>{{ item.activity.name }}</strong>
+                    <small>
+                      +{{ format(item.progress.quantityCompleted, 2) }}
+                      {{ item.progress.unit ?? item.activity.unit }} au
+                      {{ item.progress.reportedAt | date: 'dd/MM/yyyy' }}
+                      · déclaré par {{ person(item.progress.reportedBy) }}
+                    </small>
+                  </div>
+                  <a
+                    nz-button
+                    nzType="primary"
+                    nzSize="small"
+                    [routerLink]="['activites', item.activity.activityId]"
+                  >
+                    Examiner
+                  </a>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="empty-hint">Aucune déclaration en attente. Tout est à jour 👍</p>
+          }
+        } @else {
+          <p class="empty-hint">Recherche des déclarations en attente…</p>
+        }
+      </section>
+    }
+  } @else if (loading()) {
+    <p class="surface empty-hint">Chargement de l’exécution…</p>
+  }
+</div>

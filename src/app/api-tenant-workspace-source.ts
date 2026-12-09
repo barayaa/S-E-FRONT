@@ -14,7 +14,7 @@ import { createCatalogFixtures } from './features/platform-admin/catalog/catalog
  * Modules dont les écrans sont raccordés au backend. La liste s'allonge à chaque
  * tranche d'intégration ; les autres restent accessibles en démonstration uniquement.
  */
-export const API_CONNECTED_MODULES: readonly string[] = ['M01', 'M02', 'M03'];
+export const API_CONNECTED_MODULES: readonly string[] = ['M01', 'M02', 'M03', 'M05'];
 
 /**
  * Espace organisation en mode API, construit à partir du profil `/auth/me`.

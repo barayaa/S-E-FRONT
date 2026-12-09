@@ -1,0 +1,373 @@
+:host {
+  display: block;
+}
+
+.muted {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+// Choix du projet ------------------------------------------------------------------------
+
+.picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 16px;
+
+  label {
+    font-size: 12.5px;
+    font-weight: 650;
+    color: #475569;
+  }
+
+  select {
+    flex: 1 1 280px;
+    max-width: 520px;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #d9dee7;
+    border-radius: 6px;
+    background: #fff;
+  }
+}
+
+// Chiffres clés ---------------------------------------------------------------------------
+
+.stat {
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: #94a3b8;
+  }
+
+  &.accent-green::before {
+    background: #16a34a;
+  }
+
+  &.accent-amber::before {
+    background: #e08a0b;
+  }
+
+  &.accent-red::before {
+    background: #dc2626;
+  }
+
+  &.accent-red strong {
+    color: #b91c1c;
+  }
+}
+
+.rate-card {
+  &::before {
+    background: #1f5fd6;
+  }
+
+  strong {
+    color: #1f5fd6;
+  }
+
+  .progress {
+    margin-top: 6px;
+  }
+}
+
+// Composantes ------------------------------------------------------------------------------
+
+.components {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 14px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+
+.component-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: #0f1f38;
+
+  small {
+    margin-right: 6px;
+    font-weight: 700;
+    color: #1f5fd6;
+  }
+}
+
+// Onglets ------------------------------------------------------------------------------------
+
+.pill-tabs {
+  align-self: flex-start;
+
+  .count {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #dde4ee;
+    font-size: 11px;
+    color: #475569;
+
+    &.hot {
+      background: #e08a0b;
+      color: #fff;
+    }
+  }
+}
+
+// Liste des activités -------------------------------------------------------------------------
+
+.list-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid #eef2f7;
+
+  input {
+    flex: 0 1 280px;
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    background: #fff;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #526178;
+
+    span {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    &.active {
+      border-color: #1f5fd6;
+      background: #eff6ff;
+      color: #1f5fd6;
+
+      span {
+        color: #1f5fd6;
+      }
+    }
+  }
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  min-width: 820px;
+  border-collapse: collapse;
+  font-size: 13px;
+
+  th {
+    padding: 11px 18px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e6ebf2;
+    text-align: left;
+    font-size: 11.5px;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #64748b;
+  }
+
+  td {
+    padding: 13px 18px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+  }
+
+  tbody tr {
+    border-left: 3px solid transparent;
+
+    &:hover {
+      background: #fafcff;
+    }
+
+    &:last-child td {
+      border-bottom: 0;
+    }
+
+    &[data-band='late'] {
+      border-left-color: #dc2626;
+    }
+
+    &[data-band='blocked'] {
+      border-left-color: #e08a0b;
+    }
+
+    &[data-band='done'] {
+      border-left-color: #16a34a;
+    }
+  }
+
+  .rate {
+    min-width: 220px;
+
+    small {
+      display: block;
+      margin-top: 4px;
+      font-size: 11.5px;
+      color: #64748b;
+    }
+  }
+
+  .actions {
+    width: 1%;
+    text-align: right;
+  }
+}
+
+[data-band='late'] .progress i {
+  background: #dc2626;
+}
+
+[data-band='blocked'] .progress i {
+  background: #e08a0b;
+}
+
+[data-band='done'] .progress i {
+  background: #16a34a;
+}
+
+.activity-link {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: #0f1f38;
+
+  strong {
+    font-weight: 600;
+  }
+
+  &:hover strong {
+    color: #1f5fd6;
+  }
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+
+  &.late {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+
+  &.blocked {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  &.corrective {
+    background: #ede9fe;
+    color: #5b21b6;
+  }
+}
+
+// À valider ---------------------------------------------------------------------------------
+
+.pending {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #f1f5f9;
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  strong {
+    display: block;
+    font-size: 13.5px;
+    color: #0f1f38;
+  }
+
+  small {
+    font-size: 12px;
+    color: #64748b;
+  }
+}
+
+// État vide -----------------------------------------------------------------------------------
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 56px 24px;
+  text-align: center;
+
+  p {
+    color: #64748b;
+  }
+}
+
+.empty-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: #e8f0fe;
+  color: #1f5fd6;
+  font-size: 24px;
+}
+
+@media (max-width: 640px) {
+  .list-toolbar input {
+    flex: 1 1 100%;
+  }
+}

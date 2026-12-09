@@ -143,3 +143,6 @@ programmes), **demander l'évolution du backend** à son équipe, avec ce docume
 | B25 | Un seul bailleur par projet (`donorId`) | Sources de financement multiples : `project_fundings` (bailleur, montant, devise, période) |
 | B26 | Pas de secteurs d'intervention | Référentiel `sectors` + liaison projet ↔ secteurs |
 | B27 | Aucune suppression de projet | `DELETE /projects/{id}` limité aux projets EN_PREPARATION jamais soumis |
+| B28 | M5 : `POST /progress/{id}/validate` ne vérifie pas la séparation des tâches (l'auteur peut valider sa propre déclaration) | Refuser si `reportedBy` = utilisateur courant, comme pour les mesures d'indicateurs (le front masque déjà le bouton) |
+| B29 | M5 : une version corrective validée s'additionne à la déclaration d'origine (`sumValidated` compte les deux) | Exclure la déclaration remplacée (`correctiveOfProgressId`) du total |
+| B30 | M5 : la coordination (COORD) ne peut ni déclarer ni valider un avancement (`progress:create/validate` réservés à CP, SUP, AGENT) | Confirmer la répartition des rôles |

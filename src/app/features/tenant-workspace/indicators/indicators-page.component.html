@@ -1,109 +1,205 @@
-<binov-page-header
-  title="Indicateurs"
-  description="Ce que le projet mesure, ses cibles et le niveau d’atteinte validé."
->
-  @if (canCreate() && project()) {
-    <a nz-button nzType="primary" routerLink="nouveau">Nouvel indicateur</a>
-  }
-</binov-page-header>
+<div class="page-stack">
+  <binov-page-header
+    title="Indicateurs"
+    description="Ce que le projet mesure, ses cibles et le niveau d’atteinte validé."
+  >
+    @if (canCreate() && project()) {
+      <a nz-button nzType="primary" routerLink="nouveau">
+        <binov-icon name="plus" /> Nouvel indicateur
+      </a>
+    }
+  </binov-page-header>
 
-<div class="toolbar">
-  <label>
-    Projet
-    <select [value]="project()?.id ?? ''" (change)="chooseProject($event)">
+  <!-- Choix du projet ------------------------------------------------------------------- -->
+  <section class="surface picker">
+    <label for="indicator-project">Projet</label>
+    <select id="indicator-project" [value]="project()?.id ?? ''" (change)="chooseProject($event)">
+      <option value="" [selected]="!project()">Choisir un projet</option>
       @for (item of context.projects(); track item.id) {
         <option [value]="item.id" [selected]="item.id === project()?.id">
           {{ item.code }} · {{ item.name }}
         </option>
       }
     </select>
-  </label>
-  <label>
-    Niveau
-    <select (change)="setLevel($event)">
-      <option value="">Tous</option>
-      @for (level of levels | keyvalue; track level.key) {
-        <option [value]="level.key">{{ level.value }}</option>
-      }
-    </select>
-  </label>
-</div>
-
-@if (error()) {
-  <p class="feedback error" role="alert">{{ error() }}</p>
-}
-
-@if (!project()) {
-  <p class="empty">Choisissez un projet pour afficher ses indicateurs.</p>
-} @else {
-  <div class="summary">
-    <span
-      ><strong>{{ summary().total }}</strong> indicateurs</span
-    >
-    <span class="reached"
-      ><strong>{{ summary().reached }}</strong> cibles atteintes</span
-    >
-    <span class="watch"
-      ><strong>{{ summary().watch }}</strong> sous 75 %</span
-    >
-    <span class="none"
-      ><strong>{{ summary().none }}</strong> sans mesure validée</span
-    >
-  </div>
-
-  <section class="panel">
-    <table class="registry">
-      <thead>
-        <tr>
-          <th>Indicateur</th>
-          <th>Niveau</th>
-          <th>Fréquence</th>
-          <th>Atteinte</th>
-          <th>État</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (row of rows(); track row.indicator.id) {
-          <tr>
-            <td>
-              <a [routerLink]="[row.indicator.id]">
-                <small>{{ row.indicator.code }}</small>
-                <strong>{{ row.indicator.title }}</strong>
-              </a>
-            </td>
-            <td>{{ label(levels, row.indicator.level) }}</td>
-            <td>{{ label(frequencies, row.indicator.frequency) }}</td>
-            <td class="rate">
-              <span class="bar"
-                ><i
-                  [attr.data-band]="row.band"
-                  [style.width.%]="width(row.performance?.achievementRate)"
-                ></i
-              ></span>
-              <span>
-                {{
-                  row.performance?.achievementRate == null
-                    ? 'Aucune mesure'
-                    : format(row.performance.achievementRate) + ' %'
-                }}
-              </span>
-              @if (row.performance?.target != null) {
-                <small
-                  >{{ format(row.performance.validatedRealisation) }} /
-                  {{ format(row.performance.target) }} {{ row.indicator.unit }}</small
-                >
-              }
-            </td>
-            <td>{{ statuses[row.indicator.status] }}</td>
-          </tr>
-        } @empty {
-          <tr>
-            <td colspan="5" class="empty">
-              {{ loading() ? 'Chargement des indicateurs…' : 'Aucun indicateur pour ce projet.' }}
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
   </section>
-}
+
+  @if (error()) {
+    <p class="notice-box is-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (!project()) {
+    <section class="surface empty-state">
+      <span class="empty-icon"><binov-icon name="chart" /></span>
+      <h2>Choisissez un projet</h2>
+      <p>Les indicateurs se suivent projet par projet.</p>
+    </section>
+  } @else {
+    <!-- Chiffres clés : chaque carte filtre le registre ------------------------------------ -->
+    <section class="stat-strip" aria-label="Chiffres clés des indicateurs">
+      <div class="surface stat accent-blue">
+        <span>Atteinte moyenne</span>
+        <strong>{{ average() === null ? '—' : format(average()) + ' %' }}</strong>
+        <span class="progress"><i [style.width.%]="width(average())"></i></span>
+      </div>
+      <button
+        type="button"
+        class="surface stat accent-green"
+        [class.selected]="bandFilter() === 'reached'"
+        (click)="bandFilter.set(bandFilter() === 'reached' ? '' : 'reached')"
+      >
+        <span>Cibles atteintes</span>
+        <strong>{{ summary().reached }}</strong>
+        <small>sur {{ summary().total }} indicateur(s)</small>
+      </button>
+      <button
+        type="button"
+        class="surface stat accent-teal"
+        [class.selected]="bandFilter() === 'good'"
+        (click)="bandFilter.set(bandFilter() === 'good' ? '' : 'good')"
+      >
+        <span>En bonne voie</span>
+        <strong>{{ summary().good }}</strong>
+        <small>entre 75 et 100 %</small>
+      </button>
+      <button
+        type="button"
+        class="surface stat accent-red"
+        [class.selected]="bandFilter() === 'critical'"
+        (click)="bandFilter.set(bandFilter() === 'critical' ? '' : 'critical')"
+      >
+        <span>À surveiller</span>
+        <strong>{{ summary().watch }}</strong>
+        <small>sous 75 %, dont {{ summary().critical }} sous 50 %</small>
+      </button>
+      <button
+        type="button"
+        class="surface stat accent-grey"
+        [class.selected]="bandFilter() === 'none'"
+        (click)="bandFilter.set(bandFilter() === 'none' ? '' : 'none')"
+      >
+        <span>Sans mesure validée</span>
+        <strong>{{ summary().none }}</strong>
+        <small>en attente de données</small>
+      </button>
+    </section>
+
+    <!-- Registre ---------------------------------------------------------------------------- -->
+    <section class="surface surface--flush">
+      <div class="list-toolbar">
+        <div class="chips" role="group" aria-label="Filtrer par niveau">
+          <button type="button" [class.active]="!levelFilter()" (click)="levelFilter.set('')">
+            Tous les niveaux <span>{{ summary().total }}</span>
+          </button>
+          @for (level of levelCounts(); track level.code) {
+            <button
+              type="button"
+              [attr.data-level]="level.code"
+              [class.active]="levelFilter() === level.code"
+              (click)="toggleLevel(level.code)"
+            >
+              {{ level.label }} <span>{{ level.count }}</span>
+            </button>
+          }
+        </div>
+
+        <div class="toolbar-right">
+          <select
+            aria-label="Filtrer par atteinte"
+            [value]="bandFilter()"
+            (change)="bandFilter.set($any($event.target).value)"
+          >
+            @for (item of bandFilters; track item.code) {
+              <option [value]="item.code" [selected]="item.code === bandFilter()">
+                {{ item.label }} ({{ bandCount(item.code) }})
+              </option>
+            }
+          </select>
+          <input
+            nz-input
+            aria-label="Rechercher un indicateur"
+            placeholder="Rechercher un code ou un intitulé…"
+            [formControl]="search"
+          />
+        </div>
+      </div>
+
+      @if (rows().length) {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Indicateur</th>
+                <th>Niveau</th>
+                <th>Fréquence</th>
+                <th class="num">Réalisé validé</th>
+                <th class="num">Cible</th>
+                <th>Atteinte</th>
+                <th class="actions"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.indicator.id) {
+                <tr [attr.data-band]="row.band">
+                  <td>
+                    <a class="indicator-link" [routerLink]="[row.indicator.id]">
+                      <span class="code">{{ row.indicator.code }}</span>
+                      <strong>{{ row.indicator.title }}</strong>
+                      @if (row.indicator.status !== 'ACTIVE') {
+                        <small class="state">{{ statuses[row.indicator.status] }}</small>
+                      }
+                    </a>
+                  </td>
+                  <td>
+                    <span class="level" [attr.data-level]="row.indicator.level">
+                      {{ label(levels, row.indicator.level) }}
+                    </span>
+                  </td>
+                  <td class="muted">{{ label(frequencies, row.indicator.frequency) }}</td>
+                  <td class="num">
+                    {{ format(row.performance?.validatedRealisation) }}
+                    <small>{{ row.indicator.unit }}</small>
+                  </td>
+                  <td class="num">
+                    {{ format(row.performance?.target) }}
+                    <small>{{ row.indicator.unit }}</small>
+                  </td>
+                  <td class="rate">
+                    @if (row.performance?.achievementRate != null) {
+                      <div class="rate-line">
+                        <span class="progress">
+                          <i [style.width.%]="width(row.performance.achievementRate)"></i>
+                        </span>
+                        <strong>{{ format(row.performance.achievementRate) }} %</strong>
+                      </div>
+                    } @else {
+                      <span class="no-data">Aucune mesure validée</span>
+                    }
+                  </td>
+                  <td class="actions">
+                    <a nz-button nzSize="small" [routerLink]="[row.indicator.id]">Ouvrir</a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (loading()) {
+        <p class="empty-hint">Chargement des indicateurs…</p>
+      } @else if (filtering()) {
+        <div class="empty-hint">
+          <p>Aucun indicateur ne correspond à ces filtres.</p>
+          <button nz-button nzSize="small" (click)="resetFilters()">Effacer les filtres</button>
+        </div>
+      } @else {
+        <div class="empty-state inner">
+          <span class="empty-icon"><binov-icon name="chart" /></span>
+          <h2>Aucun indicateur pour ce projet</h2>
+          <p>Définissez ce que le projet doit mesurer : produits, effets et impact.</p>
+          @if (canCreate()) {
+            <a nz-button nzType="primary" routerLink="nouveau">Créer le premier indicateur</a>
+          }
+        </div>
+      }
+    </section>
+  }
+</div>

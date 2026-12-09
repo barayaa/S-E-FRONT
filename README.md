@@ -40,11 +40,12 @@ L'application a **deux espaces** :
 | **M01 Projets** | Portefeuille (cartes / tableau, filtres, pagination), création en 6 étapes avec brouillon local, fiche projet, cycle de vie (soumettre → approuver → démarrer → suspendre → clôturer), structure, activités et jalons, budget, échéances, équipe, historique, bailleurs et partenaires | `/projects/**`, `/components/**`, `/subcomponents/**`, `/activities/**`, `/donors`, `/partners`, `/budget-lines` |
 | **M02 Cadre logique** | Chaîne Impact → Effet → Produit, théorie du changement, objectifs, versions, circuit de validation | `/projects/{id}/logframes`, `/logframes/**`, `/results/**` — **bloqué par B18** |
 | **M03 Indicateurs** | Registre avec taux d'atteinte, fiche, cibles, mesures (saisie → validation / rejet → correction), désagrégations, historique, courbe cumulée | `/indicators/**`, `/targets/**`, `/realisations/**` |
+| **M5 Exécution** | Taux d'exécution du projet et par composante, activités (filtres retard / bloquées / terminées), déclaration d'avancement, validation ou rejet motivé, correction et version corrective, jalons, file « À valider » | `/projects/{id}/execution`, `/activities/{id}/progress`, `/activities/{id}/timeline`, `/progress/**` |
 | **Tableau de bord et synthèse** | Accueil de l'organisation, synthèse par projet (cadre logique, indicateurs, activités, budget, échéances) | Agrégation des endpoints ci-dessus |
 
 ### Modules pas encore branchés
 
-M04 Risques, M05 Exécution (au-delà des activités de la fiche projet), M06 Tableaux de bord
+M04 Risques, actions correctives et missions de terrain (M5), M06 Tableaux de bord
 avancés, M07 Bénéficiaires, M08 Collecte, M09 Évaluations, M10 Rapports.
 Leurs écrans existent mais restent masqués : leurs dépôts lèvent « pas encore raccordé »
 (`provideNotConnected`), sans aucune donnée de démonstration.
@@ -123,6 +124,9 @@ pas de CORS à gérer en local. Après une modification du proxy, relancer `npm 
 | `dir@binov.dev` | DIR | Approuve ou retourne les projets, valide |
 | `fin@binov.dev` | FIN | Lignes budgétaires |
 | `se@binov.dev` | SE | Cadre logique, indicateurs, saisie des mesures |
+| `cp@binov.dev` | CP | Chef de projet : déclare et valide l'avancement des activités |
+| `sup@binov.dev` | SUP | Superviseur : déclare et valide l'avancement |
+| `agent@binov.dev` | AGENT | Agent de terrain : déclare l'avancement |
 
 Mots de passe : dans le fichier d'environnement (`DEV_*_PASSWORD`), après le script de l'étape 2.
 
@@ -142,7 +146,7 @@ Le socle HTTP est dans `src/app/core` :
 | `core/services/auth-session.service.ts` | Connexion, jeton d'accès (15 min) en mémoire, refresh token en `sessionStorage` (limité à l'onglet, survit à F5) avec rotation, profil `/auth/me`, `has(permission)` |
 | `core/interceptors/auth.interceptor.ts` | Ajoute `Authorization: Bearer`, rafraîchit une fois sur 401, puis déconnecte |
 | `core/services/permission-bridge.ts` | Traduit les permissions backend (`project:update`, `indicator:validate_realisation`…) en droits d'écran (`module.M01.update`…) |
-| `api-tenant-workspace-source.ts` | `API_CONNECTED_MODULES` : liste des modules branchés (`M01`, `M02`, `M03`) |
+| `api-tenant-workspace-source.ts` | `API_CONNECTED_MODULES` : liste des modules branchés (`M01`, `M02`, `M03`, `M05`) |
 
 **Règles suivies côté front**
 
@@ -159,7 +163,7 @@ Le socle HTTP est dans `src/app/core` :
 ## 5. Retours pour le backend
 
 Tous les écarts relevés pendant l'intégration sont tenus à jour dans
-**[`docs/integration/BACKEND_TOPO.md`](docs/integration/BACKEND_TOPO.md)** (points B1 à B27).
+**[`docs/integration/BACKEND_TOPO.md`](docs/integration/BACKEND_TOPO.md)** (points B1 à B30).
 
 Les plus importants :
 
@@ -173,6 +177,8 @@ Les plus importants :
 | B25 | Un seul bailleur par projet | Cofinancements non gérés |
 | B26 | Pas de secteurs d'intervention | Champ retiré du formulaire |
 | B27 | Aucune suppression d'un projet brouillon | Projet créé par erreur impossible à retirer |
+| B28 | M5 : l'auteur peut valider sa propre déclaration d'avancement | Séparation des tâches non garantie côté serveur |
+| B29 | M5 : une version corrective validée s'ajoute à l'originale | Avancement surévalué |
 
 Le détail de l'intégration, module par module, est dans
 [`docs/integration/API_INTEGRATION.md`](docs/integration/API_INTEGRATION.md).
@@ -197,6 +203,7 @@ src/
 │           ├── projects/         M01 : portefeuille, fiche, cycle de vie, onglets de détail
 │           ├── logical-framework/ M02
 │           ├── indicators/       M03
+│           ├── execution/        M05
 │           ├── home/             Tableau de bord
 │           └── synthesis/        Synthèse par projet
 ├── environments/             Configuration publique (aucun secret)
@@ -237,7 +244,7 @@ Code et noms techniques en anglais, textes et commentaires en français.
 | Document | Contenu |
 |---|---|
 | [`docs/integration/API_INTEGRATION.md`](docs/integration/API_INTEGRATION.md) | Intégration étape par étape, endpoints utilisés |
-| [`docs/integration/BACKEND_TOPO.md`](docs/integration/BACKEND_TOPO.md) | Routes du backend et retours B1–B27 |
+| [`docs/integration/BACKEND_TOPO.md`](docs/integration/BACKEND_TOPO.md) | Routes du backend et retours B1–B30 |
 | [`docs/guide/RECETTE_API.md`](docs/guide/RECETTE_API.md) | Parcours de test complet, rôle par rôle |
 | [`docs/SESSION_HANDOFF.md`](docs/SESSION_HANDOFF.md) | Dernier état d'avancement |
 | [`docs/architecture/`](docs/architecture) | Architecture front et design system |

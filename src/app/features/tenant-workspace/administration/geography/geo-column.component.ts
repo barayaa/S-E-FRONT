@@ -9,7 +9,9 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { LowerCasePipe } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
 import type { Observable } from 'rxjs';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
@@ -21,12 +23,14 @@ import { GEO_LEVELS, GeographyService, type GeoItem, type GeoLevel } from './geo
   selector: 'binov-geo-column',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, NzButtonModule, NzInputModule],
+  imports: [LowerCasePipe, ReactiveFormsModule, NzButtonModule, NzInputModule],
   templateUrl: './geo-column.component.html',
   styleUrl: './geo-column.component.scss',
 })
 export class GeoColumnComponent {
   readonly level = input.required<GeoLevel>();
+  /** Rang de la colonne, affiché comme une étape (1 à 4). */
+  readonly step = input(1);
   /** Parent sélectionné dans la colonne précédente (vide pour les régions). */
   readonly parentId = input('');
   readonly selectedId = input('');
@@ -44,9 +48,28 @@ export class GeoColumnComponent {
 
   readonly config = computed(() => GEO_LEVELS[this.level()]);
   readonly waitingForParent = computed(() => !!this.config().parentKey && !this.parentId());
-  readonly visible = computed(() =>
-    this.items().filter((item) => item.active || this.showInactive()),
-  );
+  /** Élément en cours de renommage, modifié directement dans la liste. */
+  readonly editingId = signal('');
+  /** Formulaire d'ajout replié par défaut pour garder la liste lisible. */
+  readonly adding = signal(false);
+
+  readonly search = new FormControl('', { nonNullable: true });
+  private readonly term = toSignal(this.search.valueChanges, { initialValue: '' });
+
+  readonly renameControl = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.maxLength(150)],
+  });
+
+  readonly activeCount = computed(() => this.items().filter((item) => item.active).length);
+  readonly inactiveCount = computed(() => this.items().length - this.activeCount());
+
+  readonly visible = computed(() => {
+    const term = normalize(this.term());
+    return this.items()
+      .filter((item) => item.active || this.showInactive())
+      .filter((item) => normalize(`${item.code} ${item.name}`).includes(term));
+  });
 
   readonly form = new FormGroup({
     code: new FormControl('', {
@@ -69,6 +92,8 @@ export class GeoColumnComponent {
 
   private load(level = this.level(), parentId = this.parentId()): void {
     this.items.set([]);
+    this.editingId.set('');
+    this.search.reset();
     this.error.set('');
     if (this.waitingForParent()) return;
 
@@ -90,15 +115,35 @@ export class GeoColumnComponent {
     if (this.form.invalid || this.busy()) return;
 
     const input = { ...this.form.getRawValue(), active: true };
-    this.run(this.geography.create(this.level(), this.parentId(), input), () => this.form.reset());
+    this.run(this.geography.create(this.level(), this.parentId(), input), () => {
+      this.form.reset();
+      this.adding.set(false);
+    });
   }
 
-  rename(item: GeoItem): void {
-    const name = globalThis.prompt(`Nouveau nom pour « ${item.name} » :`, item.name);
-    if (!name?.trim() || name.trim() === item.name) return;
-    this.run(
-      this.geography.update(this.level(), item, { code: item.code, name, active: item.active }),
-    );
+  startRename(item: GeoItem): void {
+    this.renameControl.setValue(item.name);
+    this.editingId.set(item.id);
+  }
+
+  cancelRename(): void {
+    this.editingId.set('');
+  }
+
+  saveRename(item: GeoItem): void {
+    const name = this.renameControl.value.trim();
+    if (!name || name === item.name) {
+      this.cancelRename();
+      return;
+    }
+
+    const input = { code: item.code, name, active: item.active };
+    this.run(this.geography.update(this.level(), item, input), () => this.cancelRename());
+  }
+
+  toggleAdding(): void {
+    this.adding.update((value) => !value);
+    this.form.reset();
   }
 
   /** Désactiver plutôt que supprimer : les données déjà rattachées restent valides. */
@@ -123,4 +168,12 @@ export class GeoColumnComponent {
       },
     });
   }
+}
+
+function normalize(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('fr')
+    .trim();
 }

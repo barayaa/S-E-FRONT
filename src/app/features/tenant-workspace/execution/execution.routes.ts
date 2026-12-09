@@ -1,12 +1,15 @@
 import type { Routes } from '@angular/router';
-import { tenantUnsavedGuard } from '../administration/tenant-access.guard';
-import { ExecutionStore } from './execution.store';
+
 export const EXECUTION_ROUTES: Routes = [
   {
     path: '',
-    providers: [ExecutionStore],
-    canDeactivate: [tenantUnsavedGuard],
+    pathMatch: 'full',
     loadComponent: () =>
-      import('./execution.component').then((module) => module.ExecutionComponent),
+      import('./execution-page.component').then((module) => module.ExecutionPageComponent),
+  },
+  {
+    path: 'activites/:activityId',
+    loadComponent: () =>
+      import('./activity-execution.component').then((module) => module.ActivityExecutionComponent),
   },
 ];

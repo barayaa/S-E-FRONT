@@ -1,14 +1,27 @@
-<header>
-  <h2>{{ config().plural }}</h2>
-  @if (!waitingForParent()) {
-    <label class="inactive-toggle">
-      <input
-        type="checkbox"
-        [checked]="showInactive()"
-        (change)="showInactive.set(!showInactive())"
-      />
-      Inactifs
-    </label>
+<header class="column-head">
+  <span class="step" [class.done]="!!selectedId()">{{ step() }}</span>
+  <div class="title">
+    <h2>{{ config().plural }}</h2>
+    @if (!waitingForParent() && !loading()) {
+      <small>
+        {{ activeCount() }} actif(s)
+        @if (inactiveCount()) {
+          · {{ inactiveCount() }} inactif(s)
+        }
+      </small>
+    }
+  </div>
+  @if (canEdit() && !waitingForParent()) {
+    <button
+      type="button"
+      class="add-toggle"
+      [class.open]="adding()"
+      [attr.aria-expanded]="adding()"
+      [attr.aria-label]="adding() ? 'Fermer le formulaire' : 'Ajouter un(e) ' + config().label"
+      (click)="toggleAdding()"
+    >
+      {{ adding() ? '×' : '+' }}
+    </button>
   }
 </header>
 
@@ -17,53 +30,132 @@
 }
 
 @if (waitingForParent()) {
-  <p class="hint">Choisissez d’abord un élément dans la colonne précédente.</p>
-} @else if (loading()) {
-  <p class="hint">Chargement…</p>
+  <div class="waiting">
+    <span aria-hidden="true">←</span>
+    <p>
+      Sélectionnez un élément dans la colonne précédente pour afficher ses
+      {{ config().plural | lowercase }}.
+    </p>
+  </div>
 } @else {
-  <ul>
-    @for (item of visible(); track item.id) {
-      <li [class.selected]="item.id === selectedId()" [class.inactive]="!item.active">
-        <button
-          type="button"
-          class="item"
-          [disabled]="!config().child"
-          (click)="selectItem.emit(item)"
-        >
-          <strong>{{ item.name }}</strong>
-          <small>{{ item.code }}{{ item.active ? '' : ' · inactif' }}</small>
-        </button>
-        @if (canEdit()) {
-          <span class="item-actions">
-            <button type="button" class="text-action" [disabled]="busy()" (click)="rename(item)">
-              Renommer
-            </button>
-            <button
-              type="button"
-              class="text-action"
-              [disabled]="busy()"
-              (click)="toggleActive(item)"
-            >
-              {{ item.active ? 'Désactiver' : 'Réactiver' }}
-            </button>
-          </span>
-        }
-      </li>
-    } @empty {
-      <li class="hint">Aucun élément.</li>
-    }
-  </ul>
-
-  @if (canEdit()) {
-    <form [formGroup]="form" (ngSubmit)="add()">
-      <input nz-input formControlName="code" placeholder="Code" aria-label="Code" />
+  @if (adding()) {
+    <form class="add-form" [formGroup]="form" (ngSubmit)="add()">
+      <strong>Nouveau(elle) {{ config().label }}</strong>
+      <input nz-input formControlName="code" placeholder="Code (ex. NIA)" aria-label="Code" />
       <input
         nz-input
         formControlName="name"
-        [placeholder]="'Nom du ' + config().label"
+        [placeholder]="'Nom du/de la ' + config().label"
         aria-label="Nom"
       />
-      <button nz-button type="submit" [nzLoading]="busy()">Ajouter</button>
+      <div class="add-actions">
+        <button nz-button nzSize="small" type="button" (click)="toggleAdding()">Annuler</button>
+        <button nz-button nzSize="small" nzType="primary" type="submit" [nzLoading]="busy()">
+          Ajouter
+        </button>
+      </div>
     </form>
+  }
+
+  @if (items().length > 6) {
+    <input
+      nz-input
+      class="search"
+      [placeholder]="'Rechercher…'"
+      [attr.aria-label]="'Rechercher dans les ' + config().plural"
+      [formControl]="search"
+    />
+  }
+
+  @if (loading()) {
+    <ul class="list">
+      @for (row of [1, 2, 3, 4]; track row) {
+        <li class="skeleton"></li>
+      }
+    </ul>
+  } @else {
+    <ul class="list">
+      @for (item of visible(); track item.id) {
+        <li [class.selected]="item.id === selectedId()" [class.inactive]="!item.active">
+          @if (editingId() === item.id) {
+            <form class="rename" (ngSubmit)="saveRename(item)">
+              <input
+                nz-input
+                nzSize="small"
+                aria-label="Nouveau nom"
+                [formControl]="renameControl"
+                (keydown.escape)="cancelRename()"
+              />
+              <button nz-button nzSize="small" nzType="primary" type="submit" [nzLoading]="busy()">
+                OK
+              </button>
+              <button nz-button nzSize="small" type="button" (click)="cancelRename()">
+                Annuler
+              </button>
+            </form>
+          } @else {
+            <button
+              type="button"
+              class="item"
+              [class.leaf]="!config().child"
+              [disabled]="!config().child"
+              (click)="selectItem.emit(item)"
+            >
+              <span class="code">{{ item.code }}</span>
+              <span class="name">{{ item.name }}</span>
+              @if (!item.active) {
+                <span class="off">Inactif</span>
+              }
+              @if (config().child) {
+                <span class="chevron" aria-hidden="true">›</span>
+              }
+            </button>
+            @if (canEdit()) {
+              <span class="item-actions">
+                <button
+                  type="button"
+                  [disabled]="busy()"
+                  [attr.aria-label]="'Renommer ' + item.name"
+                  title="Renommer"
+                  (click)="startRename(item)"
+                >
+                  Renommer
+                </button>
+                <button
+                  type="button"
+                  [class.danger]="item.active"
+                  [disabled]="busy()"
+                  (click)="toggleActive(item)"
+                >
+                  {{ item.active ? 'Désactiver' : 'Réactiver' }}
+                </button>
+              </span>
+            }
+          }
+        </li>
+      } @empty {
+        <li class="empty">
+          {{
+            items().length ? 'Aucun résultat.' : 'Aucun(e) ' + config().label + ' enregistré(e).'
+          }}
+          @if (canEdit() && !items().length && !adding()) {
+            <button type="button" class="link" (click)="toggleAdding()">
+              Ajouter le/la premier(ère)
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  @if (inactiveCount()) {
+    <label class="inactive-toggle">
+      <input
+        type="checkbox"
+        [checked]="showInactive()"
+        (change)="showInactive.set(!showInactive())"
+      />
+      Afficher les éléments inactifs
+    </label>
   }
 }
