@@ -1,3 +1,33 @@
+# Point de reprise — 10 décembre 2026
+
+Branche de travail : `feat/modules-m04-m10`, poussée sur `origin`, **pas encore fusionnée
+dans `main`**.
+
+Fait en dernier :
+- **Spec backend M11** : `cadrage/M11_SPEC_BACKEND.md` (tables, états, API, droits,
+  écritures, exemples JSON, critères d'acceptation, lots). À transmettre au développeur
+  backend avec `cadrage/M11_GESTION_FINANCIERE.md`.
+- **Authentification** : page `/reinitialiser-mot-de-passe` (lien reçu par e-mail), chemins
+  publics de l'intercepteur corrigés, message clair si l'envoi d'e-mails n'est pas configuré,
+  saisie facultative du code de double authentification à la connexion. « Mon profil »
+  (mot de passe, sessions, double authentification) existait déjà. Retours **B50** et **B51**.
+
+En attente :
+- L'utilisateur attend que le backend intègre les retours B1 à B51 pour faire sa recette
+  complète, de la création d'un projet aux rapports (`guide/RECETTE_API.md`).
+- Idée de l'utilisateur, non décidée : proposer au développeur backend de prendre lui-même
+  quelques petites corrections sur une branche à lui, avec relecture par PR. **Ne pas toucher
+  au backend sans son accord.**
+
+Pistes pour la suite (au choix de l'utilisateur) :
+1. Spec backend de la **console d'administration BINOV** (comptes BINOV, organisations
+   clientes, licences par module, suspension) : la console reste une démonstration faute
+   d'API.
+2. Cadrage de l'**application Android** de collecte hors ligne.
+3. Quelques tests ciblés du front, si l'utilisateur le demande.
+
+---
+
 # Dernière intervention — 9 décembre 2026, modules M04 à M10, synthèse et cadrage M11
 
 **Tous les modules M01 à M10 sont raccordés à l'API** (`API_CONNECTED_MODULES`).
