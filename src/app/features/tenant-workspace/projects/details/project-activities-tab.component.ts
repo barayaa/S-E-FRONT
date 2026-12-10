@@ -11,6 +11,7 @@ import {
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
+import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { ApiError } from '../../../../core/models/api-response';
 import { DisplayDatePipe } from '../../../../shared/pipes/display-date.pipe';
 import type { PortfolioRecord } from '../project.model';
@@ -37,6 +38,8 @@ interface ActivityGroup {
     ReactiveFormsModule,
     NzButtonModule,
     NzInputModule,
+    CurrencyPipe,
+    DecimalPipe,
     DisplayDatePipe,
     ActivityMilestonesComponent,
   ],
@@ -98,6 +101,27 @@ export class ProjectActivitiesTabComponent {
     responsibleId: new FormControl('', { nonNullable: true }),
     blocked: new FormControl(false, { nonNullable: true }),
     blockedReason: new FormControl('', { nonNullable: true }),
+    plannedBudget: new FormControl<number | null>(null, [Validators.min(0)]),
+  });
+
+  /** Sous-composante choisie dans le formulaire, suivie pour le budget disponible. */
+  private readonly selectedSubcomponentId = signal('');
+
+  /**
+   * Budget de la sous-composante encore libre pour l'activité saisie : budget alloué
+   * moins les budgets des autres activités. Null si la sous-composante n'a pas de budget.
+   */
+  readonly availableBudget = computed(() => {
+    const subcomponentId = this.selectedSubcomponentId();
+    const node = this.project().structure.find((item) => item.id === subcomponentId);
+    if (!node?.budget) return null;
+
+    const editingId = this.editing()?.id;
+    const allocated = this.activities()
+      .filter((item) => item.subcomponentId === subcomponentId && item.id !== editingId)
+      .reduce((sum, item) => sum + (item.plannedBudgetAmount ?? 0), 0);
+
+    return node.budget - allocated;
   });
 
   constructor() {
@@ -105,6 +129,10 @@ export class ProjectActivitiesTabComponent {
       const projectId = this.project().id;
       untracked(() => this.load(projectId));
     });
+
+    this.form.controls.subcomponentId.valueChanges.subscribe((id) =>
+      this.selectedSubcomponentId.set(id),
+    );
   }
 
   load(projectId = this.project().id): void {
@@ -127,7 +155,9 @@ export class ProjectActivitiesTabComponent {
 
   openCreate(): void {
     this.editing.set(null);
-    this.form.reset({ subcomponentId: this.subcomponents()[0]?.id ?? '' });
+    const subcomponentId = this.subcomponents()[0]?.id ?? '';
+    this.form.reset({ subcomponentId });
+    this.selectedSubcomponentId.set(subcomponentId);
     this.form.controls.subcomponentId.enable();
     this.formOpen.set(true);
   }
@@ -147,7 +177,9 @@ export class ProjectActivitiesTabComponent {
       responsibleId: activity.responsibleId ?? '',
       blocked: activity.blocked,
       blockedReason: activity.blockedReason ?? '',
+      plannedBudget: activity.plannedBudgetAmount,
     });
+    this.selectedSubcomponentId.set(activity.subcomponentId);
     // Le rattachement n'est pas modifiable après création.
     this.form.controls.subcomponentId.disable();
     this.formOpen.set(true);
@@ -162,13 +194,20 @@ export class ProjectActivitiesTabComponent {
     this.form.markAllAsTouched();
     if (this.form.invalid || this.saving()) return;
 
-    const input: ActivityInput = this.form.getRawValue();
+    const input: ActivityInput = { ...this.form.getRawValue(), currency: this.project().currency };
     if (input.startDate && input.endDate && input.endDate < input.startDate) {
       this.error.set('La date de fin doit suivre la date de début.');
       return;
     }
     if (input.blocked && !input.blockedReason.trim()) {
       this.error.set('Indiquez la raison du blocage.');
+      return;
+    }
+
+    // Même contrôle que le serveur (BUDGET_OVERFLOW), annoncé avant l'envoi.
+    const available = this.availableBudget();
+    if (available !== null && (input.plannedBudget ?? 0) > available + 0.005) {
+      this.error.set('Le budget dépasse ce qui reste disponible sur la sous-composante.');
       return;
     }
 
@@ -182,7 +221,18 @@ export class ProjectActivitiesTabComponent {
 
   // Cycle de vie -------------------------------------------------------------
 
+  /**
+   * Le serveur refuse la clôture tant que la quantité validée en M5 n'atteint pas la
+   * quantité prévue (B13) : le bouton l'annonce au lieu d'échouer.
+   */
+  missingQuantity(activity: Activity): number {
+    if (!activity.quantity) return 0;
+    return Math.max(activity.quantity - (activity.validatedQuantity ?? 0), 0);
+  }
+
   complete(activity: Activity): void {
+    if (this.missingQuantity(activity) > 0) return;
+
     const comment = globalThis.prompt(`Commentaire de clôture pour « ${activity.name} » :`);
     if (comment === null) return;
     this.run(this.details.completeActivity(activity.id, comment));

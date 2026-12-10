@@ -170,6 +170,9 @@ function toActivityBody(input: ActivityInput) {
     responsibleId: input.responsibleId || null,
     blocked: input.blocked,
     blockedReason: input.blocked ? input.blockedReason.trim() : null,
+    // Le serveur ignore un montant absent : zéro est la seule façon d'effacer un budget.
+    plannedBudgetAmount: input.plannedBudget ?? 0,
+    plannedBudgetCurrency: input.currency,
   };
 }
 

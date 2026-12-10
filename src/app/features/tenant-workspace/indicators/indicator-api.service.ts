@@ -176,6 +176,9 @@ function toTargetBody(input: TargetInput) {
 function toRealisationBody(input: RealisationInput) {
   return {
     value: input.value,
+    numerator: input.numerator,
+    denominator: input.denominator,
+    textValue: clean(input.textValue),
     periodStart: input.periodStart || null,
     periodEnd: input.periodEnd || null,
     source: clean(input.source),

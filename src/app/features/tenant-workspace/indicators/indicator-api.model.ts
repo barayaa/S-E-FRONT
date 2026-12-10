@@ -11,27 +11,37 @@
 // Listes de valeurs
 // ---------------------------------------------------------------------------
 
-export const INDICATOR_TYPES: Readonly<Record<string, string>> = {
-  QUANTITATIF: 'Quantitatif',
-  POURCENTAGE: 'Pourcentage',
+// Codes canoniques imposés par le serveur depuis B22 (V74 a converti les anciennes valeurs).
+
+export type IndicatorType = 'QUANTITATIVE' | 'PERCENTAGE' | 'RATIO' | 'QUALITATIVE';
+
+export const INDICATOR_TYPES: Readonly<Record<IndicatorType, string>> = {
+  QUANTITATIVE: 'Quantitatif',
+  PERCENTAGE: 'Pourcentage',
   RATIO: 'Ratio',
-  QUALITATIF: 'Qualitatif',
+  QUALITATIVE: 'Qualitatif',
 };
 
 export const INDICATOR_LEVELS: Readonly<Record<string, string>> = {
   IMPACT: 'Impact',
-  EFFET: 'Effet',
-  PRODUIT: 'Produit',
-  ACTIVITE: 'Activité',
+  OUTCOME: 'Effet',
+  OUTPUT: 'Produit',
+  ACTIVITY: 'Activité',
 };
 
 export const FREQUENCIES: Readonly<Record<string, string>> = {
-  MENSUELLE: 'Mensuelle',
-  TRIMESTRIELLE: 'Trimestrielle',
-  SEMESTRIELLE: 'Semestrielle',
-  ANNUELLE: 'Annuelle',
-  PONCTUELLE: 'Ponctuelle',
+  WEEKLY: 'Hebdomadaire',
+  MONTHLY: 'Mensuelle',
+  QUARTERLY: 'Trimestrielle',
+  SEMIANNUAL: 'Semestrielle',
+  ANNUAL: 'Annuelle',
+  AD_HOC: 'Ponctuelle',
 };
+
+/** Nature de la mesure attendue ; un type inconnu est traité comme quantitatif, comme au serveur. */
+export function indicatorType(type: string | null): IndicatorType {
+  return type && type in INDICATOR_TYPES ? (type as IndicatorType) : 'QUANTITATIVE';
+}
 
 /** Méthodes de calcul acceptées par le serveur (IndicatorService.CALCULATION_METHODS). */
 export const CALCULATION_METHODS: Readonly<Record<string, string>> = {
@@ -138,7 +148,11 @@ export interface TargetInput {
 export interface Realisation {
   readonly id: string;
   readonly indicatorId: string;
-  readonly value: number;
+  /** Absente pour une mesure qualitative ; calculée par le serveur pour un ratio saisi en fraction. */
+  readonly value: number | null;
+  readonly numerator: number | null;
+  readonly denominator: number | null;
+  readonly textValue: string | null;
   readonly periodStart: string | null;
   readonly periodEnd: string | null;
   readonly status: RealisationStatus;
@@ -155,8 +169,15 @@ export interface Realisation {
   readonly createdAt: string;
 }
 
+/**
+ * Selon le type : `value` (quantitatif), `textValue` (qualitatif), ou pour un ratio et un
+ * pourcentage soit `value`, soit `numerator` et `denominator` (le serveur calcule la valeur).
+ */
 export interface RealisationInput {
-  readonly value: number;
+  readonly value: number | null;
+  readonly numerator: number | null;
+  readonly denominator: number | null;
+  readonly textValue: string;
   readonly periodStart: string;
   readonly periodEnd: string;
   readonly source: string;

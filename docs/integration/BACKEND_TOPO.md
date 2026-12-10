@@ -167,3 +167,24 @@ programmes), **demander l'évolution du backend** à son équipe, avec ce docume
 | B49 | M06 : les partages par rôle (`targetRoleCode`) ne sont jamais pris en compte à la lecture (`roles = List.of()` dans `canReadReport`) ; `cancel` ne s'applique qu'aux rapports en cours alors que la génération est synchrone | Charger les rôles de l'utilisateur ; retirer ou rendre utile l'annulation. Le front ne propose que le partage nominatif |
 | B50 | Connexion : quand la double authentification est active, un code absent ou faux renvoie la même erreur qu'un mauvais mot de passe (`INVALID_CREDENTIALS`). Le front ne peut pas savoir qu'il doit demander le code | Renvoyer un code distinct (`MFA_REQUIRED`) quand le mot de passe est bon mais le code manque ou est faux. En attendant, le front propose un lien « J'ai activé la double authentification » |
 | B51 | Mot de passe oublié : le lien envoyé par e-mail est `MAIL_RESET_BASE_URL?token=…`. Sans `MAIL_ENABLED`, `MAIL_HOST` et `MAIL_RESET_BASE_URL`, la demande répond 503 | Configurer `MAIL_RESET_BASE_URL` sur `https://<domaine du front>/reinitialiser-mot-de-passe` et un serveur SMTP. Le front affiche un message clair en cas de 503 |
+| B52 | M1 : `PATCH /components/{id}` ignore `axisId: null` (impossible de détacher une composante de son axe) et `UpdateSubcomponentRequest` n'a pas de `componentId` (impossible de déplacer une sous-composante). Les axes ne portent pas de budget | Accepter le détachement (`axisId` vide) et le déplacement ; confirmer qu'un axe n'a pas de budget propre (le front affiche la somme de ses composantes) |
+| B53 | **Régression M3** (commit `ea286b3`, B22) : `IndicatorService.indicatorNature` renvoie `QUALITATIVE`, `RATIO`, `PERCENTAGE` en majuscules, mais `resolveRealisationValue` les compare à `"qualitative"`, `"ratio"`, `"percentage"`. Résultat : une mesure qualitative est refusée (« value requis »), numérateur et dénominateur sont ignorés, la borne 0-100 d'un pourcentage n'est plus contrôlée. Le libellé `"QUALITATIF"` des alias n'est plus atteignable (comparaison en minuscules) | Comparer aux valeurs renvoyées (`"QUALITATIVE".equals(nature)`…) ; ajouter un test d'intégration par type de mesure |
+
+## 6. Suivi des retours — état au 11 décembre 2026
+Après le pull du 11 décembre (23 commits du 9 au 10 décembre, migrations V69 à V75).
+
+**Traités par le backend** : B1, B2, B3, B4, B5, B9, B10, B11, B12, B13, B14, B15, B16, B17,
+B18, B20, B21, B22, B23, B24, B25, B26, B27, B28, B29, B30. B6 et B7 sont couverts par B23
+à B26 et le budget prévu par activité (V75). En plus : mesures qualitatives et ratios (V73),
+série `metric=BUDGET` des tableaux de bord.
+
+**Non traités** : **B31 à B51** (missions, risques, documents, preuves, séparation des tâches,
+collecte, rapports dont **B46**, connexion MFA). B8 et B19 restent des questions ouvertes.
+
+**Attention, numérotation** : les commits « chaîne financière (B31-B36) » ne correspondent pas
+à nos B31 à B36. Ils ajoutent dans la base (V72, `/projects/{id}/finances`) conventions,
+tranches, lignes enrichies, engagements, dépenses et réallocations, avec une seule décision
+de dépense par FIN, DIR **ou** COORD. Cela ne suit pas le cadrage M11 : module à part, toute
+dépense validée par le **coordinateur**, rôle COMPTA, phases engagement → liquidation →
+ordonnancement → paiement, écritures SYCEBNL. À trancher avec le développeur avant tout
+branchement de `/finances`.

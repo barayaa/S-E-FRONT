@@ -1,3 +1,48 @@
+# Point de reprise — 11 décembre 2026
+
+Pull du backend (23 commits, V69 à V75). Bilan détaillé : `integration/BACKEND_TOPO.md` § 6.
+B1 à B30 sont traités ; B31 à B51 ne le sont pas ; une « chaîne financière » a été ajoutée
+dans la base sous l'étiquette B31-B36, hors cadrage M11 (à trancher avec le développeur).
+
+Front, lot M01 raccordé aux évolutions du backend :
+- Fiche projet chargée en un appel (`?expand=zones,partners,structure,team`) + calendrier.
+- Programmes, rattachement à un programme, secteurs et financements multiples enregistrés
+  (plus de blocage `unsupportedFields`, sauf budget d'axe ≠ somme de ses composantes).
+- Structure : axes, budgets des composantes et sous-composantes, suppressions.
+  Logique dans `projects/project-structure-plan.ts` (suppressions des feuilles vers les axes,
+  baisses de budget d'abord, puis créations du haut vers le bas). Limites : B52.
+- Onglet « Secteurs » dans la page Bailleurs, partenaires et secteurs.
+- Annuaire `/users/directory` pour composer les équipes sans `user:read` (B10) ;
+  paramètres d'affichage lus par tous (B15) ; contournement de l'objectif général retiré (B2).
+
+Vérification : Prettier et `build:development` OK. Pas de test lancé. Les specs ne compilent
+plus (`http-project.repository.spec.ts`, `project-details.service.spec.ts`, et
+`login.component.spec.ts` déjà en retard) : à mettre à jour si l'utilisateur demande les tests.
+
+Lot M05 (même jour), onglet Activités de la fiche projet :
+- Budget prévu par activité (V75), dans la devise du projet, avec le disponible de la
+  sous-composante et le même contrôle que le serveur (BUDGET_OVERFLOW). Vider le champ
+  envoie 0 : le serveur ignore un montant absent.
+- Quantité validée, taux de réalisation ; « Terminer » désactivé tant que la quantité
+  prévue n'est pas validée, avec la quantité manquante affichée (B13).
+
+Lot M03 (même jour) :
+- Listes fermées alignées sur les codes du serveur (B22) : types QUANTITATIVE, PERCENTAGE,
+  RATIO, QUALITATIVE ; niveaux IMPACT, OUTCOME, OUTPUT, ACTIVITY ; fréquences WEEKLY à AD_HOC.
+- Saisie d'une mesure selon le type : texte (qualitatif), valeur, ou numérateur et
+  dénominateur (ratio, pourcentage) ; contrôles annoncés avant l'envoi ; tableau et courbe
+  adaptés (une mesure qualitative n'entre pas dans la courbe).
+- **Bloqué par B53** (régression serveur) : mesures qualitatives et fractions refusées ou
+  ignorées tant que le backend n'est pas corrigé. Les mesures quantitatives fonctionnent.
+- Supprimé : `execution/structure-budget.component.ts` et `.scss` (reste de la démo, inutilisé).
+
+Reste à brancher (lots suivants) :
+3. M06 : courbe budgétaire (`metric=BUDGET`).
+4. M0 : nom de l'organisation (`GET /organization`, B1), téléphone dans « Mon profil » (B17).
+5. Suppression d'un projet en préparation jamais soumis (B27).
+
+---
+
 # Point de reprise — 10 décembre 2026
 
 Branche de travail : `feat/modules-m04-m10`, poussée sur `origin`, **pas encore fusionnée

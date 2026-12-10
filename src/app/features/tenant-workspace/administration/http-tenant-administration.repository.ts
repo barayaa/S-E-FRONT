@@ -18,13 +18,13 @@ import {
 } from './tenant-administration.model';
 
 /** Formes renvoyées par le backend (`identity`, `reference`, `project`). */
+/** Compte (`/users`) ou entrée de l'annuaire (`/users/directory`) : champs communs. */
 interface ApiUserListItem {
   readonly id: string;
   readonly email: string;
   readonly firstName: string;
   readonly lastName: string;
   readonly active: boolean;
-  readonly mustChangePassword: boolean;
 }
 
 interface ApiNamedItem {
@@ -52,28 +52,41 @@ export class HttpTenantAdministrationRepository implements TenantAdministrationR
     if (!me) return of(emptyAdministration(tenantId));
 
     return forkJoin({
-      users: this.listIfAllowed<ApiUserListItem>('/users', 'user:read'),
+      users: this.loadUsers(),
       regions: this.listIfAllowed<ApiNamedItem>('/referentials/regions', 'reference:read'),
       districts: this.listIfAllowed<ApiGeoItem>('/referentials/departments', 'reference:read'),
       communes: this.listIfAllowed<ApiGeoItem>('/referentials/communes', 'reference:read'),
       villages: this.listIfAllowed<ApiGeoItem>('/referentials/villages', 'reference:read'),
       donors: this.listIfAllowed<ApiNamedItem>('/donors', 'project:read'),
       partners: this.listIfAllowed<ApiNamedItem>('/partners', 'project:read'),
-      settings: this.auth.has('setting:read')
-        ? this.settings.get().pipe(catchError(() => of(DEFAULT_SETTINGS)))
-        : of(DEFAULT_SETTINGS),
+      sectors: this.listIfAllowed<ApiNamedItem>('/sectors', 'project:read'),
+      // Lecture ouverte à tout utilisateur connecté (B15).
+      settings: this.settings.get().pipe(catchError(() => of(DEFAULT_SETTINGS))),
     }).pipe(
-      map(({ users, regions, districts, communes, villages, donors, partners, settings }) => ({
-        ...emptyAdministration(tenantId),
-        settings,
-        roles: [this.currentRole(me)],
-        users: mergeCurrentUser(users.map(toTenantUser), me),
-        references: [
-          ...geographyReferences(regions, districts, communes, villages),
-          ...donors.map((item) => toReference(item, 'funding')),
-          ...partners.map((item) => toReference(item, 'partner')),
-        ],
-      })),
+      map(
+        ({
+          users,
+          regions,
+          districts,
+          communes,
+          villages,
+          donors,
+          partners,
+          sectors,
+          settings,
+        }) => ({
+          ...emptyAdministration(tenantId),
+          settings,
+          roles: [this.currentRole(me)],
+          users: mergeCurrentUser(users.map(toTenantUser), me),
+          references: [
+            ...geographyReferences(regions, districts, communes, villages),
+            ...donors.map((item) => toReference(item, 'funding')),
+            ...partners.map((item) => toReference(item, 'partner')),
+            ...sectors.map((item) => toReference(item, 'sector')),
+          ],
+        }),
+      ),
     );
   }
 
@@ -89,6 +102,18 @@ export class HttpTenantAdministrationRepository implements TenantAdministrationR
       builtIn: true,
       permissions: this.auth.workspacePermissions(),
     };
+  }
+
+  /**
+   * Comptes de l'organisation. Sans `user:read`, la coordination passe par l'annuaire
+   * minimal (B10) pour composer les équipes projet.
+   */
+  private loadUsers(): Observable<readonly ApiUserListItem[]> {
+    if (this.auth.has('user:read')) {
+      return this.listIfAllowed<ApiUserListItem>('/users', 'user:read');
+    }
+
+    return this.listIfAllowed<ApiUserListItem>('/users/directory', 'project:manage_team');
   }
 
   /** Un référentiel non autorisé donne une liste vide plutôt qu'une erreur. */

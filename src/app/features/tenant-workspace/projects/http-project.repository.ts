@@ -2,11 +2,13 @@ import { Injectable, inject } from '@angular/core';
 import {
   catchError,
   concat,
+  defer,
   forkJoin,
   last,
   map,
   of,
   switchMap,
+  tap,
   throwError,
   type Observable,
 } from 'rxjs';
@@ -21,17 +23,11 @@ import type {
   ProjectMilestone,
   ProjectStatus,
 } from './project.model';
-import type {
-  ApiComponent,
-  ApiObjective,
-  ApiProjectDetail,
-  ApiProjectListItem,
-  ApiProjectPartner,
-  ApiProjectZone,
-  ApiSubcomponent,
-} from './project-api.model';
+import type { ApiProjectDetail, ApiProjectListItem, ApiStructureNode } from './project-api.model';
 import {
   API_PROJECT_TRANSITIONS,
+  PROJECT_EXPAND,
+  statusOf,
   toCreateRequest,
   toPartners,
   toPortfolioRecord,
@@ -39,8 +35,8 @@ import {
   toZones,
   transitionCall,
   unsupportedFields,
-  type ProjectParts,
 } from './project-api.mapper';
+import { StructurePlan, type StructureSave } from './project-structure-plan';
 import type { PortfolioSnapshot, ProjectDirectory, ProjectRepository } from './project.repository';
 
 /**
@@ -65,38 +61,12 @@ export class HttpProjectRepository implements ProjectRepository {
     );
   }
 
-  /**
-   * Une fiche complète demande plusieurs appels (détail, zones, partenaires, structure).
-   * À remplacer par un endpoint agrégé si le portefeuille grossit : retour à faire au backend.
-   */
+  /** Fiche complète : détail enrichi (zones, partenaires, structure, équipe) et calendrier. */
   private loadRecord(projectId: string): Observable<PortfolioRecord> {
-    const base = `/projects/${projectId}`;
-
     return forkJoin({
-      detail: this.api.get<ApiProjectDetail>(base),
-      zones: this.api.get<ApiProjectZone[]>(`${base}/zones`),
-      partners: this.api.get<ApiProjectPartner[]>(`${base}/partners`),
-      components: this.api.get<ApiComponent[]>(`${base}/components`),
-      team: this.details.getTeam(projectId).pipe(catchError(() => of([]))),
+      detail: this.api.get<ApiProjectDetail>(`/projects/${projectId}`, { expand: PROJECT_EXPAND }),
       calendar: this.details.getCalendar(projectId).pipe(catchError(() => of([]))),
-    }).pipe(
-      switchMap((parts) =>
-        this.loadSubcomponents(parts.components).pipe(
-          map((subcomponents): ProjectParts => ({ ...parts, subcomponents })),
-        ),
-      ),
-      map(toPortfolioRecord),
-    );
-  }
-
-  private loadSubcomponents(components: readonly ApiComponent[]): Observable<ApiSubcomponent[]> {
-    if (!components.length) return of([]);
-
-    return forkJoin(
-      components.map((component) =>
-        this.api.get<ApiSubcomponent[]>(`/components/${component.id}/subcomponents`),
-      ),
-    ).pipe(map((lists) => lists.flat()));
+    }).pipe(map(({ detail, calendar }) => toPortfolioRecord(detail, calendar)));
   }
 
   // -------------------------------------------------------------------------
@@ -154,7 +124,6 @@ export class HttpProjectRepository implements ProjectRepository {
       switchMap(() =>
         concat(
           this.api.put(`${base}/zones`, { zones: toZones(input.zoneIds) }),
-          this.syncGeneralObjective(id, input.objective),
           this.replacePartners(id, input.partnerIds),
           this.syncStructure(id, input.structure),
           this.syncTeam(id, input.teamIds, input.startDate),
@@ -162,27 +131,6 @@ export class HttpProjectRepository implements ProjectRepository {
         ).pipe(last(undefined, null)),
       ),
       switchMap(() => this.loadRecord(id)),
-    );
-  }
-
-  /**
-   * Le backend stocke l'objectif général deux fois : `generalObjective` et une entrée
-   * GENERAL de la liste `objectives` (exigée pour la soumission). On garde les deux alignés.
-   */
-  private syncGeneralObjective(projectId: string, objective: string): Observable<unknown> {
-    const text = objective.trim();
-    if (!text) return of(null);
-
-    return this.api.get<ApiObjective[]>(`/projects/${projectId}/objectives`).pipe(
-      switchMap((objectives) => {
-        const general = objectives.find((item) => item.type === 'GENERAL');
-        if (!general) {
-          return this.api.post(`/projects/${projectId}/objectives`, { type: 'GENERAL', text });
-        }
-        return general.text === text
-          ? of(null)
-          : this.api.patch(`/objectives/${general.id}`, { text });
-      }),
     );
   }
 
@@ -258,9 +206,12 @@ export class HttpProjectRepository implements ProjectRepository {
   }
 
   /**
-   * Crée les composantes et sous-composantes nouvelles et renomme les existantes.
-   * Le backend ne permet pas de supprimer une composante : une suppression est refusée.
-   * `structure` absent signifie « structure inchangée ».
+   * Aligne la structure du serveur sur la saisie. `structure` absent signifie
+   * « structure inchangée ». Ordre imposé par les contrôles du serveur :
+   * 1. suppressions, des feuilles vers les axes (un parent non vide est refusé) ;
+   * 2. baisses de budget, des sous-composantes vers les composantes, pour ne jamais
+   *    laisser des enfants au-dessus de leur parent (BUDGET_OVERFLOW) ;
+   * 3. créations et modifications, des axes vers les sous-composantes.
    */
   private syncStructure(
     projectId: string,
@@ -268,60 +219,34 @@ export class HttpProjectRepository implements ProjectRepository {
   ): Observable<unknown> {
     if (!structure) return of(null);
 
-    return this.api.get<ApiComponent[]>(`/projects/${projectId}/components`).pipe(
-      switchMap((components) =>
-        this.loadSubcomponents(components).pipe(
-          map((subcomponents) => ({ components, subcomponents })),
-        ),
-      ),
-      switchMap(({ components, subcomponents }) => {
-        const existing = new Set([...components, ...subcomponents].map((item) => item.id));
-        const kept = new Set(structure.map((node) => node.id));
-        if ([...existing].some((nodeId) => !kept.has(nodeId))) {
-          return throwError(
-            () =>
-              new ApiError(
-                400,
-                'BAD_REQUEST',
-                'Le serveur ne permet pas encore de supprimer une composante ou une sous-composante.',
-              ),
-          );
+    return this.api.get<ApiStructureNode[]>(`/projects/${projectId}/structure`).pipe(
+      switchMap((current) => {
+        const plan = new StructurePlan(projectId, structure, current);
+
+        const conflicts = plan.conflicts();
+        if (conflicts.length) {
+          return throwError(() => new ApiError(400, 'BAD_REQUEST', `${conflicts.join(' ; ')}.`));
         }
 
-        const requests = structure
-          .filter((node) => node.level === 'component')
-          .map((component) => this.saveComponent(projectId, component, structure, existing));
+        const calls = [
+          ...plan.deletions().map((call) => this.api.delete(call)),
+          ...plan.budgetDecreases().map(({ path, budget }) => this.api.patch(path, { budget })),
+          ...plan.saves().map((save) => defer(() => this.saveNode(save, plan))),
+        ];
 
-        return requests.length ? concat(...requests).pipe(last(undefined, null)) : of(null);
+        return calls.length ? concat(...calls).pipe(last(undefined, null)) : of(null);
       }),
     );
   }
 
-  private saveComponent(
-    projectId: string,
-    component: StructureNode,
-    structure: readonly StructureNode[],
-    existing: ReadonlySet<string>,
-  ): Observable<unknown> {
-    const body = { code: component.code, name: component.title };
-    const saved$ = existing.has(component.id)
-      ? this.api.patch<ApiComponent>(`/components/${component.id}`, body)
-      : this.api.post<ApiComponent>(`/projects/${projectId}/components`, body);
+  /** Crée ou modifie un nœud ; un nœud créé reçoit son identifiant serveur. */
+  private saveNode(save: StructureSave, plan: StructurePlan): Observable<unknown> {
+    const request = plan.request(save);
+    if (!request.create) return this.api.patch(request.path, request.body);
 
-    return saved$.pipe(
-      switchMap((saved) => {
-        const children = structure
-          .filter((node) => node.level === 'subcomponent' && node.parentId === component.id)
-          .map((child) => {
-            const childBody = { code: child.code, name: child.title };
-            return existing.has(child.id)
-              ? this.api.patch(`/subcomponents/${child.id}`, childBody)
-              : this.api.post(`/components/${saved.id}/subcomponents`, childBody);
-          });
-
-        return children.length ? concat(...children).pipe(last(undefined, null)) : of(null);
-      }),
-    );
+    return this.api
+      .post<{ readonly id: string }>(request.path, request.body)
+      .pipe(tap((created) => plan.remember(save.node.id, created.id)));
   }
 
   // -------------------------------------------------------------------------
@@ -336,11 +261,8 @@ export class HttpProjectRepository implements ProjectRepository {
     reason: string,
   ): Observable<PortfolioRecord> {
     return this.api.get<ApiProjectDetail>(`/projects/${id}`).pipe(
-      map((detail) =>
-        toPortfolioRecord({ detail, zones: [], partners: [], components: [], subcomponents: [] }),
-      ),
-      switchMap((current) => {
-        const call = transitionCall(id, current.status, status, reason.trim());
+      switchMap((detail) => {
+        const call = transitionCall(id, statusOf(detail), status, reason.trim());
         if (!call) {
           return throwError(
             () => new ApiError(400, 'BAD_REQUEST', 'Ce changement d’état n’est pas autorisé.'),

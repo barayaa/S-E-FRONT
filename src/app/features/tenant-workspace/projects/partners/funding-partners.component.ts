@@ -24,9 +24,10 @@ import {
 const LABELS: Record<PartnerKind, { plural: string; singular: string; article: string }> = {
   donors: { plural: 'Bailleurs', singular: 'bailleur', article: 'le bailleur' },
   partners: { plural: 'Partenaires', singular: 'partenaire', article: 'le partenaire' },
+  sectors: { plural: 'Secteurs', singular: 'secteur', article: 'le secteur' },
 };
 
-/** Page « Bailleurs et partenaires » : référentiel utilisé dans les fiches projet. */
+/** Page « Bailleurs, partenaires et secteurs » : référentiels utilisés dans les fiches projet. */
 @Component({
   selector: 'binov-funding-partners',
   standalone: true,
@@ -39,7 +40,7 @@ export class FundingPartnersComponent {
   private readonly store = inject(ProjectStore);
   private readonly service = inject(FundingPartnersService);
 
-  readonly kinds: readonly PartnerKind[] = ['donors', 'partners'];
+  readonly kinds: readonly PartnerKind[] = ['donors', 'partners', 'sectors'];
   readonly labels = LABELS;
   readonly types = PARTNER_TYPES;
 
@@ -72,6 +73,10 @@ export class FundingPartnersComponent {
     contactEmail: new FormControl('', { nonNullable: true, validators: [Validators.email] }),
     contactPhone: new FormControl('', { nonNullable: true }),
     website: new FormControl('', { nonNullable: true }),
+    description: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(5000)],
+    }),
   });
 
   constructor() {
@@ -120,6 +125,7 @@ export class FundingPartnersComponent {
       contactEmail: item.contactEmail ?? '',
       contactPhone: item.contactPhone ?? '',
       website: item.website ?? '',
+      description: item.description ?? '',
     });
     this.formOpen.set(true);
   }
@@ -134,6 +140,12 @@ export class FundingPartnersComponent {
     if (this.form.invalid || this.saving()) return;
 
     const kind = this.kind();
+    // Le code d'un secteur est obligatoire côté serveur.
+    if (kind === 'sectors' && !this.form.controls.code.value.trim()) {
+      this.error.set('Le code du secteur est obligatoire.');
+      return;
+    }
+
     const item = this.editing();
     const request$ = item
       ? this.service.update(kind, item.id, this.form.getRawValue())
@@ -145,16 +157,18 @@ export class FundingPartnersComponent {
   }
 
   archive(item: FundingPartner): void {
-    const reason = globalThis.prompt(`Motif d’archivage de « ${item.name} » (facultatif) :`);
+    const kind = this.kind();
+    const reason =
+      kind === 'sectors'
+        ? ''
+        : globalThis.prompt(`Motif d’archivage de « ${item.name} » (facultatif) :`);
     if (reason === null) return;
-    this.execute(
-      this.service.archive(this.kind(), item.id, reason),
-      `« ${item.name} » est archivé.`,
-    );
+
+    this.execute(this.service.archive(kind, item, reason), `« ${item.name} » est archivé.`);
   }
 
   restore(item: FundingPartner): void {
-    this.execute(this.service.restore(this.kind(), item.id), `« ${item.name} » est restauré.`);
+    this.execute(this.service.restore(this.kind(), item), `« ${item.name} » est restauré.`);
   }
 
   /** Après chaque modification, les listes des formulaires projet sont rechargées. */

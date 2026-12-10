@@ -1,17 +1,14 @@
 import type { StructureNode } from './project-structure';
 import type { PortfolioRecord, ProjectInformation, ProjectStatus } from './project.model';
 import type {
-  ApiComponent,
   ApiCreateProjectRequest,
   ApiProjectDetail,
   ApiProjectFields,
-  ApiProjectPartner,
   ApiProjectStatus,
-  ApiProjectZone,
-  ApiSubcomponent,
+  ApiStructureNode,
 } from './project-api.model';
 import { zoneInput, zoneKeyOf, type ApiZoneInput } from './project-zones';
-import type { ApiTeamMember, CalendarItem } from './details/project-details.model';
+import type { CalendarItem } from './details/project-details.model';
 
 // ---------------------------------------------------------------------------
 // Statuts et transitions
@@ -67,92 +64,97 @@ export function transitionCall(
 // Lecture : backend -> front
 // ---------------------------------------------------------------------------
 
-export interface ProjectParts {
-  readonly detail: ApiProjectDetail;
-  readonly zones: readonly ApiProjectZone[];
-  readonly partners: readonly ApiProjectPartner[];
-  readonly components: readonly ApiComponent[];
-  readonly subcomponents: readonly ApiSubcomponent[];
-  /** Équipe et calendrier : absents si l'utilisateur n'a pas le droit de les lire. */
-  readonly team?: readonly ApiTeamMember[];
-  readonly calendar?: readonly CalendarItem[];
+/** Collections demandées avec la fiche : un seul appel au lieu de cinq (B3). */
+export const PROJECT_EXPAND = 'zones,partners,structure,team';
+
+export function statusOf(detail: ApiProjectDetail): ProjectStatus {
+  return STATUS_FROM_API[detail.status] ?? 'draft';
 }
 
-export function toPortfolioRecord(parts: ProjectParts): PortfolioRecord {
-  const { detail } = parts;
-
+/**
+ * Fiche du portefeuille à partir du détail enrichi (`?expand=`). Le calendrier, servi
+ * à part, fournit les jalons ; il est absent si l'utilisateur ne peut pas le lire.
+ */
+export function toPortfolioRecord(
+  detail: ApiProjectDetail,
+  calendar: readonly CalendarItem[] = [],
+): PortfolioRecord {
   return {
     id: detail.id,
     tenantId: detail.organizationId,
-    kind: 'project',
+    kind: detail.kind === 'PROGRAM' ? 'program' : 'project',
     code: detail.code,
     name: detail.name,
     description: detail.description ?? '',
     objective: detail.generalObjective ?? '',
     startDate: detail.startDate ?? '',
     endDate: detail.endDate ?? '',
-    status: STATUS_FROM_API[detail.status] ?? 'draft',
+    status: statusOf(detail),
     revision: detail.version,
     budget: detail.budget ?? 0,
     currency: detail.currency ?? 'XOF',
     beneficiaryTarget: detail.beneficiariesTarget ?? 0,
     leaderId: detail.managerId ?? '',
-    zoneIds: parts.zones.map(zoneKeyOf).filter((key): key is string => !!key),
-    partnerIds: parts.partners
+    programId: detail.programId ?? '',
+    zoneIds: (detail.zones ?? []).map(zoneKeyOf).filter((key): key is string => !!key),
+    sectorIds: [...(detail.sectorIds ?? [])],
+    partnerIds: (detail.partners ?? [])
       .filter((partner) => partner.active)
       .map((partner) => partner.partnerId),
-    fundingIds: detail.donorId ? [detail.donorId] : [],
-    structure: toStructure(parts.components, parts.subcomponents),
-    createdAt: detail.createdAt,
-    updatedAt: detail.updatedAt,
-
-    // Non gérés par le backend : voir docs/integration/BACKEND_TOPO.md.
-    programId: '',
-    sectorIds: [],
-    teamIds: (parts.team ?? []).filter((member) => member.active).map((member) => member.userId),
-    milestones: (parts.calendar ?? [])
+    fundingIds: fundingIdsOf(detail),
+    structure: toStructure(detail.structure ?? []),
+    teamIds: (detail.team ?? []).filter((member) => member.active).map((member) => member.userId),
+    milestones: calendar
       .filter((item) => item.milestone)
       .map((item) => ({ title: item.label, date: item.startDate })),
+    createdAt: detail.createdAt,
+    updatedAt: detail.updatedAt,
     history: [],
   };
 }
 
-/** Composantes et sous-composantes du backend, sans axe ni budget. */
-export function toStructure(
-  components: readonly ApiComponent[],
-  subcomponents: readonly ApiSubcomponent[],
-): StructureNode[] {
-  const nodes: StructureNode[] = [];
+/** Bailleurs du projet : le bailleur principal d'abord, puis les autres financements. */
+function fundingIdsOf(detail: ApiProjectDetail): string[] {
+  const donorIds = [
+    ...(detail.donorId ? [detail.donorId] : []),
+    ...(detail.fundings ?? []).map((funding) => funding.donorId),
+  ];
 
-  for (const component of [...components].sort((a, b) => a.sortOrder - b.sortOrder)) {
-    nodes.push({
-      id: component.id,
-      level: 'component',
-      parentId: '',
-      code: component.code ?? '',
-      title: component.name,
-      budget: 0,
-      responsibleId: '',
-    });
+  return [...new Set(donorIds)];
+}
 
-    const children = subcomponents
-      .filter((item) => item.componentId === component.id)
-      .sort((a, b) => a.sortOrder - b.sortOrder);
+/**
+ * Structure à plat du backend. Un axe n'a pas de budget côté serveur : on affiche
+ * la somme de ses composantes, ce qui satisfait les contrôles du formulaire.
+ */
+export function toStructure(nodes: readonly ApiStructureNode[]): StructureNode[] {
+  const sorted = [...nodes].sort((a, b) => a.sortOrder - b.sortOrder);
 
-    for (const child of children) {
-      nodes.push({
-        id: child.id,
-        level: 'subcomponent',
-        parentId: component.id,
-        code: child.code ?? '',
-        title: child.name,
-        budget: 0,
-        responsibleId: '',
-      });
-    }
-  }
+  const structure: StructureNode[] = sorted.map((node) => ({
+    id: node.id,
+    level: STRUCTURE_LEVEL_FROM_API[node.level],
+    parentId: node.parentId ?? '',
+    code: node.code ?? '',
+    title: node.name,
+    budget: node.budget ?? 0,
+    responsibleId: '',
+  }));
 
-  return nodes;
+  return structure.map((node) =>
+    node.level === 'axis' ? { ...node, budget: childrenBudget(structure, node.id) } : node,
+  );
+}
+
+const STRUCTURE_LEVEL_FROM_API: Record<ApiStructureNode['level'], StructureNode['level']> = {
+  AXIS: 'axis',
+  COMPONENT: 'component',
+  SUBCOMPONENT: 'subcomponent',
+};
+
+function childrenBudget(structure: readonly StructureNode[], parentId: string): number {
+  return structure
+    .filter((node) => node.parentId === parentId)
+    .reduce((sum, node) => sum + node.budget, 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -165,7 +167,7 @@ export function toProjectFields(input: ProjectInformation): ApiProjectFields {
     name: input.name.trim(),
     description: input.description.trim(),
     generalObjective: input.objective.trim(),
-    // Le backend n'accepte qu'un bailleur principal par projet.
+    // Le premier bailleur reste le bailleur principal ; tous figurent dans les financements.
     donorId: input.fundingIds[0] ?? null,
     budget: input.budget,
     currency: input.currency,
@@ -173,6 +175,10 @@ export function toProjectFields(input: ProjectInformation): ApiProjectFields {
     endDate: input.endDate,
     beneficiariesTarget: input.beneficiaryTarget,
     managerId: input.leaderId || null,
+    kind: input.kind === 'program' ? 'PROGRAM' : 'PROJECT',
+    programId: input.kind === 'project' && input.programId ? input.programId : null,
+    sectorIds: [...input.sectorIds],
+    fundings: input.fundingIds.map((donorId) => ({ donorId })),
   };
 }
 
@@ -197,14 +203,17 @@ export function toPartners(partnerIds: readonly string[]): { partnerId: string }
  * l'utilisateur plutôt qu'ignorés en silence.
  */
 export function unsupportedFields(input: ProjectInformation): string[] {
+  const structure = input.structure ?? [];
   const issues: string[] = [];
 
-  if (input.kind === 'program') issues.push('les programmes');
-  if (input.programId) issues.push('le rattachement à un programme');
-  if (input.sectorIds.length) issues.push('les secteurs');
-  if (input.fundingIds.length > 1) issues.push('plusieurs sources de financement');
-  if (input.structure?.some((node) => node.level === 'axis')) issues.push('les axes');
-  if (input.structure?.some((node) => node.budget > 0)) issues.push('le budget par composante');
+  // Le serveur ne porte pas de budget sur l'axe : il vaut la somme de ses composantes.
+  const axisMismatch = structure.some(
+    (node) =>
+      node.level === 'axis' && Math.abs(node.budget - childrenBudget(structure, node.id)) > 0.005,
+  );
+  if (axisMismatch) {
+    issues.push('un budget d’axe différent de la somme de ses composantes');
+  }
 
   return issues;
 }

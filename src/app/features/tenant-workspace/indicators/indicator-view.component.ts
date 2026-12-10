@@ -17,6 +17,7 @@ import {
   HISTORY_LABELS,
   INDICATOR_LEVELS,
   INDICATOR_TYPES,
+  indicatorType,
   PERIOD_TYPES,
   REALISATION_STATUSES,
   disaggregationValues,
@@ -26,6 +27,7 @@ import {
   type IndicatorEvent,
   type Performance,
   type Realisation,
+  type RealisationInput,
   type Target,
 } from './indicator-api.model';
 import { IndicatorApiService } from './indicator-api.service';
@@ -95,6 +97,9 @@ export class IndicatorViewComponent {
     this.realisations().filter((item) => item.status === 'SUBMITTED'),
   );
   readonly activeTargets = computed(() => this.targets().filter((item) => item.active));
+  /** Nature de la mesure attendue : elle décide des champs de saisie. */
+  readonly measureType = computed(() => indicatorType(this.indicator()?.type ?? null));
+
   readonly selectedDisaggregation = computed(() =>
     this.disaggregations().find(
       (item) => item.id === this.measureForm.controls.disaggregationId.value,
@@ -103,15 +108,16 @@ export class IndicatorViewComponent {
 
   /** Cumul mensuel des mesures validées, comparé à la cible principale. */
   readonly trend = computed<TrendView | null>(() => {
+    // Une mesure qualitative n'a pas de valeur : elle n'entre pas dans la courbe.
     const validated = this.realisations()
-      .filter((item) => item.status === 'VALIDATED' && item.periodEnd)
+      .filter((item) => item.status === 'VALIDATED' && item.periodEnd && item.value !== null)
       .sort((a, b) => a.periodEnd!.localeCompare(b.periodEnd!));
     if (validated.length < 2) return null;
 
     let total = 0;
     const points = validated.map((item) => ({
       period: item.periodEnd!.slice(0, 7),
-      value: (total += item.value),
+      value: (total += item.value ?? 0),
     }));
     const target = this.performance()?.target;
 
@@ -140,7 +146,10 @@ export class IndicatorViewComponent {
   // Formulaires ----------------------------------------------------------------------
 
   readonly measureForm = new FormGroup({
-    value: new FormControl<number | null>(null, [Validators.required]),
+    value: new FormControl<number | null>(null),
+    numerator: new FormControl<number | null>(null),
+    denominator: new FormControl<number | null>(null),
+    textValue: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(5000)] }),
     periodStart: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     periodEnd: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     source: new FormControl('', { nonNullable: true }),
@@ -195,13 +204,19 @@ export class IndicatorViewComponent {
   saveMeasure(): void {
     this.measureForm.markAllAsTouched();
     const value = this.measureForm.getRawValue();
-    if (this.measureForm.invalid || value.value === null) return;
+    if (this.measureForm.invalid) return;
+
+    const problem = this.measureProblem(value);
+    if (problem) {
+      this.error.set(problem);
+      return;
+    }
     if (value.periodEnd < value.periodStart) {
       this.error.set('La fin de période doit suivre son début.');
       return;
     }
 
-    const input = { ...value, value: value.value };
+    const input = this.measureInput(value);
     const correcting = this.correcting();
     const request$ = correcting
       ? this.api.updateRealisation(correcting.id, input)
@@ -219,10 +234,63 @@ export class IndicatorViewComponent {
     );
   }
 
+  /** Règles du serveur selon le type, annoncées avant l'envoi. */
+  private measureProblem(value: RealisationInput): string {
+    const type = this.measureType();
+
+    if (type === 'QUALITATIVE') {
+      return value.textValue.trim() ? '' : 'Décrivez la situation observée.';
+    }
+
+    const fraction = value.numerator !== null || value.denominator !== null;
+    if ((type === 'RATIO' || type === 'PERCENTAGE') && fraction) {
+      if (value.numerator === null) return 'Indiquez le numérateur.';
+      if (value.denominator === null || value.denominator <= 0) {
+        return 'Le dénominateur doit être supérieur à zéro.';
+      }
+      return '';
+    }
+
+    if (value.value === null) return 'Indiquez la valeur mesurée.';
+    if (type === 'PERCENTAGE' && (value.value < 0 || value.value > 100)) {
+      return 'Un pourcentage est compris entre 0 et 100.';
+    }
+    return '';
+  }
+
+  /** N'envoie que les champs du type : le serveur calcule la valeur d'une fraction. */
+  private measureInput(value: RealisationInput): RealisationInput {
+    const type = this.measureType();
+    const fraction =
+      (type === 'RATIO' || type === 'PERCENTAGE') &&
+      (value.numerator !== null || value.denominator !== null);
+
+    return {
+      ...value,
+      value: type === 'QUALITATIVE' || fraction ? null : value.value,
+      numerator: fraction ? value.numerator : null,
+      denominator: fraction ? value.denominator : null,
+      textValue: type === 'QUALITATIVE' ? value.textValue : '',
+    };
+  }
+
+  /** Valeur affichée dans le tableau des mesures. */
+  measureLabel(measure: Realisation): string {
+    if (measure.textValue) return measure.textValue;
+
+    const value = this.format(measure.value);
+    if (measure.numerator === null || measure.denominator === null) return value;
+
+    return `${value} (${this.format(measure.numerator)} / ${this.format(measure.denominator)})`;
+  }
+
   correct(realisation: Realisation): void {
     this.correcting.set(realisation);
     this.measureForm.reset({
-      value: realisation.value,
+      value: realisation.numerator === null ? realisation.value : null,
+      numerator: realisation.numerator,
+      denominator: realisation.denominator,
+      textValue: realisation.textValue ?? '',
       periodStart: realisation.periodStart ?? '',
       periodEnd: realisation.periodEnd ?? '',
       source: realisation.source ?? '',

@@ -1,3 +1,4 @@
+import type { ApiTeamMember } from './details/project-details.model';
 import type { ApiZoneInput } from './project-zones';
 
 /**
@@ -13,6 +14,8 @@ export type ApiProjectStatus =
   | 'SUSPENDU'
   | 'CLOTURE';
 
+export type ApiProjectKind = 'PROJECT' | 'PROGRAM';
+
 export interface ApiProjectListItem {
   readonly id: string;
   readonly code: string;
@@ -25,6 +28,9 @@ export interface ApiProjectListItem {
   readonly startDate: string | null;
   readonly endDate: string | null;
   readonly beneficiariesTarget: number | null;
+  readonly kind: ApiProjectKind;
+  readonly programId: string | null;
+  readonly sectorIds: readonly string[] | null;
 }
 
 export interface ApiProjectDetail {
@@ -52,6 +58,47 @@ export interface ApiProjectDetail {
   readonly updatedAt: string;
   /** Verrou optimiste : renvoyé dans l'en-tête `If-Match` lors d'une modification. */
   readonly version: number;
+  readonly kind: ApiProjectKind;
+  readonly programId: string | null;
+  readonly sectorIds: readonly string[] | null;
+  readonly fundings: readonly ApiProjectFunding[] | null;
+
+  // Collections présentes seulement si demandées par `?expand=` (null sinon).
+  readonly zones: readonly ApiProjectZone[] | null;
+  readonly partners: readonly ApiProjectPartner[] | null;
+  readonly structure: readonly ApiStructureNode[] | null;
+  readonly team: readonly ApiTeamMember[] | null;
+}
+
+/** Source de financement d'un projet (B25), en plus du bailleur principal `donorId`. */
+export interface ApiProjectFunding {
+  readonly id: string;
+  readonly donorId: string;
+  readonly donorName: string | null;
+  readonly label: string | null;
+  readonly amount: number | null;
+  readonly currency: string | null;
+  readonly startDate: string | null;
+  readonly endDate: string | null;
+}
+
+export interface ApiFundingInput {
+  readonly donorId: string;
+}
+
+/**
+ * Nœud de la structure à plat (`GET /projects/{id}/structure`). Un axe n'a pas de parent
+ * et pas de budget (il renvoie zéro) ; le parent d'une composante est son axe, facultatif.
+ */
+export interface ApiStructureNode {
+  readonly id: string;
+  readonly level: 'AXIS' | 'COMPONENT' | 'SUBCOMPONENT';
+  readonly parentId: string | null;
+  readonly code: string | null;
+  readonly name: string;
+  readonly description: string | null;
+  readonly sortOrder: number;
+  readonly budget: number | null;
 }
 
 export interface ApiProjectZone {
@@ -78,6 +125,8 @@ export interface ApiComponent {
   readonly name: string;
   readonly description: string | null;
   readonly sortOrder: number;
+  readonly axisId: string | null;
+  readonly budget: number | null;
 }
 
 export interface ApiSubcomponent {
@@ -102,6 +151,12 @@ export interface ApiProjectFields {
   readonly endDate: string;
   readonly beneficiariesTarget: number;
   readonly managerId: string | null;
+  readonly kind: ApiProjectKind;
+  /** Programme de rattachement : un seul niveau, jamais pour un programme. */
+  readonly programId: string | null;
+  readonly sectorIds: readonly string[];
+  /** Remplace la liste complète des financements. */
+  readonly fundings: readonly ApiFundingInput[];
 }
 
 export interface ApiObjective {

@@ -62,8 +62,8 @@ export const TENANT_WORKSPACE_ROUTES: Routes = [
       },
       {
         path: 'modules/M01/bailleurs-et-partenaires',
-        title: 'Bailleurs et partenaires | BINOV',
-        data: { permission: 'module.M01.read', breadcrumb: 'Bailleurs et partenaires' },
+        title: 'Bailleurs, partenaires et secteurs | BINOV',
+        data: { permission: 'module.M01.read', breadcrumb: 'Bailleurs, partenaires et secteurs' },
         loadComponent: () =>
           import('./projects/partners/funding-partners.component').then(
             (m) => m.FundingPartnersComponent,

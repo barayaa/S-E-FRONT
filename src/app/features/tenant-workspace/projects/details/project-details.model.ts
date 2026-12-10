@@ -163,6 +163,13 @@ export interface Activity {
   readonly blocked: boolean;
   readonly blockedReason: string | null;
   readonly cancelledReason: string | null;
+  /** Somme des avancements validés en M5 (B13) : la clôture exige d'atteindre `quantity`. */
+  readonly validatedQuantity: number | null;
+  readonly remainingQuantity: number | null;
+  /** Taux de réalisation en pourcentage, calculé par le serveur. */
+  readonly completionRate: number | null;
+  readonly plannedBudgetAmount: number | null;
+  readonly plannedBudgetCurrency: string | null;
 }
 
 export interface ActivityInput {
@@ -178,6 +185,9 @@ export interface ActivityInput {
   readonly responsibleId: string;
   readonly blocked: boolean;
   readonly blockedReason: string;
+  readonly plannedBudget: number | null;
+  /** Devise du projet : le budget d'une activité n'est jamais converti. */
+  readonly currency: string;
 }
 
 export interface Milestone {

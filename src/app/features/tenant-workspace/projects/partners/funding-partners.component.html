@@ -1,6 +1,6 @@
 <binov-page-header
-  title="Bailleurs et partenaires"
-  description="Référentiel utilisé dans les fiches projet"
+  title="Bailleurs, partenaires et secteurs"
+  description="Référentiels utilisés dans les fiches projet"
 >
   <a nz-button routerLink="/tenant-workspace/modules/M01">Retour au portefeuille</a>
 </binov-page-header>
@@ -57,37 +57,48 @@
       </label>
       <label>
         Code
-        <input nz-input formControlName="code" placeholder="Ex. UE" />
+        <input
+          nz-input
+          formControlName="code"
+          [placeholder]="kind() === 'sectors' ? 'Ex. SANTE' : 'Ex. UE'"
+        />
       </label>
-      <label>
-        Type
-        <select formControlName="type">
-          <option value="">Non précisé</option>
-          @for (option of typeOptions(); track option[0]) {
-            <option [value]="option[0]">{{ option[1] }}</option>
-          }
-        </select>
-      </label>
-      <label>
-        Pays
-        <input nz-input formControlName="country" />
-      </label>
-      <label>
-        Contact
-        <input nz-input formControlName="contactName" />
-      </label>
-      <label>
-        E-mail du contact
-        <input nz-input type="email" formControlName="contactEmail" />
-      </label>
-      <label>
-        Téléphone
-        <input nz-input formControlName="contactPhone" />
-      </label>
-      <label>
-        Site web
-        <input nz-input formControlName="website" />
-      </label>
+      @if (kind() === 'sectors') {
+        <label>
+          Description
+          <input nz-input formControlName="description" />
+        </label>
+      } @else {
+        <label>
+          Type
+          <select formControlName="type">
+            <option value="">Non précisé</option>
+            @for (option of typeOptions(); track option[0]) {
+              <option [value]="option[0]">{{ option[1] }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Pays
+          <input nz-input formControlName="country" />
+        </label>
+        <label>
+          Contact
+          <input nz-input formControlName="contactName" />
+        </label>
+        <label>
+          E-mail du contact
+          <input nz-input type="email" formControlName="contactEmail" />
+        </label>
+        <label>
+          Téléphone
+          <input nz-input formControlName="contactPhone" />
+        </label>
+        <label>
+          Site web
+          <input nz-input formControlName="website" />
+        </label>
+      }
       <div class="row-actions">
         <button nz-button type="button" (click)="cancel()">Annuler</button>
         <button nz-button nzType="primary" type="submit" [nzLoading]="saving()">Enregistrer</button>
@@ -102,9 +113,13 @@
       <thead>
         <tr>
           <th>Nom</th>
-          <th>Type</th>
-          <th>Pays</th>
-          <th>Contact</th>
+          @if (kind() === 'sectors') {
+            <th>Description</th>
+          } @else {
+            <th>Type</th>
+            <th>Pays</th>
+            <th>Contact</th>
+          }
           @if (kind() === 'donors') {
             <th>Projets</th>
           }
@@ -120,17 +135,24 @@
                 <small>{{ item.code }}</small>
               }
               @if (!item.active) {
-                <small>Archivé{{ item.archiveReason ? ' · ' + item.archiveReason : '' }}</small>
+                <small>
+                  {{ kind() === 'sectors' ? 'Inactif' : 'Archivé'
+                  }}{{ item.archiveReason ? ' · ' + item.archiveReason : '' }}
+                </small>
               }
             </td>
-            <td>{{ item.type ? (types[kind()][item.type] ?? item.type) : '—' }}</td>
-            <td>{{ item.country || '—' }}</td>
-            <td>
-              {{ item.contactName || '—' }}
-              @if (item.contactEmail) {
-                <small>{{ item.contactEmail }}</small>
-              }
-            </td>
+            @if (kind() === 'sectors') {
+              <td>{{ item.description || '—' }}</td>
+            } @else {
+              <td>{{ item.type ? (types[kind()][item.type] ?? item.type) : '—' }}</td>
+              <td>{{ item.country || '—' }}</td>
+              <td>
+                {{ item.contactName || '—' }}
+                @if (item.contactEmail) {
+                  <small>{{ item.contactEmail }}</small>
+                }
+              </td>
+            }
             @if (kind() === 'donors') {
               <td>{{ item.projectCount ?? 0 }}</td>
             }
@@ -141,11 +163,11 @@
                     Modifier
                   </button>
                   <button nz-button nzType="link" nzDanger type="button" (click)="archive(item)">
-                    Archiver
+                    {{ kind() === 'sectors' ? 'Désactiver' : 'Archiver' }}
                   </button>
                 } @else {
                   <button nz-button nzType="link" type="button" (click)="restore(item)">
-                    Restaurer
+                    {{ kind() === 'sectors' ? 'Réactiver' : 'Restaurer' }}
                   </button>
                 }
               }

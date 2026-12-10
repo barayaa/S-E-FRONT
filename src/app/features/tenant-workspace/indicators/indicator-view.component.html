@@ -133,7 +133,35 @@
             <strong class="form-title">{{
               correcting() ? 'Corriger la mesure rejetée' : 'Nouvelle mesure'
             }}</strong>
-            <label>Valeur * <input nz-input type="number" formControlName="value" /></label>
+            @switch (measureType()) {
+              @case ('QUALITATIVE') {
+                <label class="wide">
+                  Situation observée *
+                  <textarea nz-input rows="3" formControlName="textValue"></textarea>
+                </label>
+              }
+              @case ('QUANTITATIVE') {
+                <label>Valeur * <input nz-input type="number" formControlName="value" /></label>
+              }
+              @default {
+                <label>
+                  Numérateur
+                  <input nz-input type="number" formControlName="numerator" />
+                </label>
+                <label>
+                  Dénominateur
+                  <input nz-input type="number" min="0" formControlName="denominator" />
+                </label>
+                <label>
+                  ou valeur{{ measureType() === 'PERCENTAGE' ? ' (%)' : '' }}
+                  <input nz-input type="number" formControlName="value" />
+                </label>
+                <p class="hint wide">
+                  Avec un numérateur et un dénominateur, le serveur calcule la valeur
+                  {{ measureType() === 'PERCENTAGE' ? '(× 100)' : '' }} et garde la fraction.
+                </p>
+              }
+            }
             <label>Du * <input nz-input type="date" formControlName="periodStart" /></label>
             <label>Au * <input nz-input type="date" formControlName="periodEnd" /></label>
             <label
@@ -187,7 +215,7 @@
           <thead>
             <tr>
               <th>Période</th>
-              <th class="num">Valeur</th>
+              <th class="num">{{ measureType() === 'QUALITATIVE' ? 'Observation' : 'Valeur' }}</th>
               <th>Zone / ventilation</th>
               <th>État</th>
               <th></th>
@@ -203,7 +231,7 @@
                     <small>{{ measure.source }}</small>
                   }
                 </td>
-                <td class="num">{{ format(measure.value) }}</td>
+                <td [class.num]="!measure.textValue">{{ measureLabel(measure) }}</td>
                 <td>
                   {{ measure.zoneLabel || '—' }}
                   @if (measure.disaggregationValue) {

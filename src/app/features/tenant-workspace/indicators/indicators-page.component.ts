@@ -39,7 +39,7 @@ const BAND_FILTERS: readonly { readonly code: Band | ''; readonly label: string 
 ];
 
 /** Ordre d'affichage des niveaux, du plus large au plus concret. */
-const LEVEL_ORDER = ['IMPACT', 'EFFET', 'PRODUIT', 'ACTIVITE'];
+const LEVEL_ORDER = ['IMPACT', 'OUTCOME', 'OUTPUT', 'ACTIVITY'];
 
 interface Row {
   readonly indicator: IndicatorSummary;

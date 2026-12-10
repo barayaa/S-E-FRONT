@@ -57,6 +57,16 @@
         <input nz-input formControlName="unit" placeholder="Ex. sessions" />
       </label>
       <label>
+        Budget prévu ({{ project().currency }})
+        <input nz-input type="number" min="0" formControlName="plannedBudget" />
+        @if (availableBudget() !== null) {
+          <small>
+            Disponible sur la sous-composante :
+            {{ availableBudget() | currency: project().currency : 'code' : '1.0-0' : 'fr' }}
+          </small>
+        }
+      </label>
+      <label>
         Pondération
         <input nz-input type="number" min="0" formControlName="weight" />
       </label>
@@ -108,10 +118,34 @@
               <p>
                 {{ activity.startDate | displayDate: store.context.dateFormat() }} →
                 {{ activity.endDate | displayDate: store.context.dateFormat() }}
-                @if (activity.quantity) {
-                  · {{ activity.quantity }} {{ activity.unit }}
+                @if (activity.plannedBudgetAmount) {
+                  ·
+                  {{
+                    activity.plannedBudgetAmount
+                      | currency
+                        : activity.plannedBudgetCurrency || project().currency
+                        : 'code'
+                        : '1.0-0'
+                        : 'fr'
+                  }}
                 }
               </p>
+              @if (activity.quantity) {
+                <p class="progress">
+                  Validé : {{ activity.validatedQuantity ?? 0 | number: '1.0-2' : 'fr' }} sur
+                  {{ activity.quantity | number: '1.0-2' : 'fr' }} {{ activity.unit }}
+                  @if (activity.completionRate !== null) {
+                    ({{ activity.completionRate | number: '1.0-0' : 'fr' }} %)
+                  }
+                </p>
+                @if (isOpen(activity) && missingQuantity(activity) > 0) {
+                  <p class="hint">
+                    Clôture possible quand la quantité prévue sera validée en suivi d’exécution
+                    (reste {{ missingQuantity(activity) | number: '1.0-2' : 'fr' }}
+                    {{ activity.unit }}).
+                  </p>
+                }
+              }
               @if (activity.blocked) {
                 <p class="blocked">Bloquée : {{ activity.blockedReason }}</p>
               }
@@ -131,7 +165,13 @@
               <button nz-button nzType="link" type="button" (click)="openEdit(activity)">
                 Modifier
               </button>
-              <button nz-button nzType="link" type="button" (click)="complete(activity)">
+              <button
+                nz-button
+                nzType="link"
+                type="button"
+                [disabled]="missingQuantity(activity) > 0"
+                (click)="complete(activity)"
+              >
                 Terminer
               </button>
               <button
