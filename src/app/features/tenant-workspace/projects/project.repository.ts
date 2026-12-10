@@ -29,6 +29,8 @@ export interface ProjectRepository {
     status: ProjectStatus,
     reason: string,
   ): Observable<PortfolioRecord>;
+  /** Suppression logique, réservée par le serveur aux projets jamais soumis. */
+  remove(tenantId: string, id: string): Observable<void>;
   /** États atteignables depuis `status`, selon le workflow du backend. */
   transitions(status: ProjectStatus): readonly ProjectStatus[];
 }

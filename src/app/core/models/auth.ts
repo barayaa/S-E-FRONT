@@ -38,6 +38,12 @@ export interface MeResponse {
   readonly mustChangePassword: boolean;
   readonly lastLoginAt: string | null;
   readonly passwordChangedAt: string | null;
+  /** Organisation courante (B1) ; absente sur un serveur plus ancien. */
+  readonly organization?: {
+    readonly id: string;
+    readonly code: string | null;
+    readonly name: string;
+  } | null;
   readonly roles: readonly RoleAssignment[];
   /** Permissions effectives au format `ressource:action` (ex. `dashboard:project:read`). */
   readonly permissions: readonly string[];

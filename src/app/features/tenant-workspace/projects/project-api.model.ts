@@ -53,6 +53,8 @@ export interface ApiProjectDetail {
   readonly managerId: string | null;
   readonly managerName: string | null;
   readonly suspensionReason: string | null;
+  /** Date de la première soumission : un projet déjà soumis ne peut plus être supprimé. */
+  readonly submittedAt: string | null;
   readonly closureNote: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;

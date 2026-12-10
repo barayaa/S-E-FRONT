@@ -41,9 +41,18 @@ Dans le temps ». Courbe prévu / engagé / dépensé cumulés (séries `BUDGET_
 dans sa devise, masquée tant que rien n'est engagé ni dépensé. Limites : B54. La page
 d'analyse consolidée (plusieurs projets) ne l'affiche pas, faute de séparation des devises.
 
-Reste à brancher (lots suivants) :
-4. M0 : nom de l'organisation (`GET /organization`, B1), téléphone dans « Mon profil » (B17).
-5. Suppression d'un projet en préparation jamais soumis (B27).
+Lot M0 et M01 (même jour) :
+- Nom de l'organisation lu dans `/auth/me` (B1) au lieu de « Mon organisation ».
+- « Mon profil » : prénom, nom et téléphone modifiables (`PATCH /auth/me`, B17). Le nom
+  affiché dans l'en-tête ne change qu'au rechargement de l'espace.
+- Suppression d'un projet ou programme en préparation jamais soumis (B27), bouton
+  « Supprimer » de la fiche, permission `project:delete` traduite en `module.M01.delete`.
+
+Tous les apports backend du 9-10 décembre sont raccordés au front, sauf la chaîne
+financière V72 (en attente d'arbitrage M11).
+
+Suite possible : retours backend B31-B54 (priorité B53 et B46), arbitrage finance avec le
+développeur, recette par l'utilisateur (`guide/RECETTE_API.md`), cadrage de l'app Android.
 
 ---
 

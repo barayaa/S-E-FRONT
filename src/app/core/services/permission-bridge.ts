@@ -8,13 +8,17 @@
 const MODULES: Record<
   string,
   Partial<
-    Record<'read' | 'create' | 'update' | 'validate' | 'export' | 'manage', readonly string[]>
+    Record<
+      'read' | 'create' | 'update' | 'delete' | 'validate' | 'export' | 'manage',
+      readonly string[]
+    >
   >
 > = {
   M01: {
     read: ['project:read'],
     create: ['project:create'],
     update: ['project:update', 'project:manage_structure', 'project:manage_team'],
+    delete: ['project:delete'],
     validate: ['project:approve'],
     manage: ['project:manage'],
   },

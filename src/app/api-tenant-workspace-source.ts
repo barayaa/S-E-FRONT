@@ -47,7 +47,8 @@ export function createApiTenantWorkspaceSource(): TenantWorkspaceSource {
 }
 
 function toSnapshot(me: MeResponse): WorkspaceSnapshot {
-  const organizationId = me.roles.find((role) => role.organizationId)?.organizationId;
+  const organizationId =
+    me.organization?.id ?? me.roles.find((role) => role.organizationId)?.organizationId;
 
   return {
     user: {
@@ -61,9 +62,8 @@ function toSnapshot(me: MeResponse): WorkspaceSnapshot {
       ? [
           {
             id: organizationId,
-            // Le backend n'expose pas encore le nom de l'organisation courante.
-            name: 'Mon organisation',
-            acronym: '',
+            name: me.organization?.name || 'Mon organisation',
+            acronym: me.organization?.code ?? '',
             country: '',
             active: true,
             environmentReady: true,

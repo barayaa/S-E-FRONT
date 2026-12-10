@@ -110,6 +110,21 @@ export class AuthSessionService {
       .pipe(switchMap(() => this.loadProfile()));
   }
 
+  /** Coordonnées personnelles (B17) ; le profil en mémoire est rafraîchi. */
+  updateProfile(input: {
+    readonly firstName: string;
+    readonly lastName: string;
+    readonly phone: string;
+  }): Observable<MeResponse> {
+    return this.api
+      .patch<MeResponse>('/auth/me', {
+        firstName: input.firstName.trim(),
+        lastName: input.lastName.trim(),
+        phone: input.phone.trim() || null,
+      })
+      .pipe(switchMap(() => this.loadProfile()));
+  }
+
   loadProfile(): Observable<MeResponse> {
     return this.api.get<MeResponse>('/auth/me').pipe(tap((me) => this.profile.set(me)));
   }

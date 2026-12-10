@@ -104,6 +104,11 @@ export class ProjectStore {
       .pipe(tap(() => this.refresh()));
   }
 
+  /** Suppression d'un projet en préparation jamais soumis ; le portefeuille est rechargé. */
+  remove(item: PortfolioRecord): Observable<void> {
+    return this.repository.remove(item.tenantId, item.id).pipe(tap(() => this.refresh()));
+  }
+
   /** États proposés dans la fiche, selon la source (démonstration ou backend). */
   transitionsFor(status: ProjectStatus): readonly ProjectStatus[] {
     return this.repository.transitions(status);

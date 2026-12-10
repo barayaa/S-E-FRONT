@@ -12,6 +12,7 @@ import { CurrencyPipe } from '@angular/common';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
+import { ApiError } from '../../../core/models/api-response';
 import { ProjectStore } from './project.store';
 import { structureAllocated, type StructureNode } from './project-structure';
 import { ProjectStructureViewComponent } from './project-structure-view.component';
@@ -107,6 +108,19 @@ export class PortfolioDetailComponent {
   });
   readonly error = signal('');
   readonly success = signal('');
+  readonly deleting = signal(false);
+
+  /** Même règle que le serveur : en préparation et jamais soumis. */
+  readonly canDelete = computed(() => {
+    const item = this.item();
+    return (
+      !!item &&
+      item.status === 'draft' &&
+      !item.submittedAt &&
+      this.store.admin.can('module.M01.delete')
+    );
+  });
+
   readonly connectedModules = computed(() =>
     this.store.context
       .accessibleModules()
@@ -130,6 +144,33 @@ export class PortfolioDetailComponent {
     if (item && this.store.context.selectProject(item.id))
       this.success.set('Ce projet est maintenant votre contexte de travail.');
   }
+  remove(): void {
+    const item = this.item();
+    if (!item || this.deleting()) return;
+
+    const noun = item.kind === 'program' ? 'le programme' : 'le projet';
+    const confirmed = globalThis.confirm(
+      `Supprimer ${noun} « ${item.name} » ? Il disparaîtra du portefeuille.`,
+    );
+    if (!confirmed) return;
+
+    this.deleting.set(true);
+    this.error.set('');
+    this.store.remove(item).subscribe({
+      next: () => {
+        this.deleting.set(false);
+        if (this.store.context.activeProject()?.id === item.id) {
+          this.store.context.selectProject('');
+        }
+        void this.router.navigate(['/tenant-workspace/modules/M01']);
+      },
+      error: (error: unknown) => {
+        this.deleting.set(false);
+        this.error.set(ApiError.from(error).message);
+      },
+    });
+  }
+
   structureAllocatedTotal(list: readonly StructureNode[]): number {
     return structureAllocated(list, '');
   }

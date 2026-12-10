@@ -67,6 +67,8 @@ export interface PortfolioRecord extends Omit<ProjectInformation, 'structure'> {
   readonly tenantId: string;
   readonly status: ProjectStatus;
   readonly revision: number;
+  /** Vide si le projet n'a jamais été soumis (condition de suppression, B27). */
+  readonly submittedAt: string;
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly history: readonly ProjectEvent[];

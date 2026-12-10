@@ -13,8 +13,8 @@ import type { UnsavedTenantEditor } from './tenant-access.guard';
 import { TenantAdministrationStore } from './tenant-administration.store';
 
 /**
- * Mon profil : identité (gérée par l'administrateur), mot de passe, sessions ouvertes
- * et double authentification.
+ * Mon profil : coordonnées personnelles (nom et téléphone ; l'adresse et les rôles restent
+ * gérés par l'administrateur), mot de passe, sessions ouvertes et double authentification.
  */
 @Component({
   selector: 'binov-tenant-profile',
@@ -49,6 +49,20 @@ export class TenantProfileComponent implements UnsavedTenantEditor {
   /** Secret et codes de secours, affichés une seule fois pendant l'activation. */
   readonly enrollment = signal<MfaEnrollment | null>(null);
 
+  readonly editingIdentity = signal(false);
+
+  readonly identityForm = new FormGroup({
+    firstName: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(100)],
+    }),
+    lastName: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(100)],
+    }),
+    phone: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(30)] }),
+  });
+
   readonly passwordForm = new FormGroup({
     current: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     next: new FormControl('', {
@@ -72,7 +86,37 @@ export class TenantProfileComponent implements UnsavedTenantEditor {
   }
 
   hasUnsavedChanges(): boolean {
-    return this.passwordForm.dirty;
+    return this.passwordForm.dirty || this.identityForm.dirty;
+  }
+
+  // Coordonnées -------------------------------------------------------------------
+
+  editIdentity(): void {
+    const me = this.me();
+    if (!me) return;
+
+    this.identityForm.reset({
+      firstName: me.firstName,
+      lastName: me.lastName,
+      phone: me.phone ?? '',
+    });
+    this.editingIdentity.set(true);
+  }
+
+  cancelIdentity(): void {
+    this.identityForm.reset();
+    this.editingIdentity.set(false);
+  }
+
+  saveIdentity(): void {
+    this.identityForm.markAllAsTouched();
+    if (this.identityForm.invalid) return;
+
+    this.run(this.auth.updateProfile(this.identityForm.getRawValue()), () => {
+      this.identityForm.reset();
+      this.editingIdentity.set(false);
+      this.success.set('Vos coordonnées sont enregistrées.');
+    });
   }
 
   // Mot de passe -----------------------------------------------------------------

@@ -29,6 +29,11 @@
           @if (store.admin.can('module.M01.update') && dossier.status !== 'archived') {
             <a nz-button routerLink="modifier">Modifier</a>
           }
+          @if (canDelete()) {
+            <button nz-button nzDanger type="button" [nzLoading]="deleting()" (click)="remove()">
+              Supprimer
+            </button>
+          }
           @if (dossier.status !== 'archived') {
             <button
               nz-button

@@ -274,6 +274,10 @@ export class HttpProjectRepository implements ProjectRepository {
     );
   }
 
+  remove(_tenantId: string, id: string): Observable<void> {
+    return this.api.delete(`/projects/${id}`);
+  }
+
   transitions(status: ProjectStatus): readonly ProjectStatus[] {
     return API_PROJECT_TRANSITIONS[status];
   }

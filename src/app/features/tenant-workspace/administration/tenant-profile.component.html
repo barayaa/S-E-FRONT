@@ -14,7 +14,26 @@
   <!-- Identité ----------------------------------------------------------------- -->
   <section class="panel">
     <h2>Identité</h2>
-    @if (me(); as user) {
+    @if (editingIdentity()) {
+      <form class="editor" [formGroup]="identityForm" (ngSubmit)="saveIdentity()" novalidate>
+        <label>
+          Prénom
+          <input nz-input formControlName="firstName" autocomplete="given-name" />
+        </label>
+        <label>
+          Nom
+          <input nz-input formControlName="lastName" autocomplete="family-name" />
+        </label>
+        <label>
+          Téléphone
+          <input nz-input type="tel" formControlName="phone" autocomplete="tel" />
+        </label>
+        <div class="form-actions">
+          <button nz-button type="button" (click)="cancelIdentity()">Annuler</button>
+          <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">Enregistrer</button>
+        </div>
+      </form>
+    } @else if (me(); as user) {
       <dl>
         <div>
           <dt>Nom</dt>
@@ -29,11 +48,18 @@
           <dd>{{ user.phone || 'Non renseigné' }}</dd>
         </div>
         <div>
+          <dt>Organisation</dt>
+          <dd>{{ user.organization?.name || '—' }}</dd>
+        </div>
+        <div>
           <dt>Rôles</dt>
           <dd>{{ roleNames() || 'Aucun' }}</dd>
         </div>
       </dl>
-      <p class="hint">Pour corriger ces informations, adressez-vous à l’administrateur.</p>
+      <div class="form-actions">
+        <button nz-button type="button" (click)="editIdentity()">Modifier mes coordonnées</button>
+      </div>
+      <p class="hint">L’adresse électronique et les rôles sont gérés par l’administrateur.</p>
     }
   </section>
 

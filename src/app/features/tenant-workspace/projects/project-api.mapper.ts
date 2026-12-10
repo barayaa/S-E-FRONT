@@ -107,6 +107,7 @@ export function toPortfolioRecord(
     milestones: calendar
       .filter((item) => item.milestone)
       .map((item) => ({ title: item.label, date: item.startDate })),
+    submittedAt: detail.submittedAt ?? '',
     createdAt: detail.createdAt,
     updatedAt: detail.updatedAt,
     history: [],
