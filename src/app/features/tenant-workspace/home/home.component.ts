@@ -8,6 +8,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -75,6 +76,7 @@ interface TabItem {
   selector: 'binov-tenant-workspace-home',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
     DisplayDatePipe,
     RouterLink,
     NzButtonModule,
@@ -106,6 +108,8 @@ export class HomeComponent {
 
   readonly tab = signal<DashboardTab>('summary');
   readonly quickCreate = signal<'project' | 'program' | null>(null);
+  /** Onglet Finances : répartition par zone ou évolution dans le temps. */
+  readonly financeView = signal<'zones' | 'time'>('zones');
   readonly quickProgram = signal('');
 
   private request?: Subscription;

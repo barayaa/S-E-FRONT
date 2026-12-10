@@ -98,6 +98,8 @@ export interface ProjectDashboard {
   readonly budget: BudgetView | null;
   readonly breakdown: { readonly title: string; readonly bars: readonly BreakdownBar[] } | null;
   readonly trend: TrendView | null;
+  /** Prévu, engagé et dépensé cumulés par mois (série `BUDGET_*` du serveur). */
+  readonly budgetTrend: TrendView | null;
   readonly risks: RiskView | null;
   readonly beneficiaries: BeneficiaryView | null;
 }
@@ -200,6 +202,7 @@ export function mapApiDashboard(
           ],
         }
       : null;
+  const budgetTrend = toBudgetTrend(series, budget?.currency ?? project?.currency ?? 'XOF', now);
   const risks = details.risks;
   const beneficiaries = details.beneficiaries;
   const quantitative = indicators
@@ -224,6 +227,7 @@ export function mapApiDashboard(
     indicators,
     budget,
     trend,
+    budgetTrend,
     breakdown: zones?.items.length
       ? {
           title: 'Budget par zone d’intervention',
@@ -257,5 +261,44 @@ export function mapApiDashboard(
           })),
         }
       : null,
+  };
+}
+
+/**
+ * Courbe budgétaire d'un projet. Le serveur renvoie des cumuls (pas de nouveau cumul ici)
+ * et additionne les montants sans tenir compte des devises : on ne l'affiche donc que pour
+ * un seul projet, dans sa devise. Masquée tant que rien n'est engagé ni dépensé, car une
+ * ligne « prévu » seule n'apprend rien.
+ */
+function toBudgetTrend(
+  series: DashboardSeriesView | null,
+  currency: string,
+  today: string,
+): TrendView | null {
+  const points = (metric: string) =>
+    (series?.series.find((item) => item.metric === metric)?.points ?? []).map((point) => ({
+      period: point.period,
+      value: num(point.value),
+    }));
+  const hasValue = (list: readonly { value: number }[]) => list.some((point) => point.value > 0);
+
+  const planned = points('BUDGET_PLANNED');
+  const committed = points('BUDGET_COMMITTED');
+  const spent = points('BUDGET_SPENT');
+  if (!hasValue(committed) && !hasValue(spent)) return null;
+
+  const lines: TrendLine[] = [
+    { key: 'planned', label: 'Budget prévu', tone: 'muted', dashed: true, points: planned },
+    { key: 'committed', label: 'Engagé (cumul)', tone: 'warning', points: committed },
+    { key: 'spent', label: 'Dépensé validé (cumul)', tone: 'success', points: spent },
+  ];
+
+  return {
+    title: 'Évolution du budget',
+    subtitle: `Cumul mensuel, en ${currency}`,
+    unit: 'currency',
+    currency,
+    todayPeriod: monthOf(today),
+    lines: lines.filter((line) => line.points.length),
   };
 }

@@ -36,8 +36,12 @@ Lot M03 (même jour) :
   ignorées tant que le backend n'est pas corrigé. Les mesures quantitatives fonctionnent.
 - Supprimé : `execution/structure-budget.component.ts` et `.scss` (reste de la démo, inutilisé).
 
+Lot M06 (même jour) : vue d'ensemble du projet, onglet Finances, sélecteur « Par zone /
+Dans le temps ». Courbe prévu / engagé / dépensé cumulés (séries `BUDGET_*`), un seul projet,
+dans sa devise, masquée tant que rien n'est engagé ni dépensé. Limites : B54. La page
+d'analyse consolidée (plusieurs projets) ne l'affiche pas, faute de séparation des devises.
+
 Reste à brancher (lots suivants) :
-3. M06 : courbe budgétaire (`metric=BUDGET`).
 4. M0 : nom de l'organisation (`GET /organization`, B1), téléphone dans « Mon profil » (B17).
 5. Suppression d'un projet en préparation jamais soumis (B27).
 

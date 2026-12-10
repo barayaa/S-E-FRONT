@@ -258,19 +258,54 @@
                 </div>
               </section>
               <section class="panel span-2">
-                <header>
-                  <span class="ph-icon teal"><binov-icon name="layers" /></span>
-                  <div>
-                    <h3>{{ data.breakdown?.title ?? 'Répartition du budget' }}</h3>
+                @if (financeView() === 'time' && data.budgetTrend; as budgetTrend) {
+                  <header>
+                    <span class="ph-icon blue"><binov-icon name="chart" /></span>
+                    <div>
+                      <h3>{{ budgetTrend.title }}</h3>
+                      <p>{{ budgetTrend.subtitle }}</p>
+                    </div>
+                    <ng-container *ngTemplateOutlet="financeSwitch" />
+                  </header>
+                  <binov-trend-chart class="fill" [view]="budgetTrend" />
+                } @else {
+                  <header>
+                    <span class="ph-icon teal"><binov-icon name="layers" /></span>
+                    <div>
+                      <h3>{{ data.breakdown?.title ?? 'Répartition du budget' }}</h3>
+                    </div>
+                    @if (data.budgetTrend) {
+                      <ng-container *ngTemplateOutlet="financeSwitch" />
+                    }
+                  </header>
+                  <div class="scroll">
+                    @if (data.breakdown; as breakdown) {
+                      <binov-breakdown-bars [bars]="breakdown.bars" [limit]="20" />
+                    } @else {
+                      <p class="empty-line">Aucune répartition disponible.</p>
+                    }
                   </div>
-                </header>
-                <div class="scroll">
-                  @if (data.breakdown; as breakdown) {
-                    <binov-breakdown-bars [bars]="breakdown.bars" [limit]="20" />
-                  } @else {
-                    <p class="empty-line">Aucune répartition disponible.</p>
-                  }
-                </div>
+                }
+                <ng-template #financeSwitch>
+                  <div class="view-switch" role="group" aria-label="Affichage du budget">
+                    <button
+                      type="button"
+                      [class.active]="financeView() === 'zones'"
+                      [attr.aria-pressed]="financeView() === 'zones'"
+                      (click)="financeView.set('zones')"
+                    >
+                      Par zone
+                    </button>
+                    <button
+                      type="button"
+                      [class.active]="financeView() === 'time'"
+                      [attr.aria-pressed]="financeView() === 'time'"
+                      (click)="financeView.set('time')"
+                    >
+                      Dans le temps
+                    </button>
+                  </div>
+                </ng-template>
               </section>
             }
           }
