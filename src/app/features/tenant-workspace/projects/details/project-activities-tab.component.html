@@ -23,23 +23,34 @@
   }
 
   @if (formOpen()) {
-    <form class="inline-form" [formGroup]="form" (ngSubmit)="save()">
-      <label class="wide">
+    <form class="inline-form activity-form" [formGroup]="form" (ngSubmit)="save()">
+      <label>
+        Code
+        <input nz-input formControlName="code" placeholder="Ex. A1.1.1" />
+      </label>
+      <label class="span-3">
+        Intitulé
+        <input nz-input formControlName="name" placeholder="Ex. Former 300 producteurs" />
+      </label>
+
+      <label class="span-2">
         Sous-composante
-        <select formControlName="subcomponentId">
+        <select class="field-select" formControlName="subcomponentId">
           @for (subcomponent of subcomponents(); track subcomponent.id) {
             <option [value]="subcomponent.id">{{ subcomponent.title }}</option>
           }
         </select>
       </label>
-      <label>
-        Code
-        <input nz-input formControlName="code" placeholder="Ex. A1.1.1" />
+      <label class="span-2">
+        Responsable
+        <select class="field-select" formControlName="responsibleId">
+          <option value="">Non renseigné</option>
+          @for (person of store.admin.projectPeople(); track person.id) {
+            <option [value]="person.id">{{ person.name }}</option>
+          }
+        </select>
       </label>
-      <label class="wide">
-        Intitulé
-        <input nz-input formControlName="name" placeholder="Ex. Former 300 producteurs" />
-      </label>
+
       <label>
         Début prévu
         <input nz-input type="date" formControlName="startDate" />
@@ -56,7 +67,8 @@
         Unité
         <input nz-input formControlName="unit" placeholder="Ex. sessions" />
       </label>
-      <label>
+
+      <label class="span-2">
         Budget prévu ({{ project().currency }})
         <input nz-input type="number" min="0" formControlName="plannedBudget" />
         @if (availableBudget() !== null) {
@@ -68,34 +80,28 @@
       </label>
       <label>
         Pondération
-        <input nz-input type="number" min="0" formControlName="weight" />
+        <input nz-input type="number" min="0" formControlName="weight" placeholder="Ex. 1" />
       </label>
-      <label>
-        Responsable
-        <select formControlName="responsibleId">
-          <option value="">Non renseigné</option>
-          @for (person of store.admin.projectPeople(); track person.id) {
-            <option [value]="person.id">{{ person.name }}</option>
-          }
-        </select>
-      </label>
+
       @if (editing()) {
-        <label class="checkbox">
+        <label class="checkbox span-full">
           <input type="checkbox" formControlName="blocked" />
           Activité bloquée
         </label>
         @if (form.controls.blocked.value) {
-          <label class="wide">
+          <label class="span-full">
             Raison du blocage
             <input nz-input formControlName="blockedReason" />
           </label>
         }
       }
-      <label class="wide">
+
+      <label class="span-full">
         Description
         <textarea nz-input rows="2" formControlName="description"></textarea>
       </label>
-      <div class="row-actions">
+
+      <div class="row-actions form-actions">
         <button nz-button type="button" (click)="cancelForm()">Annuler</button>
         <button nz-button nzType="primary" type="submit" [nzLoading]="saving()">
           {{ editing() ? 'Enregistrer' : 'Créer l’activité' }}
@@ -115,9 +121,13 @@
             <div>
               <small>{{ activity.code || '—' }}</small>
               <strong>{{ activity.name }}</strong>
-              <p>
-                {{ activity.startDate | displayDate: store.context.dateFormat() }} →
-                {{ activity.endDate | displayDate: store.context.dateFormat() }}
+              <p class="meta">
+                @if (activity.startDate || activity.endDate) {
+                  {{ activity.startDate | displayDate: store.context.dateFormat() }} →
+                  {{ activity.endDate | displayDate: store.context.dateFormat() }}
+                } @else {
+                  Dates non planifiées
+                }
                 @if (activity.plannedBudgetAmount) {
                   ·
                   {{
@@ -131,7 +141,7 @@
                 }
               </p>
               @if (activity.quantity) {
-                <p class="progress">
+                <p class="validated">
                   Validé : {{ activity.validatedQuantity ?? 0 | number: '1.0-2' : 'fr' }} sur
                   {{ activity.quantity | number: '1.0-2' : 'fr' }} {{ activity.unit }}
                   @if (activity.completionRate !== null) {
