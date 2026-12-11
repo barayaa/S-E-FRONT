@@ -177,13 +177,10 @@ export const TENANT_WORKSPACE_ROUTES: Routes = [
         loadChildren: () =>
           import('./accounting/accounting.routes').then((module) => module.ACCOUNTING_ROUTES),
       },
-      {
-        path: 'finances',
-        title: 'Budget et finances | BINOV',
-        data: { permission: 'module.M05.read', breadcrumb: 'Budget et finances' },
-        loadChildren: () =>
-          import('./finance/finance.routes').then((module) => module.FINANCE_ROUTES),
-      },
+      // Ancien écran « Budget et finances », jamais raccordé au serveur : les lignes budgétaires
+      // sont dans la fiche projet (onglet Budget), conventions et dépenses dans le module M11.
+      { path: 'finances', pathMatch: 'full', redirectTo: 'modules/M11' },
+      { path: 'finances/:section', redirectTo: 'modules/M11' },
       {
         path: 'modules/:code',
         title: 'Module | BINOV',

@@ -100,22 +100,11 @@ export class TenantWorkspaceLayoutComponent {
       ...(['base', 'complementary'] as const).flatMap((category) => {
         const items = modules
           .filter((module) => module.category === category)
-          .flatMap((module) => [
-            {
-              label: module.name,
-              path: `/tenant-workspace/modules/${module.code}`,
-              icon: module.icon,
-            },
-            ...(module.code === 'M05'
-              ? [
-                  {
-                    label: 'Budget et finances',
-                    path: '/tenant-workspace/finances',
-                    icon: 'chart' as const,
-                  },
-                ]
-              : []),
-          ]);
+          .map((module) => ({
+            label: module.name,
+            path: `/tenant-workspace/modules/${module.code}`,
+            icon: module.icon,
+          }));
         return items.length
           ? [
               {
