@@ -6,10 +6,6 @@
       <a nz-button [routerLink]="['modifier']">Modifier la fiche</a>
     }
   </binov-page-header>
-
-  @if (error()) {
-    <p class="feedback error" role="alert">{{ error() }}</p>
-  }
   @if (success()) {
     <p class="feedback success" role="status">{{ success() }}</p>
   }
@@ -124,6 +120,11 @@
       Historique
     </button>
   </nav>
+
+  <!-- Rappel près des formulaires : le message du haut peut être hors de l'écran. -->
+  @if (error()) {
+    <p class="feedback error" role="alert">{{ error() }}</p>
+  }
 
   @switch (tab()) {
     @case ('measures') {

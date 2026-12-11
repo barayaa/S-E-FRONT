@@ -204,7 +204,15 @@ export class IndicatorViewComponent {
   saveMeasure(): void {
     this.measureForm.markAllAsTouched();
     const value = this.measureForm.getRawValue();
-    if (this.measureForm.invalid) return;
+    const period = periodProblem(value.periodStart, value.periodEnd);
+    if (period) {
+      this.error.set(period);
+      return;
+    }
+    if (this.measureForm.invalid) {
+      this.error.set('Complétez les champs marqués d’un astérisque (*).');
+      return;
+    }
 
     const problem = this.measureProblem(value);
     if (problem) {
@@ -321,7 +329,13 @@ export class IndicatorViewComponent {
   addTarget(): void {
     this.targetForm.markAllAsTouched();
     const value = this.targetForm.getRawValue();
-    if (this.targetForm.invalid || value.targetValue === null) return;
+    const problem =
+      periodProblem(value.periodStart, value.periodEnd) ??
+      (value.targetValue === null ? 'Indiquez la valeur cible.' : null);
+    if (problem || value.targetValue === null) {
+      this.error.set(problem ?? 'Indiquez la valeur cible.');
+      return;
+    }
 
     this.run(
       this.api.createTarget(this.id, { ...value, targetValue: value.targetValue }),
@@ -340,7 +354,10 @@ export class IndicatorViewComponent {
 
   addDisaggregation(): void {
     this.disaggregationForm.markAllAsTouched();
-    if (this.disaggregationForm.invalid) return;
+    if (this.disaggregationForm.invalid) {
+      this.error.set('Indiquez la dimension et ses valeurs.');
+      return;
+    }
 
     const { dimension, values } = this.disaggregationForm.getRawValue();
     const list = values
@@ -389,4 +406,16 @@ export class IndicatorViewComponent {
       },
     });
   }
+}
+
+/**
+ * Une date impossible (ex. 31/11) laisse le champ vide : on le dit, au lieu de refuser en
+ * silence. La fin ne peut pas précéder le début.
+ */
+function periodProblem(start: string, end: string): string | null {
+  if (!start || !end) {
+    return 'Indiquez les dates de début et de fin. Vérifiez qu’elles existent (ex. novembre n’a que 30 jours).';
+  }
+  if (end < start) return 'La date de fin doit suivre la date de début.';
+  return null;
 }
