@@ -43,6 +43,22 @@ import type { PortfolioSnapshot, ProjectDirectory, ProjectRepository } from './p
  * Portefeuille servi par le backend S&E (module M1). Le contrôle des droits, des
  * transitions et des versions reste côté serveur : ce dépôt traduit et relaie.
  */
+/**
+ * Le projet est créé, mais une étape suivante (partenaires, structure, équipe, échéances)
+ * a échoué. Le formulaire ne doit pas recréer le projet : il propose de l'ouvrir.
+ */
+export class PartialCreationError extends Error {
+  constructor(
+    readonly projectId: string,
+    cause: string,
+  ) {
+    super(
+      `Le projet a bien été créé, mais une partie n’a pas été enregistrée : ${cause} ` +
+        'Ouvrez le projet pour compléter, sans le recréer.',
+    );
+  }
+}
+
 @Injectable()
 export class HttpProjectRepository implements ProjectRepository {
   private readonly api = inject(ApiClient);
@@ -108,6 +124,10 @@ export class HttpProjectRepository implements ProjectRepository {
         ).pipe(
           last(undefined, null),
           switchMap(() => this.loadRecord(created.id)),
+          // Le projet existe déjà : un nouvel essai créerait un doublon. On le signale.
+          catchError((error: unknown) => {
+            throw new PartialCreationError(created.id, ApiError.from(error).message);
+          }),
         ),
       ),
     );

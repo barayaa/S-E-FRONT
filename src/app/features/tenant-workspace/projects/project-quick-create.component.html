@@ -37,7 +37,14 @@
         </div>
       </div>
       @if (error()) {
-        <p class="form-error" role="alert">{{ error() }}</p>
+        <p class="form-error" role="alert">
+          {{ error() }}
+          @if (createdId()) {
+            <button nz-button nzType="link" type="button" (click)="openCreated()">
+              Ouvrir le projet
+            </button>
+          }
+        </p>
       }
 
       <div class="step-body">

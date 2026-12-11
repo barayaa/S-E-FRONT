@@ -17,6 +17,7 @@ import { Router } from '@angular/router';
 import { debounceTime } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NzButtonModule } from 'ng-zorro-antd/button';
+import { PartialCreationError } from './http-project.repository';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { NzSelectModule } from 'ng-zorro-antd/select';
@@ -70,6 +71,8 @@ export class ProjectQuickCreateComponent implements OnInit {
   readonly kind = input<PortfolioKind>('project');
   readonly initialProgram = input('');
   readonly error = signal('');
+  /** Projet créé malgré l'échec d'une étape suivante : ne pas le recréer. */
+  readonly createdId = signal<string | null>(null);
   readonly saving = signal(false);
   readonly step = signal(0);
   readonly structure = signal<readonly StructureNode[]>([]);
@@ -413,7 +416,18 @@ export class ProjectQuickCreateComponent implements OnInit {
       error: (error: unknown) => {
         this.saving.set(false);
         this.error.set(ApiError.from(error).message);
+        if (error instanceof PartialCreationError) this.createdId.set(error.projectId);
       },
     });
+  }
+
+  /** Ouvre le projet créé malgré un échec partiel, pour le compléter. */
+  openCreated(): void {
+    const id = this.createdId();
+    if (!id) return;
+    this.form.markAsPristine();
+    this.drafts.clear();
+    this.created.emit();
+    void this.router.navigate(['/tenant-workspace/modules/M01', this.segment(), id]);
   }
 }
