@@ -2,7 +2,10 @@
   <div class="section-head">
     <div>
       <h2>Lignes budgétaires</h2>
-      <p>Montants prévus, engagés et réalisés, par ligne et par devise.</p>
+      <p>
+        Vous saisissez le prévu. L’engagé et le payé se calculent seuls, à partir des dépenses
+        validées et payées dans « Gestion financière et comptable ».
+      </p>
     </div>
     @if (canManage() && !formOpen()) {
       <button nz-button nzType="primary" type="button" (click)="openCreate()">
@@ -24,7 +27,10 @@
         <span>Engagé</span><strong>{{ money(total.committed, total.currency) }}</strong>
       </div>
       <div>
-        <span>Réalisé</span><strong>{{ money(total.actual, total.currency) }}</strong>
+        <span>Payé</span><strong>{{ money(total.actual, total.currency) }}</strong>
+      </div>
+      <div>
+        <span>Disponible</span><strong>{{ money(total.available, total.currency) }}</strong>
       </div>
       <div class="rate">
         <span>Exécution</span><strong>{{ rate(total) }} %</strong>
@@ -37,23 +43,15 @@
     <form class="inline-form" [formGroup]="form" (ngSubmit)="save()">
       <label>
         Code
-        <input nz-input formControlName="code" placeholder="Ex. 1.1" />
+        <input nz-input formControlName="code" placeholder="Ex. B1" />
       </label>
-      <label>
-        Libellé
+      <label class="span-2">
+        Libellé *
         <input nz-input formControlName="label" placeholder="Ex. Formation des producteurs" />
       </label>
       <label>
-        Prévu
+        Montant prévu *
         <input nz-input type="number" min="0" formControlName="plannedAmount" />
-      </label>
-      <label>
-        Engagé
-        <input nz-input type="number" min="0" formControlName="committedAmount" />
-      </label>
-      <label>
-        Réalisé
-        <input nz-input type="number" min="0" formControlName="actualAmount" />
       </label>
       <label>
         Devise
@@ -83,7 +81,8 @@
           <th>Période</th>
           <th class="amount">Prévu</th>
           <th class="amount">Engagé</th>
-          <th class="amount">Réalisé</th>
+          <th class="amount">Payé</th>
+          <th class="amount">Disponible</th>
           @if (canManage()) {
             <th></th>
           }
@@ -96,8 +95,9 @@
             <td>{{ line.label }}</td>
             <td>{{ line.periodLabel || '—' }}</td>
             <td class="amount">{{ money(line.plannedAmount, line.currency) }}</td>
-            <td class="amount">{{ money(line.committedAmount, line.currency) }}</td>
-            <td class="amount">{{ money(line.actualAmount, line.currency) }}</td>
+            <td class="amount">{{ money(executed(line).committed, line.currency) }}</td>
+            <td class="amount">{{ money(executed(line).paid, line.currency) }}</td>
+            <td class="amount">{{ money(executed(line).available, line.currency) }}</td>
             @if (canManage()) {
               <td class="amount">
                 <button nz-button nzType="link" type="button" (click)="openEdit(line)">

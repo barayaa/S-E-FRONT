@@ -1,3 +1,6 @@
+import { catchError, of } from 'rxjs';
+import { ExpensesApiService } from '../../accounting/expenses-api.service';
+import type { BudgetLineExecution } from '../../accounting/expenses-api.model';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -22,6 +25,14 @@ interface CurrencyTotal {
   readonly planned: number;
   readonly committed: number;
   readonly actual: number;
+  readonly available: number;
+}
+
+/** Exécution d'une ligne, calculée par le serveur à partir des dépenses (M11). */
+interface LineFigures {
+  readonly committed: number;
+  readonly paid: number;
+  readonly available: number;
 }
 
 /**
@@ -41,6 +52,10 @@ export class ProjectBudgetTabComponent {
 
   readonly store = inject(ProjectStore);
   private readonly details = inject(ProjectDetailsService);
+  private readonly expenses = inject(ExpensesApiService);
+
+  /** Engagé, payé et disponible par ligne, relus depuis les dépenses. */
+  readonly execution = signal<ReadonlyMap<string, BudgetLineExecution>>(new Map());
 
   readonly lines = signal<readonly BudgetLine[]>([]);
   readonly loading = signal(false);
@@ -60,12 +75,15 @@ export class ProjectBudgetTabComponent {
         planned: 0,
         committed: 0,
         actual: 0,
+        available: 0,
       };
+      const figures = this.executed(line);
       byCurrency.set(line.currency, {
         ...total,
         planned: total.planned + line.plannedAmount,
-        committed: total.committed + (line.committedAmount ?? 0),
-        actual: total.actual + (line.actualAmount ?? 0),
+        committed: total.committed + figures.committed,
+        actual: total.actual + figures.paid,
+        available: total.available + figures.available,
       });
     }
     return [...byCurrency.values()];
@@ -78,8 +96,6 @@ export class ProjectBudgetTabComponent {
       validators: [Validators.required, Validators.maxLength(200)],
     }),
     plannedAmount: new FormControl<number | null>(null, [Validators.required, Validators.min(0)]),
-    committedAmount: new FormControl<number | null>(null, [Validators.min(0)]),
-    actualAmount: new FormControl<number | null>(null, [Validators.min(0)]),
     currency: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required, Validators.pattern(/^[A-Za-z]{3}$/)],
@@ -97,6 +113,11 @@ export class ProjectBudgetTabComponent {
   load(projectId = this.project().id): void {
     this.loading.set(true);
     this.error.set('');
+
+    this.expenses
+      .budgetExecution(projectId)
+      .pipe(catchError(() => of([] as BudgetLineExecution[])))
+      .subscribe((rows) => this.execution.set(new Map(rows.map((row) => [row.budgetLineId, row]))));
 
     this.details.getBudgetLines(projectId).subscribe({
       next: (lines) => {
@@ -122,8 +143,6 @@ export class ProjectBudgetTabComponent {
       code: line.code ?? '',
       label: line.label,
       plannedAmount: line.plannedAmount,
-      committedAmount: line.committedAmount,
-      actualAmount: line.actualAmount,
       currency: line.currency,
       periodLabel: line.periodLabel ?? '',
     });
@@ -140,9 +159,12 @@ export class ProjectBudgetTabComponent {
     if (this.form.invalid || this.saving()) return;
 
     const value = this.form.getRawValue();
+    // Engagé et payé ne se saisissent plus : ils viennent des dépenses.
     const input: BudgetLineInput = {
       ...value,
       plannedAmount: value.plannedAmount ?? 0,
+      committedAmount: null,
+      actualAmount: null,
     };
     const projectId = this.project().id;
     const line = this.editing();
@@ -178,7 +200,16 @@ export class ProjectBudgetTabComponent {
     }
   }
 
-  /** Part réalisée du prévu, en pourcentage. */
+  executed(line: BudgetLine): LineFigures {
+    const row = this.execution().get(line.id);
+    return {
+      committed: row?.committed ?? 0,
+      paid: row?.paid ?? 0,
+      available: row?.available ?? line.plannedAmount,
+    };
+  }
+
+  /** Part payée du prévu, en pourcentage. */
   rate(line: { planned: number; actual: number }): number {
     return line.planned > 0 ? Math.round((line.actual / line.planned) * 100) : 0;
   }
