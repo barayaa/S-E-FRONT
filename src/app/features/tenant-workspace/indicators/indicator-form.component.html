@@ -24,6 +24,7 @@
       <label>
         Code *
         <input nz-input formControlName="code" placeholder="Ex. IND-01" />
+        <small>Identifiant court et unique dans le projet.</small>
       </label>
       <label class="span-3">
         Intitulé *
@@ -32,6 +33,7 @@
           formControlName="title"
           placeholder="Ex. Nombre de producteurs formés aux bonnes pratiques"
         />
+        <small>Commencez par « Nombre de… » ou « % de… » : ce que l’on compte.</small>
       </label>
 
       <label>
@@ -41,6 +43,7 @@
             <option [value]="item.key">{{ item.value }}</option>
           }
         </select>
+        <small>L’étage de la chaîne mesuré : un indicateur de produit mesure un livrable.</small>
       </label>
       <label>
         Type
@@ -49,10 +52,15 @@
             <option [value]="item.key">{{ item.value }}</option>
           }
         </select>
+        <small
+          >Quantitatif : un nombre · Pourcentage : un % · Ratio : une division (kg/ha) · Qualitatif
+          : une appréciation.</small
+        >
       </label>
       <label class="span-2">
         Unité
         <input nz-input formControlName="unit" placeholder="Ex. producteurs, hectares, %" />
+        <small>Ce que l’on compte, pas combien. La cible (ex. 500) se saisit après.</small>
       </label>
 
       <label class="span-full">
@@ -63,6 +71,7 @@
           formControlName="definition"
           placeholder="Qui est compté, et à quelle condition. Ex. producteur ayant suivi au moins 2 sessions."
         ></textarea>
+        <small>La règle de comptage, pour que deux personnes comptent pareil.</small>
       </label>
     </div>
   </section>
@@ -84,10 +93,12 @@
       <label>
         Valeur de référence
         <input nz-input type="number" formControlName="baseline" placeholder="Ex. 0" />
+        <small>La valeur avant le projet ; souvent 0 pour un produit.</small>
       </label>
       <label>
         Date de référence
         <input nz-input type="date" formControlName="baselineDate" />
+        <small>La date de cette valeur, en général le démarrage du projet.</small>
       </label>
       <label class="span-2">
         Sens d’évolution souhaité
@@ -95,6 +106,9 @@
           <option value="INCREASE">Hausse : plus la valeur est haute, mieux c’est</option>
           <option value="DECREASE">Baisse : plus la valeur est basse, mieux c’est</option>
         </select>
+        <small
+          >Hausse pour « producteurs formés » ; baisse pour « % de ménages en insécurité ».</small
+        >
       </label>
     </div>
   </section>
@@ -117,7 +131,10 @@
             <option [value]="item.key">{{ item.value }}</option>
           }
         </select>
-        <small>Comment les mesures validées donnent la valeur atteinte.</small>
+        <small
+          >Somme : on additionne (T1 200 + T2 300 = 500) · Dernière mesure : pour un taux ou un
+          rendement.</small
+        >
       </label>
       <label>
         Fréquence de mesure
@@ -126,6 +143,7 @@
             <option [value]="item.key">{{ item.value }}</option>
           }
         </select>
+        <small>Tous les combien une mesure est saisie.</small>
       </label>
       <label>
         Responsable
@@ -135,6 +153,7 @@
             <option [value]="person.id">{{ person.name }}</option>
           }
         </select>
+        <small>La personne chargée de saisir les mesures.</small>
       </label>
 
       <label class="span-2">
@@ -144,6 +163,7 @@
           formControlName="source"
           placeholder="Ex. fiches de collecte des agents de terrain"
         />
+        <small>D’où vient le chiffre.</small>
       </label>
       <label class="span-2">
         Moyens de vérification
@@ -152,6 +172,7 @@
           formControlName="meansOfVerification"
           placeholder="Ex. feuilles de présence signées, rapports de formation"
         />
+        <small>La preuve qu’un auditeur ou un bailleur peut contrôler.</small>
       </label>
 
       @if (id) {

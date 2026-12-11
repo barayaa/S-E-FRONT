@@ -133,6 +133,12 @@
             <strong class="form-title">{{
               correcting() ? 'Corriger la mesure rejetée' : 'Nouvelle mesure'
             }}</strong>
+            <p class="form-help">
+              Une mesure, c’est ce qui a été <strong>réellement obtenu</strong> sur une période
+              écoulée (ex. 180 producteurs servis du 01/01 au 31/03). Elle est validée par un autre
+              responsable avant de compter. L’objectif à atteindre se saisit dans l’onglet « Cibles
+              ».
+            </p>
             @switch (measureType()) {
               @case ('QUALITATIVE') {
                 <label class="wide">
@@ -283,6 +289,11 @@
         @if (canTarget()) {
           <form class="inline-form" [formGroup]="targetForm" (ngSubmit)="addTarget()">
             <strong class="form-title">Nouvelle cible</strong>
+            <p class="form-help">
+              La cible, c’est la valeur <strong>à atteindre</strong> à la fin d’une période (ex. 500
+              producteurs à la fin du projet). Ajoutez une cible par année si le bailleur le demande
+              : 250 en 2027, 500 en 2028.
+            </p>
             <label>
               Période
               <select formControlName="periodType">
