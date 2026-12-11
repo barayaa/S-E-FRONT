@@ -10,8 +10,8 @@ connexion qui demande le code sur `MFA_REQUIRED` en gardant le mot de passe, str
 du projet déplaçable (détacher une composante, déplacer une sous-composante), courbe
 budgétaire dans la devise du projet.
 
-Suite : recette par l'utilisateur sur le backend local (`./start-backend.sh`, attention au
-chemin avec espace pour `pg_ctl -k`), connecteur Kobo/ODK (B43), puis M11 lot par lot.
+Suite : recette par l'utilisateur sur le backend local (`./start-backend.sh`),
+connecteur Kobo/ODK (B43), puis M11 lot par lot.
 
 ---
 
