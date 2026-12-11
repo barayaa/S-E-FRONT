@@ -97,10 +97,13 @@
         [nzDropdownMenu]="notifications"
         nzPlacement="bottomRight"
         aria-label="Consulter les notifications"
+        (nzVisibleChange)="$event && inbox.load()"
       >
         <binov-icon name="bell" />
-        @if (context.unreadNotifications()) {
-          <span class="notification-count">{{ context.unreadNotifications() }}</span>
+        @if (inbox.unreadCount()) {
+          <span class="notification-count">{{
+            inbox.unreadCount() > 99 ? '99+' : inbox.unreadCount()
+          }}</span>
         }</button
       ><button
         class="tenant-profile"
@@ -151,13 +154,36 @@
 </div>
 <nz-dropdown-menu #notifications="nzDropdownMenu"
   ><div class="tenant-notifications">
-    <binov-icon name="bell" /><strong>{{
-      context.unreadNotifications()
-        ? context.unreadNotifications() + ' notification(s) non lue(s)'
-        : 'Vous êtes à jour'
-    }}</strong>
-    <p>Les changements récents de votre organisation.</p>
-    <a routerLink="/tenant-workspace/notifications">Consulter les notifications</a>
+    <div class="inbox-head">
+      <strong>{{
+        inbox.unreadCount() ? inbox.unreadCount() + ' non lue(s)' : 'Vous êtes à jour'
+      }}</strong>
+      @if (inbox.unreadCount()) {
+        <button type="button" class="text-link" (click)="inbox.markAllRead()">
+          Tout marquer comme lu
+        </button>
+      }
+    </div>
+    <ul class="inbox-list">
+      @for (item of inbox.items().slice(0, 8); track item.id) {
+        <li>
+          <button type="button" [class.unread]="!item.readAt" (click)="inbox.open(item)">
+            <span class="inbox-title">{{ item.title }}</span>
+            @if (item.body) {
+              <span class="inbox-body">{{ item.body }}</span>
+            }
+            <span class="inbox-meta">{{ ago(item.createdAt) }}</span>
+          </button>
+        </li>
+      } @empty {
+        <li class="inbox-empty">
+          {{ inbox.loading() ? 'Chargement…' : 'Aucune notification pour le moment.' }}
+        </li>
+      }
+    </ul>
+    <a class="inbox-all" routerLink="/tenant-workspace/notifications"
+      >Voir toutes les notifications</a
+    >
   </div></nz-dropdown-menu
 >
 <nz-dropdown-menu #profile="nzDropdownMenu"

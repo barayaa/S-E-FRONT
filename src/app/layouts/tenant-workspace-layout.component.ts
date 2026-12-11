@@ -1,4 +1,5 @@
 import {
+  DestroyRef,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -22,6 +23,7 @@ import { EmptyStateComponent } from '../shared/components/empty-state/empty-stat
 import { LoadingStateComponent } from '../shared/components/loading-state/loading-state.component';
 import { TenantWorkspaceContext } from '../core/services/tenant-workspace-context';
 import { AuthSessionService } from '../core/services/auth-session.service';
+import { NotificationInboxService } from '../core/services/notification-inbox.service';
 
 @Component({
   selector: 'binov-tenant-workspace-layout',
@@ -44,6 +46,7 @@ import { AuthSessionService } from '../core/services/auth-session.service';
 })
 export class TenantWorkspaceLayoutComponent {
   readonly context = inject(TenantWorkspaceContext);
+  readonly inbox = inject(NotificationInboxService);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthSessionService);
   readonly collapsed = signal(false);
@@ -162,6 +165,7 @@ export class TenantWorkspaceLayoutComponent {
   /** Vrai quand l'utilisateur a choisi explicitement « Tous les projets » : on ne lui impose alors plus de projet. */
   private noProjectByChoice = false;
   constructor() {
+    this.inbox.watch(inject(DestroyRef));
     this.context.load();
     // Projet par défaut : les pages de modules s'ouvrent directement sur des données.
     effect(() => {
@@ -204,5 +208,15 @@ export class TenantWorkspaceLayoutComponent {
       this.context.clear();
       this.auth.logout().subscribe();
     }
+  }
+
+  /** Ancienneté lisible d'une notification : « il y a 5 min », « il y a 2 h », « il y a 3 j ». */
+  ago(date: string): string {
+    const minutes = Math.max(0, Math.round((Date.now() - new Date(date).getTime()) / 60_000));
+    if (minutes < 1) return 'à l’instant';
+    if (minutes < 60) return `il y a ${minutes} min`;
+    const hours = Math.round(minutes / 60);
+    if (hours < 24) return `il y a ${hours} h`;
+    return `il y a ${Math.round(hours / 24)} j`;
   }
 }
