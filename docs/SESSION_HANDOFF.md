@@ -1,3 +1,17 @@
+# Point de reprise — 11 décembre 2026 (connecteurs)
+
+B43 livré : connecteurs KoboToolbox / ODK Central.
+- Backend (`binov/retours-integration`, commit `ac7b9d8`, V78) : le serveur récupère les
+  soumissions (bouton ou toutes les 30 min), les crée soumises au nom de l'auteur du
+  connecteur ; jeton chiffré, jamais renvoyé ; HTTPS et adresse publique obligatoires.
+- Front : page Collecte → « Connecteurs Kobo / ODK » (`collection/connectors-panel.*`) :
+  créer, tester et relier les champs, synchroniser, suspendre, supprimer.
+- B41 côté front : un agent (`submission:read_own`) voit maintenant ses collectes.
+- Non testé contre un vrai serveur Kobo / ODK : à faire par l'utilisateur avec un compte
+  Kobo (jeton dans « Account settings ») ou un compte de service ODK Central.
+
+---
+
 # Point de reprise — 11 décembre 2026 (suite)
 
 Décision de l'utilisateur : on corrige nous-mêmes le backend sur la branche locale

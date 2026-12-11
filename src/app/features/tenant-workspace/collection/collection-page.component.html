@@ -5,6 +5,7 @@
   >
     @if (canImport() && project()) {
       <button nz-button (click)="importing.set(true)">Importer des données</button>
+      <button nz-button (click)="connecting.set(true)">Connecteurs Kobo / ODK</button>
     }
     @if (canCreateForm() && project()) {
       <button nz-button nzType="primary" (click)="openCreate()">
@@ -257,6 +258,21 @@
     </header>
     <div class="drawer-body">
       <binov-collection-import [forms]="forms()" [projectId]="current.id" (imported)="reload()" />
+    </div>
+  </aside>
+}
+
+@if (connecting() && project(); as current) {
+  <div class="backdrop" (click)="connecting.set(false)"></div>
+  <aside class="drawer wide" role="dialog" aria-label="Connecteurs KoboToolbox et ODK Central">
+    <header class="drawer-head">
+      <strong>Connecteurs KoboToolbox et ODK Central</strong>
+      <button type="button" class="close" aria-label="Fermer" (click)="connecting.set(false)">
+        ×
+      </button>
+    </header>
+    <div class="drawer-body">
+      <binov-connectors-panel [projectId]="current.id" [forms]="forms()" (imported)="reload()" />
     </div>
   </aside>
 }

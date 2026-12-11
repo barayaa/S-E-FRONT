@@ -1,0 +1,247 @@
+<p class="intro">
+  Reliez un formulaire KoboToolbox ou ODK Central à un formulaire BINOV publié. Le serveur récupère
+  les nouvelles soumissions à la demande ou toutes les 30 minutes ; elles arrivent soumises et
+  suivent le circuit de validation habituel.
+</p>
+
+@if (error()) {
+  <p class="notice-box is-error" role="alert">{{ error() }}</p>
+}
+@if (success()) {
+  <p class="notice-box is-success" role="status">{{ success() }}</p>
+}
+
+<!-- Formulaire de création ou de modification ------------------------------------------ -->
+@if (editing(); as current) {
+  <form class="connector-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <strong>{{ current === 'new' ? 'Nouveau connecteur' : 'Modifier le connecteur' }}</strong>
+
+    <label>
+      Nom
+      <input nz-input formControlName="name" placeholder="Ex. Enquête ménages Kobo" />
+    </label>
+
+    <label>
+      Plateforme
+      <select formControlName="provider" [attr.disabled]="current !== 'new' ? true : null">
+        @for (item of providerCodes; track item) {
+          <option [value]="item">{{ providers[item] }}</option>
+        }
+      </select>
+    </label>
+
+    <label>
+      Formulaire BINOV de destination
+      <select formControlName="formId">
+        @for (item of publishedForms(); track item.id) {
+          <option [value]="item.id">{{ item.code }} · {{ item.title }}</option>
+        } @empty {
+          <option value="">Aucun formulaire publié</option>
+        }
+      </select>
+    </label>
+
+    <label>
+      Adresse du serveur
+      <input nz-input formControlName="serverUrl" placeholder="https://kf.kobotoolbox.org" />
+    </label>
+
+    <label>
+      Formulaire source
+      <input nz-input formControlName="sourceRef" />
+      <small>{{ sourceHints[provider()] }}</small>
+    </label>
+
+    @if (provider() === 'ODK_CENTRAL') {
+      <label>
+        E-mail du compte de service
+        <input nz-input type="email" formControlName="username" autocomplete="off" />
+      </label>
+    }
+
+    <label>
+      {{ secretLabels[provider()] }}
+      <input
+        nz-input
+        type="password"
+        formControlName="secret"
+        autocomplete="new-password"
+        [placeholder]="current === 'new' ? '' : 'Inchangé si vide'"
+      />
+      <small>Conservé chiffré sur le serveur, jamais réaffiché.</small>
+    </label>
+
+    <label class="checkbox">
+      <input type="checkbox" formControlName="autoSync" />
+      Synchroniser automatiquement toutes les 30 minutes
+    </label>
+
+    <div class="row-actions">
+      <button nz-button type="button" (click)="cancelEdit()">Annuler</button>
+      <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">Enregistrer</button>
+    </div>
+  </form>
+} @else {
+  <div class="row-actions">
+    <button nz-button nzType="primary" type="button" (click)="openCreate()">
+      Nouveau connecteur
+    </button>
+  </div>
+}
+
+<!-- Correspondance des champs ----------------------------------------------------------- -->
+@if (mappingFor(); as connector) {
+  <section class="mapping">
+    <header>
+      <strong>Correspondance des champs · {{ connector.name }}</strong>
+      <small>Laissez « Automatique » : la question est reliée au champ de même identifiant.</small>
+    </header>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Question BINOV</th>
+          <th>Champ source</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (question of questions(); track question.questionId) {
+          <tr>
+            <td>
+              {{ question.label }}
+              <small>{{ question.questionId }}</small>
+            </td>
+            <td>
+              <select (change)="setMapping(question.questionId, $event)">
+                <option value="" [selected]="!mapping()[question.questionId]">Automatique</option>
+                @for (field of sourceFields(); track field.path) {
+                  <option
+                    [value]="field.path"
+                    [selected]="mapping()[question.questionId] === field.path"
+                  >
+                    {{ field.path
+                    }}{{ field.label && field.label !== field.path ? ' · ' + field.label : '' }}
+                  </option>
+                }
+              </select>
+            </td>
+          </tr>
+        }
+        @for (meta of metaFields; track meta) {
+          @if (meta !== 'id') {
+            <tr class="meta">
+              <td>{{ metaLabels[meta] }}</td>
+              <td>
+                <select (change)="setMapping('meta:' + meta, $event)">
+                  <option value="" [selected]="!mapping()['meta:' + meta]">Automatique</option>
+                  @for (field of sourceFields(); track field.path) {
+                    <option
+                      [value]="field.path"
+                      [selected]="mapping()['meta:' + meta] === field.path"
+                    >
+                      {{ field.path }}
+                    </option>
+                  }
+                </select>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+
+    <div class="row-actions">
+      <button nz-button type="button" (click)="closeMapping()">Fermer</button>
+      <button nz-button nzType="primary" type="button" [nzLoading]="busy()" (click)="saveMapping()">
+        Enregistrer la correspondance
+      </button>
+    </div>
+  </section>
+}
+
+<!-- Liste des connecteurs --------------------------------------------------------------- -->
+@if (loading()) {
+  <p class="empty">Chargement des connecteurs…</p>
+} @else {
+  @for (connector of connectors(); track connector.id) {
+    <article class="connector" [class.inactive]="!connector.active">
+      <div class="connector-head">
+        <div>
+          <strong>{{ connector.name }}</strong>
+          <small>
+            {{ providers[connector.provider] }} · {{ connector.sourceRef }} →
+            {{ formTitle(connector.formId) }}
+          </small>
+        </div>
+        <span class="status" [attr.data-status]="connector.lastStatus ?? 'NONE'">
+          {{ statusLabel(connector) }}
+        </span>
+      </div>
+
+      <p class="sync-line">
+        @if (connector.lastSyncAt) {
+          Dernière synchronisation le
+          {{ connector.lastSyncAt | displayDate: context.dateFormat() : context.timezone() }}
+          · {{ connector.lastMessage }}
+        } @else {
+          Aucune synchronisation pour le moment.
+        }
+        @if (connector.autoSync && connector.active) {
+          <span class="auto">Automatique</span>
+        }
+        @if (!connector.active) {
+          <span class="auto">Suspendu</span>
+        }
+      </p>
+
+      @if (lastSync()?.id === connector.id) {
+        @let result = lastSync()!.result;
+        <div class="sync-result" [attr.data-status]="result.status">
+          {{ result.fetched }} soumission(s) lue(s) : {{ result.imported }} importée(s),
+          {{ result.duplicates }} déjà présente(s), {{ result.errorCount }} en erreur.
+          @if (result.more) {
+            Il en reste : relancez la synchronisation.
+          }
+          @if (result.errors.length) {
+            <ul>
+              @for (item of result.errors; track $index) {
+                <li>{{ item }}</li>
+              }
+            </ul>
+          }
+        </div>
+      }
+
+      <div class="row-actions">
+        @if (connector.active) {
+          <button
+            nz-button
+            nzType="primary"
+            nzSize="small"
+            type="button"
+            [nzLoading]="busy()"
+            (click)="sync(connector)"
+          >
+            Synchroniser maintenant
+          </button>
+        }
+        <button nz-button nzSize="small" type="button" (click)="openMapping(connector)">
+          Tester et relier les champs
+        </button>
+        <button nz-button nzSize="small" type="button" (click)="openEdit(connector)">
+          Modifier
+        </button>
+        <button nz-button nzSize="small" type="button" (click)="toggleActive(connector)">
+          {{ connector.active ? 'Suspendre' : 'Réactiver' }}
+        </button>
+        <button nz-button nzSize="small" nzDanger type="button" (click)="remove(connector)">
+          Supprimer
+        </button>
+      </div>
+    </article>
+  } @empty {
+    @if (!editing()) {
+      <p class="empty">Aucun connecteur pour ce projet.</p>
+    }
+  }
+}

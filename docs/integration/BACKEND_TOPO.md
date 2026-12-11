@@ -211,5 +211,6 @@ Arbitrages retenus (pratique courante des outils de suivi-évaluation) :
 - **B35** : la coordination clôture les risques et vérifie les mesures (jamais les siennes) ;
   la direction supervise (lecture, carte, historique).
 
-Reste : **B43** (connecteur KoboToolbox / ODK Central côté serveur, à concevoir), et le module
-**M11** (la chaîne financière V72 reste hors cadrage).
+| `ac7b9d8` | B43 connecteurs KoboToolbox / ODK Central (V78) |
+
+Reste : le module **M11** (la chaîne financière V72 reste hors cadrage).

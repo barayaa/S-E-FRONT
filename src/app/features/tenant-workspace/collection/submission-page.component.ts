@@ -362,7 +362,8 @@ export class SubmissionPageComponent {
   }
 
   private loadHistory(id: string): void {
-    if (!this.session.has('submission:read')) return;
+    const canRead = this.session.has('submission:read') || this.session.has('submission:read_own');
+    if (!canRead) return;
     this.api
       .history(id)
       .pipe(catchError(() => of([] as SubmissionEvent[])))

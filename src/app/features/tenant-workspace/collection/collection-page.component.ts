@@ -28,6 +28,7 @@ import {
 } from './collection-api.model';
 import { CollectionApiService } from './collection-api.service';
 import { CollectionImportComponent } from './collection-import.component';
+import { ConnectorsPanelComponent } from './connectors-panel.component';
 
 type View = 'forms' | 'submissions';
 type SubmissionFilter = SubmissionStatus | 'todo' | 'all';
@@ -45,6 +46,7 @@ type SubmissionFilter = SubmissionStatus | 'todo' | 'all';
     IconComponent,
     PageHeaderComponent,
     CollectionImportComponent,
+    ConnectorsPanelComponent,
   ],
   templateUrl: './collection-page.component.html',
   styleUrl: './collection-page.scss',
@@ -68,6 +70,8 @@ export class CollectionPageComponent {
   readonly error = signal('');
   readonly creating = signal(false);
   readonly importing = signal(false);
+  /** Panneau des connecteurs KoboToolbox / ODK Central (B43). */
+  readonly connecting = signal(false);
 
   readonly view = signal<View>('forms');
   readonly filter = signal<SubmissionFilter>('todo');
@@ -91,7 +95,10 @@ export class CollectionPageComponent {
   readonly canImport = computed(() => this.session.has('import:collections'));
   readonly canDesign = computed(() => this.session.has('form:update'));
   readonly canCollect = computed(() => this.session.has('submission:create'));
-  readonly canReadSubmissions = computed(() => this.session.has('submission:read'));
+  /** B41 : un agent lit ses propres collectes (le serveur filtre). */
+  readonly canReadSubmissions = computed(
+    () => this.session.has('submission:read') || this.session.has('submission:read_own'),
+  );
   readonly canVerify = computed(() => this.session.has('submission:validate_supervisor'));
   readonly canValidate = computed(() => this.session.has('submission:validate'));
 

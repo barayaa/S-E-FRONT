@@ -3,6 +3,10 @@ import { map, type Observable } from 'rxjs';
 import { apiNumber } from '../../../core/models/api-response';
 import { ApiClient } from '../../../core/services/api-client';
 import type {
+  Connector,
+  ConnectorInput,
+  ConnectorSyncResult,
+  SourceField,
   Answers,
   ImportJob,
   PublishedForm,
@@ -220,6 +224,33 @@ export class CollectionApiService {
         questions: questionsOf(raw.schemaJson),
       })),
     );
+  }
+
+  // Connecteurs KoboToolbox / ODK Central ---------------------------------------------------
+
+  connectors(projectId: string): Observable<Connector[]> {
+    return this.api.get<Connector[]>(`/projects/${projectId}/connectors`);
+  }
+
+  createConnector(projectId: string, input: ConnectorInput): Observable<Connector> {
+    return this.api.post<Connector>(`/projects/${projectId}/connectors`, input);
+  }
+
+  updateConnector(id: string, input: ConnectorInput): Observable<Connector> {
+    return this.api.patch<Connector>(`/connectors/${id}`, input);
+  }
+
+  deleteConnector(id: string): Observable<unknown> {
+    return this.api.delete(`/connectors/${id}`);
+  }
+
+  /** Teste la connexion et liste les champs du formulaire source. */
+  sourceFields(id: string): Observable<SourceField[]> {
+    return this.api.get<SourceField[]>(`/connectors/${id}/source-fields`);
+  }
+
+  syncConnector(id: string): Observable<ConnectorSyncResult> {
+    return this.api.post<ConnectorSyncResult>(`/connectors/${id}/sync`, {});
   }
 
   // Pièces jointes des réponses -------------------------------------------------------------

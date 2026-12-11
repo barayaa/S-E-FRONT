@@ -37,7 +37,7 @@ const MODULES: Record<
     export: ['indicator:export'],
   },
   M04: {
-    read: ['form:read', 'submission:read'],
+    read: ['form:read', 'submission:read', 'submission:read_own'],
     create: ['form:create', 'submission:create'],
     update: ['form:update', 'submission:correct'],
     validate: ['submission:validate', 'form:validate'],

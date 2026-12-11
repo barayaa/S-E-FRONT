@@ -1,0 +1,211 @@
+// Panneau des connecteurs KoboToolbox / ODK Central. ------------------------------------------
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.intro {
+  margin: 0;
+  font-size: 13px;
+  color: #475569;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.empty {
+  margin: 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+// Formulaire -----------------------------------------------------------------------------------
+
+.connector-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #e3e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12.5px;
+    font-weight: 650;
+    color: #334155;
+  }
+
+  label.checkbox {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+  }
+
+  select {
+    height: 34px;
+    padding: 0 8px;
+    border: 1px solid #d9dee7;
+    border-radius: 6px;
+    background: #fff;
+  }
+
+  small {
+    font-size: 11.5px;
+    font-weight: 400;
+    color: #64748b;
+  }
+}
+
+// Correspondance des champs ----------------------------------------------------------------
+
+.mapping {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid #c7d7f5;
+  border-radius: 8px;
+  background: #f5f8ff;
+
+  header {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    small {
+      font-size: 12px;
+      color: #64748b;
+    }
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+
+  th,
+  td {
+    padding: 6px 8px;
+    border-bottom: 1px solid #e3e8f0;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  td small {
+    display: block;
+    color: #64748b;
+  }
+
+  tr.meta td:first-child {
+    font-style: italic;
+    color: #475569;
+  }
+
+  select {
+    width: 100%;
+    height: 30px;
+    border: 1px solid #d9dee7;
+    border-radius: 6px;
+    background: #fff;
+  }
+}
+
+// Liste ----------------------------------------------------------------------------------------
+
+.connector {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid #e3e8f0;
+  border-left: 3px solid #1f5fd6;
+  border-radius: 8px;
+  background: #fff;
+
+  &.inactive {
+    border-left-color: #94a3b8;
+    background: #f8fafc;
+  }
+}
+
+.connector-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+
+  small {
+    display: block;
+    font-size: 12px;
+    color: #64748b;
+  }
+}
+
+.status {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 650;
+  background: #eef2f7;
+  color: #475569;
+
+  &[data-status='SUCCESS'] {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  &[data-status='PARTIAL'] {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  &[data-status='FAILED'] {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+}
+
+.sync-line {
+  margin: 0;
+  font-size: 12.5px;
+  color: #475569;
+
+  .auto {
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #eef2f7;
+    font-size: 11px;
+  }
+}
+
+.sync-result {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #f0fdf4;
+  font-size: 12.5px;
+
+  &[data-status='PARTIAL'] {
+    background: #fffbeb;
+  }
+
+  &[data-status='FAILED'] {
+    background: #fef2f2;
+  }
+
+  ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+  }
+}

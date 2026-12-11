@@ -277,3 +277,69 @@ export function sectionsOf(questions: readonly Question[]) {
   }
   return groups;
 }
+
+// Connecteurs KoboToolbox / ODK Central (B43) ------------------------------------------------
+
+export type ConnectorProvider = 'KOBO' | 'ODK_CENTRAL';
+
+export const CONNECTOR_PROVIDERS: Readonly<Record<ConnectorProvider, string>> = {
+  KOBO: 'KoboToolbox',
+  ODK_CENTRAL: 'ODK Central',
+};
+
+export type ConnectorSyncStatus = 'SUCCESS' | 'PARTIAL' | 'FAILED';
+
+/** Connecteur tel que renvoyé par le serveur : le secret n'est jamais relu (`hasSecret`). */
+export interface Connector {
+  readonly id: string;
+  readonly projectId: string;
+  readonly formId: string;
+  readonly name: string;
+  readonly provider: ConnectorProvider;
+  readonly serverUrl: string;
+  readonly sourceRef: string;
+  readonly username: string | null;
+  readonly hasSecret: boolean;
+  /** questionId -> chemin source, plus meta:date, meta:respondent, meta:latitude, meta:longitude. */
+  readonly fieldMapping: Readonly<Record<string, string>>;
+  readonly active: boolean;
+  readonly autoSync: boolean;
+  readonly lastSyncAt: string | null;
+  readonly lastStatus: ConnectorSyncStatus | null;
+  readonly lastMessage: string | null;
+  readonly lastImported: number;
+  readonly lastDuplicates: number;
+  readonly lastErrors: number;
+  readonly version: number;
+}
+
+export interface ConnectorInput {
+  readonly formId?: string;
+  readonly name?: string;
+  readonly provider?: ConnectorProvider;
+  readonly serverUrl?: string;
+  readonly sourceRef?: string;
+  readonly username?: string;
+  /** Absent ou vide en modification : secret conservé. */
+  readonly secret?: string;
+  readonly fieldMapping?: Readonly<Record<string, string>>;
+  readonly active?: boolean;
+  readonly autoSync?: boolean;
+  readonly resetCursor?: boolean;
+}
+
+export interface SourceField {
+  readonly path: string;
+  readonly label: string;
+  readonly type: string;
+}
+
+export interface ConnectorSyncResult {
+  readonly status: ConnectorSyncStatus;
+  readonly fetched: number;
+  readonly imported: number;
+  readonly duplicates: number;
+  readonly errorCount: number;
+  readonly errors: readonly string[];
+  readonly more: boolean;
+}
