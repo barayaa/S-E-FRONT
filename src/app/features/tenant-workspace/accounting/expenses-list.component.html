@@ -82,18 +82,10 @@
               {{ amount(expense.amount ?? expense.estimatedAmount) }} {{ expense.currency }}
             </td>
             <td>
-              <span
-                class="status"
-                [attr.data-status]="
-                  expense.status === 'PAID' ||
-                  expense.status === 'CLOSED' ||
-                  expense.status === 'SETTLED'
-                    ? 'POSTED'
-                    : expense.status
-                "
-              >
-                {{ statusLabels[expense.status] }}
-              </span>
+              <binov-status-badge
+                [label]="statusLabels[expense.status]"
+                [tone]="tone(expense.status)"
+              />
             </td>
             <td>
               {{ expense.updatedAt | displayDate: context.dateFormat() : context.timezone() }}

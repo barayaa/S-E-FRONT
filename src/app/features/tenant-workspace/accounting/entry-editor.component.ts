@@ -8,6 +8,7 @@ import { forkJoin, type Observable } from 'rxjs';
 import { ApiError } from '../../../core/models/api-response';
 import { TenantWorkspaceContext } from '../../../core/services/tenant-workspace-context';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
+import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
 import type { Account, Entry, EntryInput, Journal } from './accounting-api.model';
 import { AccountingApiService } from './accounting-api.service';
@@ -39,6 +40,7 @@ const BASE = '/tenant-workspace/modules/M11';
     NzInputModule,
     PageHeaderComponent,
     DisplayDatePipe,
+    StatusBadgeComponent,
   ],
   templateUrl: './entry-editor.component.html',
   styleUrls: ['../workspace-common.scss', './accounting.scss', './entry-editor.scss'],

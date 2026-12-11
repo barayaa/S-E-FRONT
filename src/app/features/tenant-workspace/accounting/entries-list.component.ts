@@ -10,6 +10,7 @@ import { Router } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { ApiError } from '../../../core/models/api-response';
 import { TenantWorkspaceContext } from '../../../core/services/tenant-workspace-context';
+import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
 import type { Entry, EntryStatus, Journal } from './accounting-api.model';
 import { AccountingApiService } from './accounting-api.service';
@@ -20,7 +21,7 @@ import { amount, defaultRange } from './accounting-format';
   selector: 'binov-entries-list',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NzButtonModule, DisplayDatePipe],
+  imports: [NzButtonModule, DisplayDatePipe, StatusBadgeComponent],
   templateUrl: './entries-list.component.html',
   styleUrls: ['../workspace-common.scss', './accounting.scss'],
 })

@@ -15,6 +15,7 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import type { Observable } from 'rxjs';
 import { ApiError } from '../../../core/models/api-response';
 import { TenantWorkspaceContext } from '../../../core/services/tenant-workspace-context';
+import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
 import {
   CONNECTOR_PROVIDERS,
@@ -49,7 +50,13 @@ const SECRET_LABELS: Record<ConnectorProvider, string> = {
   selector: 'binov-connectors-panel',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, NzButtonModule, NzInputModule, DisplayDatePipe],
+  imports: [
+    ReactiveFormsModule,
+    NzButtonModule,
+    NzInputModule,
+    DisplayDatePipe,
+    StatusBadgeComponent,
+  ],
   templateUrl: './connectors-panel.component.html',
   styleUrl: './connectors-panel.scss',
 })
@@ -300,6 +307,19 @@ export class ConnectorsPanelComponent {
         this.error.set(ApiError.from(error).message);
       },
     });
+  }
+
+  statusTone(connector: Connector): 'success' | 'warning' | 'danger' | 'neutral' {
+    switch (connector.lastStatus) {
+      case 'SUCCESS':
+        return 'success';
+      case 'PARTIAL':
+        return 'warning';
+      case 'FAILED':
+        return 'danger';
+      default:
+        return 'neutral';
+    }
   }
 
   statusLabel(connector: Connector): string {

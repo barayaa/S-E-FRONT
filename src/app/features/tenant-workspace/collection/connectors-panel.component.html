@@ -173,9 +173,7 @@
             {{ formTitle(connector.formId) }}
           </small>
         </div>
-        <span class="status" [attr.data-status]="connector.lastStatus ?? 'NONE'">
-          {{ statusLabel(connector) }}
-        </span>
+        <binov-status-badge [label]="statusLabel(connector)" [tone]="statusTone(connector)" />
       </div>
 
       <p class="sync-line">
@@ -196,7 +194,12 @@
 
       @if (lastSync()?.id === connector.id) {
         @let result = lastSync()!.result;
-        <div class="sync-result" [attr.data-status]="result.status">
+        <div
+          class="notice-box"
+          [class.is-success]="result.status === 'SUCCESS'"
+          [class.is-info]="result.status === 'PARTIAL'"
+          [class.is-error]="result.status === 'FAILED'"
+        >
           {{ result.fetched }} soumission(s) lue(s) : {{ result.imported }} importée(s),
           {{ result.duplicates }} déjà présente(s), {{ result.errorCount }} en erreur.
           @if (result.more) {

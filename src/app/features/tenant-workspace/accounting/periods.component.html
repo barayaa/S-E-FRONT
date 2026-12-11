@@ -22,9 +22,10 @@
         <tr>
           <td>{{ label(period.year, period.month) }}</td>
           <td>
-            <span class="status" [attr.data-status]="period.status">
-              {{ period.status === 'OPEN' ? 'Ouvert' : 'Clôturé' }}
-            </span>
+            <binov-status-badge
+              [label]="period.status === 'OPEN' ? 'Ouvert' : 'Clôturé'"
+              [tone]="period.status === 'OPEN' ? 'info' : 'neutral'"
+            />
           </td>
           <td>
             {{

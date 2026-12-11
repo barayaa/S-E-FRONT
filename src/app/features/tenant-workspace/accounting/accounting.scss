@@ -13,16 +13,16 @@
     gap: 4px;
     font-size: 12px;
     font-weight: 650;
-    color: #475569;
+    color: var(--binov-text-secondary);
   }
 
   select,
   input {
-    height: 34px;
+    height: 36px;
     padding: 0 8px;
-    border: 1px solid #d9dee7;
+    border: 1px solid var(--binov-border);
     border-radius: 6px;
-    background: #fff;
+    background: var(--binov-surface);
   }
 }
 
@@ -35,7 +35,7 @@
   th,
   td {
     padding: 7px 10px;
-    border-bottom: 1px solid #e8edf3;
+    border-bottom: 1px solid var(--binov-border);
     text-align: left;
     vertical-align: top;
   }
@@ -43,10 +43,10 @@
   th {
     font-size: 11.5px;
     font-weight: 700;
-    color: #64748b;
+    color: var(--binov-text-secondary);
     text-transform: uppercase;
     letter-spacing: 0.02em;
-    background: #f8fafc;
+    background: var(--binov-background);
   }
 
   .num {
@@ -62,52 +62,27 @@
 
   tfoot td {
     font-weight: 700;
-    background: #f1f5f9;
+    background: var(--binov-muted);
   }
 
   tr.class-head td {
     padding-top: 12px;
     font-weight: 700;
-    color: #1f5fd6;
-    background: #fff;
+    color: var(--binov-primary);
+    background: var(--binov-surface);
   }
 
   tr.clickable {
     cursor: pointer;
 
     &:hover {
-      background: #f5f8ff;
+      background: var(--binov-muted);
     }
   }
 
   small {
     display: block;
-    color: #64748b;
-  }
-}
-
-.status {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 650;
-  background: #fef3c7;
-  color: #92400e;
-
-  &[data-status='POSTED'] {
-    background: #dcfce7;
-    color: #166534;
-  }
-
-  &[data-status='CLOSED'] {
-    background: #e2e8f0;
-    color: #334155;
-  }
-
-  &.reversed {
-    background: #fee2e2;
-    color: #991b1b;
+    color: var(--binov-text-secondary);
   }
 }
 
@@ -120,16 +95,16 @@
 .empty {
   padding: 16px;
   font-size: 13px;
-  color: #64748b;
+  color: var(--binov-text-secondary);
 }
 
 .balance-ok {
-  color: #166534;
+  color: var(--binov-success);
   font-weight: 650;
 }
 
 .balance-gap {
-  color: #b91c1c;
+  color: var(--binov-error);
   font-weight: 650;
 }
 

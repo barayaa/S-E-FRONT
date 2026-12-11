@@ -83,3 +83,15 @@ Navigation et header allégés, surtitres génériques retirés, typographie des
 plus lisible, cartes de catalogue compactes sans versions décoratives, formulaires
 conservés avec des libellés plus courts. Les versions de modules, données métier,
 restent consultables dans leur rubrique dédiée. Aucune recette navigateur par l’agent.
+
+## Finances et comptabilité (M11) — 11 décembre 2026
+
+Mêmes briques que les autres modules de l'espace : PageHeader, onglets `pill-tabs` portés
+par l'adresse (`?vue=`), surfaces blanches, `notice-box` pour les messages, StatusBadge
+pour tous les états (écriture, période, dépense, connecteur), variables `--binov-*` pour
+les couleurs, champs et boutons de 36 px. Les tableaux comptables (`ledger-table`) sont
+denses, chiffres alignés à droite en chiffres tabulaires. Les écrans de travail suivent
+une logique unique : une liste filtrable (corbeille « À traiter par moi » par défaut), une
+fiche détaillée, et un panneau « À faire » qui ne montre que les actions permises par le
+serveur. Messages serveur rédigés en français accentué. La recette visuelle reste à
+l'utilisateur.

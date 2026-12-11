@@ -9,11 +9,13 @@ import {
 import { Router } from '@angular/router';
 import { ApiError } from '../../../core/models/api-response';
 import { TenantWorkspaceContext } from '../../../core/services/tenant-workspace-context';
+import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
 import { amount } from './accounting-format';
 import {
   EXPENSE_KINDS,
   EXPENSE_STATUSES,
+  expenseTone,
   type Expense,
   type ExpenseKind,
   type ExpenseStatus,
@@ -28,7 +30,7 @@ import { ExpensesApiService } from './expenses-api.service';
   selector: 'binov-expenses-list',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DisplayDatePipe],
+  imports: [DisplayDatePipe, StatusBadgeComponent],
   templateUrl: './expenses-list.component.html',
   styleUrls: ['../workspace-common.scss', './accounting.scss'],
 })
@@ -42,6 +44,7 @@ export class ExpensesListComponent {
   readonly statuses = Object.entries(EXPENSE_STATUSES) as [ExpenseStatus, string][];
   readonly kindLabels = EXPENSE_KINDS;
   readonly statusLabels = EXPENSE_STATUSES;
+  readonly tone = expenseTone;
 
   readonly expenses = signal<readonly Expense[]>([]);
   readonly loading = signal(false);

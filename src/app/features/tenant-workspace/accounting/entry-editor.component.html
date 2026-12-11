@@ -24,9 +24,10 @@
   } @else {
     @if (entry(); as current) {
       <section class="surface entry-facts">
-        <span class="status" [attr.data-status]="current.status">
-          {{ current.status === 'POSTED' ? 'Validée' : 'Brouillon' }}
-        </span>
+        <binov-status-badge
+          [label]="current.status === 'POSTED' ? 'Validée' : 'Brouillon, à valider'"
+          [tone]="current.status === 'POSTED' ? 'success' : 'warning'"
+        />
         <span>
           Saisie le {{ current.createdAt | displayDate: context.dateFormat() : context.timezone() }}
         </span>

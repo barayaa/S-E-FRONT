@@ -60,11 +60,11 @@
             <td class="num">{{ amount(entry.totalDebit) }} {{ entry.currency }}</td>
             <td>
               @if (entry.reversedBy) {
-                <span class="status reversed">Extournée</span>
+                <binov-status-badge label="Extournée" tone="danger" />
+              } @else if (entry.status === 'POSTED') {
+                <binov-status-badge label="Validée" tone="success" />
               } @else {
-                <span class="status" [attr.data-status]="entry.status">
-                  {{ entry.status === 'POSTED' ? 'Validée' : 'Brouillon' }}
-                </span>
+                <binov-status-badge label="Brouillon, à valider" tone="warning" />
               }
             </td>
           </tr>

@@ -3,6 +3,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { ApiError } from '../../../core/models/api-response';
 import { AuthSessionService } from '../../../core/services/auth-session.service';
 import { TenantWorkspaceContext } from '../../../core/services/tenant-workspace-context';
+import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
 import type { FiscalPeriod } from './accounting-api.model';
 import { AccountingApiService } from './accounting-api.service';
@@ -16,7 +17,7 @@ import { periodLabel } from './accounting-format';
   selector: 'binov-periods',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NzButtonModule, DisplayDatePipe],
+  imports: [NzButtonModule, DisplayDatePipe, StatusBadgeComponent],
   templateUrl: './periods.component.html',
   styleUrls: ['../workspace-common.scss', './accounting.scss'],
 })

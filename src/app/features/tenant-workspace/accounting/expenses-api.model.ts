@@ -235,6 +235,13 @@ export interface Supplier {
   readonly active: boolean;
 }
 
+/** Ton du badge d'état : terminé, en cours, ou neutre (brouillon, annulé). */
+export function expenseTone(status: ExpenseStatus): 'success' | 'info' | 'neutral' {
+  if (status === 'PAID' || status === 'CLOSED' || status === 'SETTLED') return 'success';
+  if (status === 'DRAFT' || status === 'CANCELLED') return 'neutral';
+  return 'info';
+}
+
 export const PAYMENT_METHODS: Readonly<Record<string, string>> = {
   TRANSFER: 'Virement',
   CHEQUE: 'Chèque',
