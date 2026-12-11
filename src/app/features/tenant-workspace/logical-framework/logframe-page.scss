@@ -70,7 +70,8 @@
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
     'text actions'
-    'steps steps';
+    'steps steps'
+    'checks checks';
   gap: 16px 20px;
   align-items: center;
   position: relative;
@@ -498,5 +499,43 @@
   .narrative,
   .objective-form {
     grid-template-columns: 1fr;
+  }
+}
+
+.submission-checks {
+  grid-area: checks;
+  padding: 12px 14px;
+  border: 1px solid #e3e8f0;
+  border-radius: 6px;
+  background: #fff;
+
+  strong {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 4px 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    gap: 8px;
+    font-size: 12px;
+    color: #b45309;
+
+    span {
+      font-weight: 700;
+    }
+
+    &.ok {
+      color: #166534;
+    }
   }
 }

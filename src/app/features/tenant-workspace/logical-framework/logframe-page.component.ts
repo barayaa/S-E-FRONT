@@ -19,6 +19,7 @@ import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
 import { TenantAdministrationStore } from '../administration/tenant-administration.store';
 import { LogframeInspectorComponent } from './logframe-inspector.component';
 import {
+  submissionChecks,
   HISTORY_LABELS,
   LEVELS,
   STATUS_LABELS,
@@ -120,6 +121,13 @@ export class LogframePageComponent {
 
   readonly tree = computed(() => buildTree(this.logframe()?.results ?? []));
   readonly hasImpact = computed(() => this.tree().length > 0);
+
+  /** Liste de contrôle affichée tant que la version est un brouillon. */
+  readonly checks = computed(() =>
+    this.isDraft() ? submissionChecks(this.logframe()?.results ?? []) : [],
+  );
+  readonly ready = computed(() => this.checks().every((check) => check.ok));
+  readonly missing = computed(() => this.checks().filter((check) => !check.ok).length);
   readonly counts = computed(() => {
     const results = this.logframe()?.results ?? [];
     return (Object.keys(LEVELS) as LogframeLevel[]).map((level) => ({

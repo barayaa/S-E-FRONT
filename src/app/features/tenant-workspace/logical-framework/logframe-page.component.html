@@ -91,7 +91,13 @@
       </ol>
       <div class="workflow-actions">
         @if (canSubmit()) {
-          <button nz-button nzType="primary" [disabled]="busy() || !hasImpact()" (click)="submit()">
+          <button
+            nz-button
+            nzType="primary"
+            [disabled]="busy() || !ready()"
+            [title]="ready() ? '' : 'Complétez les points de la liste avant de soumettre.'"
+            (click)="submit()"
+          >
             Soumettre pour validation
           </button>
         }
@@ -120,6 +126,26 @@
           </button>
         }
       </div>
+
+      @if (canSubmit() && checks().length) {
+        <div class="submission-checks">
+          <strong>
+            @if (ready()) {
+              Prêt pour la soumission.
+            } @else {
+              Avant de soumettre : {{ missing() }} point(s) à compléter.
+            }
+          </strong>
+          <ul>
+            @for (check of checks(); track check.label) {
+              <li [class.ok]="check.ok">
+                <span aria-hidden="true">{{ check.ok ? '✓' : '!' }}</span>
+                {{ check.label }}
+              </li>
+            }
+          </ul>
+        </div>
+      }
     </section>
 
     <!-- Onglets ----------------------------------------------------------------------------- -->

@@ -1,3 +1,4 @@
+import { inject, provideEnvironmentInitializer } from '@angular/core';
 import type { Routes } from '@angular/router';
 import { provideNotConnected } from './data-source.providers';
 import { tenantAccessGuard, tenantUnsavedGuard } from './administration/tenant-access.guard';
@@ -25,6 +26,9 @@ export const TENANT_WORKSPACE_ROUTES: Routes = [
       TenantAdministrationStore,
       { provide: PROJECT_REPOSITORY, useClass: HttpProjectRepository },
       ProjectStore,
+      // La liste des projets est chargée dès l'ouverture de l'espace, quelle que soit la page :
+      // sinon un rechargement direct d'un module (ex. M02) n'a aucun projet à proposer.
+      provideEnvironmentInitializer(() => inject(ProjectStore)),
       ProjectDraftService,
 
       // En attente de leur tranche d'intégration (absents du menu).

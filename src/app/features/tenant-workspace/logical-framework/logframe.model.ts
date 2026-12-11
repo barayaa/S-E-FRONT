@@ -200,3 +200,53 @@ export const HISTORY_LABELS: Readonly<Record<string, string>> = {
   LOGFRAME_RESULT_OBJECTIVES_LINKED: 'Objectifs rattachés',
   LOGFRAME_RESULT_OBJECTIVE_UNLINKED: 'Objectif détaché',
 };
+
+/** Point de la liste de contrôle avant soumission. */
+export interface SubmissionCheck {
+  readonly label: string;
+  readonly ok: boolean;
+}
+
+/**
+ * Reprend les règles de soumission du serveur, pour les montrer avant le clic : un impact,
+ * des effets reliés à l'impact, chaque effet avec un produit, chaque produit avec un
+ * indicateur et des sources de vérification, et au moins une hypothèse.
+ */
+export function submissionChecks(results: readonly LogframeResult[]): SubmissionCheck[] {
+  const impacts = results.filter((item) => item.level === 'IMPACT');
+  const effects = results.filter((item) => item.level === 'EFFET');
+  const products = results.filter((item) => item.level === 'PRODUIT');
+  const impactId = impacts[0]?.id;
+  const name = (item: LogframeResult) => `« ${item.code || item.title} »`;
+
+  const checks: SubmissionCheck[] = [
+    { label: 'Un impact (et un seul)', ok: impacts.length === 1 },
+    {
+      label: 'Au moins un effet, relié à l’impact',
+      ok: effects.length > 0 && effects.every((item) => item.parentResultId === impactId),
+    },
+    {
+      label: 'Chaque effet a au moins un produit',
+      ok:
+        effects.length > 0 &&
+        effects.every((effect) => products.some((item) => item.parentResultId === effect.id)),
+    },
+  ];
+
+  for (const product of products) {
+    checks.push({
+      label: `Produit ${name(product)} : au moins un indicateur`,
+      ok: product.indicatorIds.length > 0,
+    });
+    checks.push({
+      label: `Produit ${name(product)} : sources de vérification`,
+      ok: !!product.verificationSources?.trim(),
+    });
+  }
+
+  checks.push({
+    label: 'Au moins une hypothèse ou condition externe',
+    ok: results.some((item) => item.assumptions.length > 0),
+  });
+  return checks;
+}

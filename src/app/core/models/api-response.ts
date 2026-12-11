@@ -122,6 +122,12 @@ export class ApiError extends Error {
       (body.fieldErrors ?? []).map((item) => [item.field, item.message]),
     );
     // Les messages métier (400/409/403) du backend sont rédigés pour l'utilisateur ; les 5xx restent génériques.
+    // Une erreur de validation sans détail utile reprend les messages des champs, plus parlants.
+    const fieldMessages = (body.fieldErrors ?? []).map((item) => item.message).filter(Boolean);
+    if (code === 'VALIDATION_ERROR' && fieldMessages.length) {
+      const text = fieldMessages.map((item) => item.charAt(0).toUpperCase() + item.slice(1));
+      return new ApiError(error.status, code, text.join(' · ') + '.', fields, body.requestId);
+    }
     const message =
       error.status < 500 &&
       body.detail &&

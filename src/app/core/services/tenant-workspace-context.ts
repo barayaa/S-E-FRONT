@@ -49,6 +49,9 @@ const EMPTY_DIRECTORY: ProjectDirectoryState = { tenantId: '', projects: [], ref
  * droits d'affichage et projet actif. Tout est vidé lorsque l'utilisateur change,
  * et les réponses arrivées après ce changement sont ignorées.
  */
+/** Projet choisi, gardé pour la session de l'onglet (une clé par organisation). */
+const SELECTED_PROJECT_KEY = 'binov.selectedProject.';
+
 @Injectable()
 export class TenantWorkspaceContext {
   private readonly auth = inject(AuthSessionService);
@@ -248,10 +251,14 @@ export class TenantWorkspaceContext {
     if (tenantId !== this.selectedId()) return;
 
     this.projectDirectory.set({ tenantId, projects, referenceIds });
-    const stillVisible = projects.some(
-      (project) => project.id === this.selectedProjectId() && !project.archived,
-    );
-    if (!stillVisible) this.selectedProjectId.set('');
+    const visible = (id: string) =>
+      !!id && projects.some((project) => project.id === id && !project.archived);
+    if (visible(this.selectedProjectId())) return;
+
+    // Après un rechargement : le projet choisi avant, sinon le premier projet disponible.
+    const remembered = sessionStorage.getItem(SELECTED_PROJECT_KEY + tenantId) ?? '';
+    const fallback = projects.find((project) => !project.archived)?.id ?? '';
+    this.selectedProjectId.set(visible(remembered) ? remembered : fallback);
   }
 
   projectReferenceInUse(id: string): boolean {
@@ -266,6 +273,11 @@ export class TenantWorkspaceContext {
     if (changing && this.projectChangeGuard && !this.projectChangeGuard()) return false;
 
     this.selectedProjectId.set(id);
+    const tenantId = this.selectedId();
+    if (tenantId) {
+      if (id) sessionStorage.setItem(SELECTED_PROJECT_KEY + tenantId, id);
+      else sessionStorage.removeItem(SELECTED_PROJECT_KEY + tenantId);
+    }
     return true;
   }
 
