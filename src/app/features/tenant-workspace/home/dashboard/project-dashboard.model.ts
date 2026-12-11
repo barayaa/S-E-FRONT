@@ -1,3 +1,4 @@
+import { localToday } from '../../../../shared/utils/local-date';
 import { apiNumber } from '../../../../core/models/api-response';
 import type {
   ApiActivityDetails,
@@ -104,7 +105,7 @@ export interface ProjectDashboard {
   readonly beneficiaries: BeneficiaryView | null;
 }
 
-const todayIso = (): string => new Date().toISOString().slice(0, 10);
+const todayIso = (): string => localToday();
 const monthOf = (date: string): string => date.slice(0, 7);
 const mean = (values: readonly number[]): number | null =>
   values.length ? values.reduce((total, value) => total + value, 0) / values.length : null;

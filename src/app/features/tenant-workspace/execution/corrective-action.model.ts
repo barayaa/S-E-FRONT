@@ -1,3 +1,4 @@
+import { localToday } from '../../../shared/utils/local-date';
 /** Actions correctives du module M5, telles que les expose `/api/v1/corrective-actions`. */
 
 export type CorrectiveStatus = 'OPEN' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED';
@@ -85,9 +86,6 @@ export function isFinished(action: CorrectiveAction): boolean {
 }
 
 /** En retard : échéance passée et action toujours ouverte. */
-export function isLate(
-  action: CorrectiveAction,
-  today = new Date().toISOString().slice(0, 10),
-): boolean {
+export function isLate(action: CorrectiveAction, today = localToday()): boolean {
   return !isFinished(action) && !!action.dueDate && action.dueDate < today;
 }

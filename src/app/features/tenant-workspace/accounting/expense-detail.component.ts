@@ -1,3 +1,4 @@
+import { localToday } from '../../../shared/utils/local-date';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -440,11 +441,13 @@ export class ExpenseDetailComponent {
 
   // Affichage ------------------------------------------------------------------------------
 
-  person(userId: string | null): string {
+  /** « Vous », sinon le nom envoyé par le serveur, sinon celui de l'annuaire. */
+  person(userId: string | null, name?: string | null): string {
     if (!userId) return '—';
     if (userId === this.session.me()?.id) return 'Vous';
     return (
-      this.admin.projectPeople().find((person) => person.id === userId)?.name ??
+      name ||
+      this.admin.projectPeople().find((person) => person.id === userId)?.name ||
       'Un membre de l’organisation'
     );
   }
@@ -469,5 +472,5 @@ function newLine(label: string, quantity: number | null, value: number | null): 
 }
 
 function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  return localToday();
 }

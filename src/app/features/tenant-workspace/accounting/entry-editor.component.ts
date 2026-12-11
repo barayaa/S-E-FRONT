@@ -1,3 +1,4 @@
+import { localToday } from '../../../shared/utils/local-date';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -66,7 +67,7 @@ export class EntryEditorComponent {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly success = signal('');
-  readonly reverseDate = signal(new Date().toISOString().slice(0, 10));
+  readonly reverseDate = signal(localToday());
 
   /** Totaux recalculés à chaque frappe, pour voir l'équilibre avant d'enregistrer. */
   readonly totals = signal({ debit: 0, credit: 0 });
@@ -83,7 +84,7 @@ export class EntryEditorComponent {
 
   readonly form = new FormGroup({
     journalId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    entryDate: new FormControl(new Date().toISOString().slice(0, 10), {
+    entryDate: new FormControl(localToday(), {
       nonNullable: true,
       validators: [Validators.required],
     }),
@@ -148,7 +149,7 @@ export class EntryEditorComponent {
     const misc = this.journals().find((journal) => journal.code === 'OD') ?? this.journals()[0];
     this.form.reset({
       journalId: entry?.journalId ?? misc?.id ?? '',
-      entryDate: entry?.entryDate ?? new Date().toISOString().slice(0, 10),
+      entryDate: entry?.entryDate ?? localToday(),
       label: entry?.label ?? '',
       currency: entry?.currency ?? 'XOF',
     });

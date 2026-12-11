@@ -1,3 +1,4 @@
+import { localToday } from '../../../shared/utils/local-date';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -383,5 +384,5 @@ export class SubmissionPageComponent {
 }
 
 function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  return localToday();
 }

@@ -50,7 +50,7 @@
           <dl class="facts-list">
             <dt>Demandée par</dt>
             <dd>
-              {{ person(current.requestedBy) }}, le
+              {{ person(current.requestedBy, current.requestedByName) }}, le
               {{ current.createdAt | displayDate: context.dateFormat() }}
             </dd>
             <dt>Ligne budgétaire</dt>
@@ -201,7 +201,8 @@
           <ol class="events" aria-label="Trace des étapes">
             @for (event of events(); track $index) {
               <li>
-                <strong>{{ eventLabel(event) }}</strong> — {{ person(event.actorId) }},
+                <strong>{{ eventLabel(event) }}</strong> —
+                {{ person(event.actorId, event.actorName) }},
                 {{ event.occurredAt | displayDate: context.dateFormat() : context.timezone() }}
                 @if (event.comment) {
                   <small>{{ event.comment }}</small>

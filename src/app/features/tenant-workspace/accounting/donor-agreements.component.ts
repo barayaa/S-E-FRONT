@@ -1,3 +1,4 @@
+import { localToday } from '../../../shared/utils/local-date';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -19,7 +20,7 @@ import type {
 import { FinanceOpsApiService } from './finance-ops-api.service';
 
 function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  return localToday();
 }
 
 function trancheGroup() {

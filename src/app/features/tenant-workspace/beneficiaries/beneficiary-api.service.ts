@@ -1,3 +1,4 @@
+import { localToday } from '../../../shared/utils/local-date';
 import { Injectable, inject } from '@angular/core';
 import { map, type Observable } from 'rxjs';
 import { apiNumber } from '../../../core/models/api-response';
@@ -115,7 +116,7 @@ export class BeneficiaryApiService {
       beneficiaryType: input.beneficiaryType || null,
       zoneId: input.zoneId || null,
       notes: input.notes.trim() || null,
-      registrationDate: new Date().toISOString().slice(0, 10),
+      registrationDate: localToday(),
     });
   }
 

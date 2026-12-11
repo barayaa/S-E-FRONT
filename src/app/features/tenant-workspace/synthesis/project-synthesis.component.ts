@@ -1,3 +1,4 @@
+import { localToday } from '../../../shared/utils/local-date';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -66,7 +67,7 @@ const EMPTY: SynthesisData = {
 };
 
 const DAY_MS = 86_400_000;
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localToday();
 
 /**
  * Synthèse d'un projet : identité, cadre logique, indicateurs, activités, budget et échéances.

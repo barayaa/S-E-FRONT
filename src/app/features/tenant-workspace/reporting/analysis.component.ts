@@ -1,3 +1,4 @@
+import { localToday } from '../../../shared/utils/local-date';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -249,7 +250,7 @@ export class AnalysisComponent {
     this.api.exportAnalysis(this.filter(), 'overview').subscribe({
       next: (blob) => {
         this.exporting.set(false);
-        save(blob, `analyse-${new Date().toISOString().slice(0, 10)}.csv`);
+        save(blob, `analyse-${localToday()}.csv`);
       },
       error: (error: unknown) => {
         this.exporting.set(false);

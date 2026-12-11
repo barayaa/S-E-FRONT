@@ -1,3 +1,4 @@
+import { localToday } from '../../../shared/utils/local-date';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -55,7 +56,7 @@ export class ClosingComponent {
     label: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     accountNumber: new FormControl('245', { nonNullable: true, validators: [Validators.required] }),
     projectId: new FormControl('', { nonNullable: true }),
-    acquisitionDate: new FormControl(new Date().toISOString().slice(0, 10), { nonNullable: true }),
+    acquisitionDate: new FormControl(localToday(), { nonNullable: true }),
     acquisitionValue: new FormControl<number | null>(null, [
       Validators.required,
       Validators.min(1),

@@ -181,6 +181,9 @@ export interface Expense {
   /** Disponible actuel de la ligne (fiche seulement). */
   readonly available: number | null;
   readonly availableActions: readonly ExpenseAction[];
+  /** Noms envoyés par le serveur avec le détail (le comptable ne lit pas l'annuaire). */
+  readonly requestedByName?: string | null;
+  readonly validatedByName?: string | null;
 }
 
 export interface ExpenseEvent {
@@ -190,6 +193,7 @@ export interface ExpenseEvent {
   readonly actorId: string | null;
   readonly comment: string | null;
   readonly occurredAt: string;
+  readonly actorName?: string | null;
 }
 
 export interface ExpenseInput {

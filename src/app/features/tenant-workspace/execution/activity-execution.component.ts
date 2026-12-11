@@ -1,3 +1,4 @@
+import { localToday } from '../../../shared/utils/local-date';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -38,7 +39,7 @@ interface ActivityData {
   readonly timeline: ActivityTimeline;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localToday();
 
 /** Suivi d'une activité : déclarations d'avancement, décisions et jalons. */
 @Component({

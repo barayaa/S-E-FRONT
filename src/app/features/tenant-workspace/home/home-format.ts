@@ -1,9 +1,10 @@
+import { localToday } from '../../../shared/utils/local-date';
 /** Fonctions de formatage partagées par la vue d'ensemble (locale française). */
 
 const DAY_MS = 86_400_000;
 
 export function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  return localToday();
 }
 
 export function daysBetween(from: string, to: string): number {
