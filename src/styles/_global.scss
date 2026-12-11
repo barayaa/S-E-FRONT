@@ -212,3 +212,36 @@ em.verb {
   color: var(--binov-primary);
   text-decoration: underline;
 }
+
+// Listes déroulantes natives : même allure que les champs ng-zorro (hauteur, bordure, focus).
+// :where() garde une spécificité nulle, pour que le style propre d'un écran l'emporte toujours.
+:where(select:not([multiple]):not([size])) {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid #d9d9d9;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 400;
+  color: #0f1f38;
+  background-color: #fff;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+
+  &:hover {
+    border-color: #4c86e8;
+  }
+
+  &:focus {
+    outline: none;
+    border-color: #1f5fd6;
+    box-shadow: 0 0 0 2px rgba(31, 95, 214, 0.15);
+  }
+
+  &:disabled {
+    color: #94a3b8;
+    background-color: #f5f5f5;
+    cursor: not-allowed;
+  }
+}

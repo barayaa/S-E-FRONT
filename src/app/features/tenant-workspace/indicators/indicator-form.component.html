@@ -10,103 +10,162 @@
 }
 
 <form class="panel indicator-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
-  <h2>Définition</h2>
-  <div class="grid">
-    <label>
-      Code *
-      <input nz-input formControlName="code" placeholder="Ex. IND-01" />
-    </label>
-    <label class="wide">
-      Intitulé *
-      <input nz-input formControlName="title" />
-    </label>
-    <label class="full">
-      Définition
-      <textarea nz-input rows="3" formControlName="definition"></textarea>
-    </label>
-    <label>
-      Type
-      <select formControlName="type">
-        @for (item of types | keyvalue; track item.key) {
-          <option [value]="item.key">{{ item.value }}</option>
-        }
-      </select>
-    </label>
-    <label>
-      Niveau du cadre logique
-      <select formControlName="level">
-        @for (item of levels | keyvalue; track item.key) {
-          <option [value]="item.key">{{ item.value }}</option>
-        }
-      </select>
-    </label>
-    <label>
-      Unité
-      <input nz-input formControlName="unit" placeholder="Ex. producteurs, %" />
-    </label>
-  </div>
+  <!-- 1. Ce que l'on mesure ------------------------------------------------------------- -->
+  <section class="form-section">
+    <header>
+      <span class="step">1</span>
+      <div>
+        <h2>Ce que l’on mesure</h2>
+        <p>Un intitulé clair, compréhensible sans explication.</p>
+      </div>
+    </header>
 
-  <h2>Calcul et suivi</h2>
-  <div class="grid">
-    <label>
-      Valeur de référence
-      <input nz-input type="number" formControlName="baseline" />
-    </label>
-    <label>
-      Date de référence
-      <input nz-input type="date" formControlName="baselineDate" />
-    </label>
-    <label>
-      Sens d’évolution souhaité
-      <select formControlName="direction">
-        <option value="INCREASE">Hausse</option>
-        <option value="DECREASE">Baisse</option>
-      </select>
-    </label>
-    <label>
-      Méthode de calcul
-      <select formControlName="calculationMethod">
-        @for (item of methods | keyvalue; track item.key) {
-          <option [value]="item.key">{{ item.value }}</option>
-        }
-      </select>
-    </label>
-    <label>
-      Fréquence de mesure
-      <select formControlName="frequency">
-        @for (item of frequencies | keyvalue; track item.key) {
-          <option [value]="item.key">{{ item.value }}</option>
-        }
-      </select>
-    </label>
-    <label>
-      Responsable
-      <select formControlName="managerId">
-        <option value="">Non désigné</option>
-        @for (person of people(); track person.id) {
-          <option [value]="person.id">{{ person.name }}</option>
-        }
-      </select>
-    </label>
-    <label class="wide">
-      Source des données
-      <input nz-input formControlName="source" />
-    </label>
-    <label class="wide">
-      Moyens de vérification
-      <input nz-input formControlName="meansOfVerification" />
-    </label>
-    @if (id) {
+    <div class="grid">
       <label>
-        État
-        <select formControlName="status">
-          @for (item of statuses | keyvalue; track item.key) {
+        Code *
+        <input nz-input formControlName="code" placeholder="Ex. IND-01" />
+      </label>
+      <label class="span-3">
+        Intitulé *
+        <input
+          nz-input
+          formControlName="title"
+          placeholder="Ex. Nombre de producteurs formés aux bonnes pratiques"
+        />
+      </label>
+
+      <label>
+        Niveau du cadre logique
+        <select formControlName="level">
+          @for (item of options(levels); track item.key) {
             <option [value]="item.key">{{ item.value }}</option>
           }
         </select>
       </label>
-    }
-  </div>
+      <label>
+        Type
+        <select formControlName="type">
+          @for (item of options(types); track item.key) {
+            <option [value]="item.key">{{ item.value }}</option>
+          }
+        </select>
+      </label>
+      <label class="span-2">
+        Unité
+        <input nz-input formControlName="unit" placeholder="Ex. producteurs, hectares, %" />
+      </label>
+
+      <label class="span-full">
+        Définition
+        <textarea
+          nz-input
+          rows="2"
+          formControlName="definition"
+          placeholder="Qui est compté, et à quelle condition. Ex. producteur ayant suivi au moins 2 sessions."
+        ></textarea>
+      </label>
+    </div>
+  </section>
+
+  <!-- 2. Point de départ ----------------------------------------------------------------- -->
+  <section class="form-section">
+    <header>
+      <span class="step">2</span>
+      <div>
+        <h2>Point de départ</h2>
+        <p>
+          La situation avant le projet. Les cibles (ex. 500 producteurs) se saisissent ensuite, dans
+          la fiche de l’indicateur.
+        </p>
+      </div>
+    </header>
+
+    <div class="grid">
+      <label>
+        Valeur de référence
+        <input nz-input type="number" formControlName="baseline" placeholder="Ex. 0" />
+      </label>
+      <label>
+        Date de référence
+        <input nz-input type="date" formControlName="baselineDate" />
+      </label>
+      <label class="span-2">
+        Sens d’évolution souhaité
+        <select formControlName="direction">
+          <option value="INCREASE">Hausse : plus la valeur est haute, mieux c’est</option>
+          <option value="DECREASE">Baisse : plus la valeur est basse, mieux c’est</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <!-- 3. Suivi ------------------------------------------------------------------------- -->
+  <section class="form-section">
+    <header>
+      <span class="step">3</span>
+      <div>
+        <h2>Comment on le suit</h2>
+        <p>Qui mesure, à quel rythme, d’où viennent les chiffres.</p>
+      </div>
+    </header>
+
+    <div class="grid">
+      <label class="span-2">
+        Méthode de calcul
+        <select formControlName="calculationMethod">
+          @for (item of options(methods); track item.key) {
+            <option [value]="item.key">{{ item.value }}</option>
+          }
+        </select>
+        <small>Comment les mesures validées donnent la valeur atteinte.</small>
+      </label>
+      <label>
+        Fréquence de mesure
+        <select formControlName="frequency">
+          @for (item of options(frequencies); track item.key) {
+            <option [value]="item.key">{{ item.value }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Responsable
+        <select formControlName="managerId">
+          <option value="">Non désigné</option>
+          @for (person of people(); track person.id) {
+            <option [value]="person.id">{{ person.name }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="span-2">
+        Source des données
+        <input
+          nz-input
+          formControlName="source"
+          placeholder="Ex. fiches de collecte des agents de terrain"
+        />
+      </label>
+      <label class="span-2">
+        Moyens de vérification
+        <input
+          nz-input
+          formControlName="meansOfVerification"
+          placeholder="Ex. feuilles de présence signées, rapports de formation"
+        />
+      </label>
+
+      @if (id) {
+        <label>
+          État
+          <select formControlName="status">
+            @for (item of options(statuses); track item.key) {
+              <option [value]="item.key">{{ item.value }}</option>
+            }
+          </select>
+        </label>
+      }
+    </div>
+  </section>
 
   @if (form.touched && form.invalid) {
     <p class="feedback error">Renseignez au moins le code et l’intitulé.</p>

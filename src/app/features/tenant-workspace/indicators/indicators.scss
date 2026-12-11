@@ -157,15 +157,49 @@
 // Formulaire ------------------------------------------------------------------------------
 
 .indicator-form {
-  h2 {
-    margin-top: 8px;
+  .form-section {
+    padding-bottom: 20px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #eef2f7;
+
+    > header {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+
+      h2 {
+        margin: 0;
+        font-size: 15px;
+      }
+
+      p {
+        margin: 2px 0 0;
+        font-size: 12px;
+        color: #64748b;
+      }
+    }
+  }
+
+  .step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 700;
+    color: #1f5fd6;
+    background: #e8f0fe;
   }
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    margin-bottom: 18px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: start;
+    gap: 14px 16px;
   }
 
   label {
@@ -175,13 +209,37 @@
     font-size: 12px;
     font-weight: 600;
     color: #475569;
+
+    small {
+      font-size: 11px;
+      font-weight: 400;
+      color: #94a3b8;
+    }
   }
 
-  .wide {
+  .span-2 {
     grid-column: span 2;
   }
 
-  .full {
+  .span-3 {
+    grid-column: span 3;
+  }
+
+  .span-full {
+    grid-column: 1 / -1;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+}
+
+@media (max-width: 900px) {
+  .indicator-form .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .indicator-form .span-3 {
     grid-column: 1 / -1;
   }
 }
@@ -190,14 +248,4 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-}
-
-@media (max-width: 900px) {
-  .indicator-form .grid {
-    grid-template-columns: 1fr;
-  }
-
-  .indicator-form .wide {
-    grid-column: auto;
-  }
 }

@@ -1,4 +1,3 @@
-import { KeyValuePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -24,14 +23,7 @@ import { IndicatorApiService } from './indicator-api.service';
   selector: 'binov-indicator-form',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    KeyValuePipe,
-    ReactiveFormsModule,
-    RouterLink,
-    NzButtonModule,
-    NzInputModule,
-    PageHeaderComponent,
-  ],
+  imports: [ReactiveFormsModule, RouterLink, NzButtonModule, NzInputModule, PageHeaderComponent],
   templateUrl: './indicator-form.component.html',
   styleUrl: './indicators.scss',
 })
@@ -46,6 +38,11 @@ export class IndicatorFormComponent {
   readonly frequencies = FREQUENCIES;
   readonly methods = CALCULATION_METHODS;
   readonly statuses = INDICATOR_STATUSES;
+
+  /** Options dans l'ordre où elles sont déclarées (le pipe keyvalue les trierait par code). */
+  options(record: Readonly<Record<string, string>>): { key: string; value: string }[] {
+    return Object.entries(record).map(([key, value]) => ({ key, value }));
+  }
 
   /** Identifiant présent en modification, absent en création. */
   readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id');
