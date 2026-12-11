@@ -57,6 +57,9 @@ export interface ReportJob {
   readonly completedAt: string | null;
   readonly errorMessage: string | null;
   readonly reviewComment: string | null;
+  /** Auteur et relecteur (B48) ; absents sur un serveur plus ancien. */
+  readonly requestedBy?: string | null;
+  readonly reviewedBy?: string | null;
 }
 
 export interface ReportRequest {

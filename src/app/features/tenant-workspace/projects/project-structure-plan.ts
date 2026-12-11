@@ -54,42 +54,40 @@ export class StructurePlan {
   // Contrôles
   // -------------------------------------------------------------------------
 
-  /** Déplacements que le serveur ne sait pas faire (voir B52). */
+  /**
+   * Déplacements refusés avant tout appel. Depuis B52 le serveur sait détacher une
+   * composante de son axe et déplacer une sous-composante : plus rien n'est bloqué ici.
+   */
   conflicts(): string[] {
-    const issues: string[] = [];
-
-    for (const node of this.wanted) {
-      const existing = this.current.get(node.id);
-      if (!existing) continue;
-
-      const parentChanged = (existing.parentId ?? '') !== node.parentId;
-      if (node.level === 'subcomponent' && parentChanged) {
-        issues.push(`${node.code} : une sous-composante ne peut pas changer de composante`);
-      }
-      if (node.level === 'component' && parentChanged && !node.parentId) {
-        issues.push(`${node.code} : une composante ne peut pas être détachée de son axe`);
-      }
-    }
-
-    return issues;
+    return [];
   }
 
   // -------------------------------------------------------------------------
   // Étapes
   // -------------------------------------------------------------------------
 
-  /** Nœuds retirés de la saisie, des feuilles vers les axes. */
-  deletions(): string[] {
+  /** Sous-composantes retirées de la saisie : supprimées en premier. */
+  leafDeletions(): string[] {
+    return this.removedAt(['subcomponent']);
+  }
+
+  /**
+   * Composantes puis axes retirés : supprimés en dernier, une fois leurs enfants
+   * déplacés ou détachés (le serveur refuse de supprimer un parent non vide).
+   */
+  parentDeletions(): string[] {
+    return this.removedAt(['component', 'axis']);
+  }
+
+  private removedAt(levels: readonly StructureLevel[]): string[] {
     const kept = new Set(this.wanted.map((node) => node.id));
     const removed = [...this.current.values()].filter((node) => !kept.has(node.id));
 
-    return [...TOP_DOWN]
-      .reverse()
-      .flatMap((level) =>
-        removed
-          .filter((node) => node.level === API_LEVEL[level])
-          .map((node) => `/${RESOURCE[level]}/${node.id}`),
-      );
+    return levels.flatMap((level) =>
+      removed
+        .filter((node) => node.level === API_LEVEL[level])
+        .map((node) => `/${RESOURCE[level]}/${node.id}`),
+    );
   }
 
   /** Baisses de budget, appliquées d'abord aux enfants. */
@@ -134,13 +132,18 @@ export class StructurePlan {
     }
 
     if (node.level === 'component') {
-      const body = { ...base, budget: node.budget, axisId: this.serverId(node.parentId) };
+      const axisId = this.serverId(node.parentId);
+      // B52 : sans axe, le serveur attend detachAxis (un axisId absent est ignoré).
+      const body = { ...base, budget: node.budget, axisId, detachAxis: !create && !axisId };
       return create
         ? { create, path: `/projects/${this.projectId}/components`, body }
         : { create, path: `/components/${node.id}`, body };
     }
 
-    const body = { ...base, budget: node.budget };
+    // B52 : componentId déplace une sous-composante existante vers une autre composante.
+    const body = create
+      ? { ...base, budget: node.budget }
+      : { ...base, budget: node.budget, componentId: this.serverId(node.parentId) };
     return create
       ? { create, path: `/components/${this.serverId(node.parentId)}/subcomponents`, body }
       : { create, path: `/subcomponents/${node.id}`, body };

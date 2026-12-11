@@ -280,6 +280,11 @@ export class EvaluationDetailComponent {
     });
   }
 
+  /** Séparation des tâches (B45) : on n'approuve ni ne publie ce qu'on a soumis. */
+  isMine(userId: string | null): boolean {
+    return !!userId && userId === this.context.user()?.id;
+  }
+
   can(permission: string): boolean {
     return this.session.has(permission);
   }

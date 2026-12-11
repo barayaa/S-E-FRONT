@@ -216,7 +216,11 @@
               Soumettre en revue
             </button>
           }
-          @if (canPublish() && report.workflowStatus === 'IN_REVIEW') {
+          @if (
+            canPublish() &&
+            report.workflowStatus === 'IN_REVIEW' &&
+            report.requestedBy !== session.me()?.id
+          ) {
             <button nz-button nzType="primary" (click)="openDecision('approve')">Approuver</button>
             <button nz-button (click)="openDecision('reject')">Renvoyer</button>
           }

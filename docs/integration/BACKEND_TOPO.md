@@ -189,3 +189,27 @@ de dépense par FIN, DIR **ou** COORD. Cela ne suit pas le cadrage M11 : module 
 dépense validée par le **coordinateur**, rôle COMPTA, phases engagement → liquidation →
 ordonnancement → paiement, écritures SYCEBNL. À trancher avec le développeur avant tout
 branchement de `/finances`.
+
+## 7. Corrections faites sur notre branche backend — 11 décembre 2026
+Branche locale `binov/retours-integration` du dépôt `S-E-BACKEND` (depuis `main`, non poussée).
+Migrations V76 et V77 ; démarrage vérifié sur la base locale (V69 à V77 appliquées, entités
+validées, santé `UP`). Tests d'intégration non lancés (Docker absent).
+
+| Commit | Retours |
+|---|---|
+| `b4cecd1` | B53 mesures qualitatives et ratios |
+| `75c4417` | B46-B49 rapports : périmètre, aucune donnée nominative, revue par un autre, publication après approbation, partages par rôle ; 4 types de rapport qui échouaient corrigés |
+| `9e7e120` | B33, B34, B38, B40, B45 : séparation des tâches, responsables de l'organisation, preuves contrôlées (`EvidenceGuard`) |
+| `045a192` | B36, B37, B41, B42, B44 : documents dans le périmètre, brouillon supprimable par son auteur, `submission:read_own`, rattachement des pièces jointes, import ouvert à CP/COORD |
+| `830aa4e` | B31, B32, B39, B50 : chef de mission, champs à vider, historique des mitigations, `MFA_REQUIRED` |
+| `4efa271` | B35, B51, B52, B54 : droits risques de la coordination, configuration e-mail, structure déplaçable, budget par devise |
+
+Arbitrages retenus (pratique courante des outils de suivi-évaluation) :
+- **B8** : l'administrateur reste technique, sans droit métier (séparation des tâches).
+- **B19** : cadre logique en hiérarchie stricte Impact → Effet → Produit ; les liens de causalité
+  passent par la théorie du changement déjà présente.
+- **B35** : la coordination clôture les risques et vérifie les mesures (jamais les siennes) ;
+  la direction supervise (lecture, carte, historique).
+
+Reste : **B43** (connecteur KoboToolbox / ODK Central côté serveur, à concevoir), et le module
+**M11** (la chaîne financière V72 reste hors cadrage).

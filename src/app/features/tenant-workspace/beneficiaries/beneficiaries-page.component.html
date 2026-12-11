@@ -280,7 +280,7 @@
                   {{ interventionStatuses[item.status] }}
                 </span>
                 <div class="row-actions">
-                  @if (item.status === 'SUBMITTED') {
+                  @if (item.status === 'SUBMITTED' && !isMine(item.createdBy)) {
                     @if (canReject()) {
                       <button nz-button nzSize="small" (click)="startReject(item)">Rejeter</button>
                     }

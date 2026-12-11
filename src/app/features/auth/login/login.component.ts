@@ -169,10 +169,24 @@ export class LoginComponent {
           this.open('/tenant-workspace');
         },
         error: (error: unknown) => {
-          this.form.controls.password.reset();
+          const failure = ApiError.from(error);
           this.form.controls.mfaCode.reset();
           this.loading.set(false);
-          this.errorMessage.set(this.loginError(ApiError.from(error)));
+
+          // B50 : mot de passe correct, code attendu. On garde le mot de passe saisi.
+          if (failure.code === 'MFA_REQUIRED') {
+            const wasAsked = this.useMfa();
+            this.useMfa.set(true);
+            this.errorMessage.set(
+              wasAsked
+                ? 'Code de vérification incorrect ou expiré. Réessayez.'
+                : 'Saisissez le code de votre application d’authentification (ou un code de secours).',
+            );
+            return;
+          }
+
+          this.form.controls.password.reset();
+          this.errorMessage.set(this.loginError(failure));
         },
       });
   }

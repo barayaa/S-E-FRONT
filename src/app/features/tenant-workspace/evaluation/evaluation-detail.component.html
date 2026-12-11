@@ -125,7 +125,7 @@
               </button>
             }
             @if (current.status === 'SUBMITTED') {
-              @if (can('evaluation:approve')) {
+              @if (can('evaluation:approve') && !isMine(current.submittedBy)) {
                 <button nz-button nzType="primary" (click)="openDecision('approve')">
                   Approuver
                 </button>
@@ -136,7 +136,11 @@
                 </button>
               }
             }
-            @if (current.status === 'APPROVED' && can('evaluation:publish')) {
+            @if (
+              current.status === 'APPROVED' &&
+              can('evaluation:publish') &&
+              !isMine(current.submittedBy)
+            ) {
               <button nz-button nzType="primary" (click)="openDecision('publish')">
                 Publier le rapport
               </button>

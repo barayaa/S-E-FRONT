@@ -208,10 +208,11 @@ export class HttpProjectRepository implements ProjectRepository {
   /**
    * Aligne la structure du serveur sur la saisie. `structure` absent signifie
    * « structure inchangée ». Ordre imposé par les contrôles du serveur :
-   * 1. suppressions, des feuilles vers les axes (un parent non vide est refusé) ;
+   * 1. suppression des sous-composantes retirées ;
    * 2. baisses de budget, des sous-composantes vers les composantes, pour ne jamais
    *    laisser des enfants au-dessus de leur parent (BUDGET_OVERFLOW) ;
-   * 3. créations et modifications, des axes vers les sous-composantes.
+   * 3. créations, modifications et déplacements, des axes vers les sous-composantes ;
+   * 4. suppression des composantes puis des axes retirés, désormais vides.
    */
   private syncStructure(
     projectId: string,
@@ -229,9 +230,10 @@ export class HttpProjectRepository implements ProjectRepository {
         }
 
         const calls = [
-          ...plan.deletions().map((call) => this.api.delete(call)),
+          ...plan.leafDeletions().map((call) => this.api.delete(call)),
           ...plan.budgetDecreases().map(({ path, budget }) => this.api.patch(path, { budget })),
           ...plan.saves().map((save) => defer(() => this.saveNode(save, plan))),
+          ...plan.parentDeletions().map((call) => this.api.delete(call)),
         ];
 
         return calls.length ? concat(...calls).pipe(last(undefined, null)) : of(null);

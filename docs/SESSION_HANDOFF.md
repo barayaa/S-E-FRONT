@@ -1,3 +1,20 @@
+# Point de reprise — 11 décembre 2026 (suite)
+
+Décision de l'utilisateur : on corrige nous-mêmes le backend sur la branche locale
+`binov/retours-integration` (dépôt `S-E-BACKEND`), sans pousser sans son accord.
+Bilan : `integration/BACKEND_TOPO.md` § 7. B31 à B54 traités ou arbitrés, sauf B43.
+
+Front adapté (même jour) : boutons masqués selon les règles serveur (évaluation soumise par
+soi, intervention créée par soi, rapport demandé par soi, vérification d'une mesure),
+connexion qui demande le code sur `MFA_REQUIRED` en gardant le mot de passe, structure
+du projet déplaçable (détacher une composante, déplacer une sous-composante), courbe
+budgétaire dans la devise du projet.
+
+Suite : recette par l'utilisateur sur le backend local (`./start-backend.sh`, attention au
+chemin avec espace pour `pg_ctl -k`), connecteur Kobo/ODK (B43), puis M11 lot par lot.
+
+---
+
 # Point de reprise — 11 décembre 2026
 
 Pull du backend (23 commits, V69 à V75). Bilan détaillé : `integration/BACKEND_TOPO.md` § 6.

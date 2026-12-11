@@ -177,7 +177,7 @@
                         Faire un point
                       </button>
                     }
-                    @if (canVerify() && mitigation.status !== 'PLANNED') {
+                    @if (canVerifyMitigation(mitigation)) {
                       <button
                         nz-button
                         nzSize="small"

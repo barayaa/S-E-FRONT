@@ -275,8 +275,12 @@ function toBudgetTrend(
   currency: string,
   today: string,
 ): TrendView | null {
+  // Une série par devise depuis B54 : on prend celle du projet (repli : unité générique).
+  const pick = (metric: string) =>
+    series?.series.find((item) => item.metric === metric && item.unit === currency) ??
+    series?.series.find((item) => item.metric === metric && item.unit === 'currency');
   const points = (metric: string) =>
-    (series?.series.find((item) => item.metric === metric)?.points ?? []).map((point) => ({
+    (pick(metric)?.points ?? []).map((point) => ({
       period: point.period,
       value: num(point.value),
     }));

@@ -107,6 +107,11 @@ export class BeneficiariesPageComponent {
   readonly canSeeStats = computed(() => this.session.has('beneficiary:stats_unique'));
   readonly canReadInterventions = computed(() => this.session.has('intervention:read'));
   readonly canValidate = computed(() => this.session.has('intervention:validate'));
+
+  /** Séparation des tâches (B40) : l'auteur d'une intervention ne la valide ni ne la rejette. */
+  isMine(userId: string | null): boolean {
+    return !!userId && userId === this.session.me()?.id;
+  }
   readonly canReject = computed(() => this.session.has('intervention:reject'));
   readonly canSubmit = computed(() => this.session.has('intervention:submit'));
 

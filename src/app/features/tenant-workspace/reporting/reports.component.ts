@@ -44,7 +44,7 @@ export class ReportsComponent {
   readonly projectId = input<string | null>(null);
 
   private readonly api = inject(ReportingApiService);
-  private readonly session = inject(AuthSessionService);
+  readonly session = inject(AuthSessionService);
   private readonly details = inject(ProjectDetailsService);
   readonly context = inject(TenantWorkspaceContext);
 

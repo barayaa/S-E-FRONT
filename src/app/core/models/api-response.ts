@@ -29,6 +29,7 @@ export type ApiErrorCode =
   | 'BAD_REQUEST'
   | 'UNAUTHENTICATED'
   | 'INVALID_CREDENTIALS'
+  | 'MFA_REQUIRED'
   | 'INVALID_REFRESH_TOKEN'
   | 'INVALID_RESET_TOKEN'
   | 'ACCESS_DENIED'
@@ -66,6 +67,7 @@ const MESSAGES: Partial<Record<ApiErrorCode, string>> = {
   VALIDATION_ERROR: 'Certaines informations sont invalides. Vérifiez les champs signalés.',
   UNAUTHENTICATED: 'Votre session a expiré. Reconnectez-vous.',
   INVALID_CREDENTIALS: 'Adresse e-mail ou mot de passe incorrect.',
+  MFA_REQUIRED: 'Saisissez le code de double authentification.',
   INVALID_REFRESH_TOKEN: 'Votre session a expiré. Reconnectez-vous.',
   ACCESS_DENIED: 'Vous n’avez pas les droits nécessaires pour cette action.',
   NOT_FOUND: 'L’élément demandé est introuvable ou n’est plus accessible.',

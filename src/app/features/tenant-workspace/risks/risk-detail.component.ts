@@ -276,6 +276,16 @@ export class RiskDetailComponent {
     });
   }
 
+  /**
+   * Règles du serveur (B34) : mesure engagée ou réalisée, pas encore vérifiée, et jamais
+   * par son responsable.
+   */
+  canVerifyMitigation(mitigation: Mitigation): boolean {
+    const engaged = mitigation.status === 'IN_PROGRESS' || mitigation.status === 'DONE';
+    const own = !!mitigation.ownerId && mitigation.ownerId === this.session.me()?.id;
+    return this.canVerify() && engaged && !mitigation.verifiedAt && !own;
+  }
+
   verify(mitigation: Mitigation): void {
     this.busy.set(true);
     this.clearMessages();
