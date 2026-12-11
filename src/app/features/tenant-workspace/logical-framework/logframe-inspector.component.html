@@ -103,49 +103,86 @@
   @if (current.level === 'PRODUIT') {
     <section>
       <h3>Activités qui produisent ce livrable</h3>
-      <ul>
-        @for (activity of linkedActivities(); track activity.id) {
-          <li>
-            <div>
-              <small>{{ activity.code || '—' }}</small>
-              <span>{{ activity.name }}</span>
-            </div>
-            @if (canEdit()) {
-              <button
-                type="button"
-                class="text-action"
-                [disabled]="busy()"
-                (click)="unlinkActivity(activity)"
-              >
-                Détacher
-              </button>
-            }
-          </li>
-        } @empty {
-          <li class="empty">Aucune activité rattachée.</li>
-        }
-      </ul>
       @if (canEdit()) {
-        @if (linkableActivities().length) {
-          <div class="inline">
-            <select [formControl]="activityToLink" aria-label="Activité à rattacher">
-              <option value="">Choisir une activité du projet</option>
-              @for (activity of linkableActivities(); track activity.id) {
-                <option [value]="activity.id">{{ activity.code }} {{ activity.name }}</option>
-              }
-            </select>
-            <button
-              nz-button
-              type="button"
-              [disabled]="busy() || !activityToLink.value"
-              (click)="linkActivity()"
-            >
-              Rattacher
-            </button>
-          </div>
-        } @else {
-          <p class="empty">Les activités se créent dans la fiche projet, onglet « Activités ».</p>
+        <p class="link-help">
+          Cochez toutes les activités qui contribuent à ce produit, puis enregistrez. Une activité
+          peut servir plusieurs produits.
+        </p>
+      }
+
+      @if (!projectActivities().length) {
+        <p class="empty">
+          Aucune activité dans ce projet : elles se créent dans la fiche projet, onglet « Activités
+          ».
+        </p>
+      } @else if (!canEdit()) {
+        <ul>
+          @for (activity of linkedActivities(); track activity.id) {
+            <li>
+              <div>
+                <small>{{ activity.code || '—' }}</small>
+                <span>{{ activity.name }}</span>
+              </div>
+            </li>
+          } @empty {
+            <li class="empty">Aucune activité rattachée.</li>
+          }
+        </ul>
+      } @else {
+        @if (projectActivities().length > 6) {
+          <input
+            nz-input
+            class="activity-filter"
+            type="search"
+            placeholder="Filtrer par code ou intitulé"
+            aria-label="Filtrer les activités"
+            [value]="activityFilter()"
+            (input)="activityFilter.set($any($event.target).value)"
+          />
         }
+
+        <ul class="activity-checklist">
+          @for (activity of visibleActivities(); track activity.id) {
+            <li [class.checked]="selected().has(activity.id)">
+              <label>
+                <input
+                  type="checkbox"
+                  [checked]="selected().has(activity.id)"
+                  [disabled]="busy()"
+                  (change)="toggleActivity(activity.id)"
+                />
+                <span class="activity-text">
+                  <strong>{{ activity.code || '—' }}</strong>
+                  {{ activity.name }}
+                  @if (otherProducts().get(activity.id); as others) {
+                    <small>Déjà liée à : {{ others }}</small>
+                  }
+                </span>
+              </label>
+            </li>
+          } @empty {
+            <li class="empty">Aucune activité ne correspond au filtre.</li>
+          }
+        </ul>
+
+        <div class="link-actions">
+          <span>{{ selected().size }} activité(s) cochée(s)</span>
+          @if (activitiesDirty()) {
+            <button nz-button type="button" [disabled]="busy()" (click)="resetActivities()">
+              Annuler
+            </button>
+          }
+          <button
+            nz-button
+            nzType="primary"
+            type="button"
+            [disabled]="busy() || !activitiesDirty()"
+            [nzLoading]="busy()"
+            (click)="saveActivities()"
+          >
+            Enregistrer les rattachements
+          </button>
+        </div>
       }
     </section>
   }

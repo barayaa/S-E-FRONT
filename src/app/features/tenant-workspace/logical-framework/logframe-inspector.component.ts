@@ -72,9 +72,40 @@ export class LogframeInspectorComponent {
     const ids = new Set(this.result()?.activityIds ?? []);
     return this.projectActivities().filter((activity) => ids.has(activity.id));
   });
-  readonly linkableActivities = computed(() => {
-    const ids = new Set(this.result()?.activityIds ?? []);
-    return this.projectActivities().filter((activity) => !ids.has(activity.id));
+
+  /** Cases cochées, modifiées localement puis enregistrées en une fois. */
+  readonly selected = signal<ReadonlySet<string>>(new Set());
+  readonly activityFilter = signal('');
+
+  readonly activitiesDirty = computed(() => {
+    const saved = new Set(this.result()?.activityIds ?? []);
+    const selected = this.selected();
+    if (saved.size !== selected.size) return true;
+    return [...selected].some((id) => !saved.has(id));
+  });
+
+  readonly visibleActivities = computed(() => {
+    const filter = this.activityFilter().trim().toLowerCase();
+    return [...this.projectActivities()]
+      .filter(
+        (activity) =>
+          !filter || `${activity.code ?? ''} ${activity.name}`.toLowerCase().includes(filter),
+      )
+      .sort((a, b) => (a.code ?? '').localeCompare(b.code ?? '', 'fr', { numeric: true }));
+  });
+
+  /** Autres produits auxquels chaque activité est déjà liée (affiché à titre indicatif). */
+  readonly otherProducts = computed(() => {
+    const current = this.result()?.id;
+    const map = new Map<string, string>();
+    for (const item of this.logframe().results) {
+      if (item.level !== 'PRODUIT' || item.id === current) continue;
+      for (const id of item.activityIds ?? []) {
+        const label = item.code || item.title;
+        map.set(id, map.has(id) ? `${map.get(id)}, ${label}` : label);
+      }
+    }
+    return map;
   });
 
   readonly form = new FormGroup({
@@ -94,12 +125,16 @@ export class LogframeInspectorComponent {
     }),
   });
 
-  readonly activityToLink = new FormControl('', { nonNullable: true });
-
   constructor() {
     effect(() => {
       const target = this.target();
       untracked(() => this.fill(target));
+    });
+
+    // Les cases reprennent les liens enregistrés à chaque nouvelle version du produit.
+    effect(() => {
+      const ids = this.result()?.activityIds ?? [];
+      untracked(() => this.selected.set(new Set(ids)));
     });
 
     // Les activités du projet ne sont utiles qu'aux produits.
@@ -186,19 +221,24 @@ export class LogframeInspectorComponent {
 
   // Activités liées (produits) ------------------------------------------------
 
-  linkActivity(): void {
-    const result = this.result();
-    const activityId = this.activityToLink.value;
-    if (!result || !activityId) return;
-    this.run(this.service.linkActivities(result.id, [activityId]), () =>
-      this.activityToLink.reset(),
-    );
+  toggleActivity(id: string): void {
+    this.selected.update((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   }
 
-  unlinkActivity(activity: Activity): void {
+  resetActivities(): void {
+    this.selected.set(new Set(this.result()?.activityIds ?? []));
+  }
+
+  /** Le serveur remplace la liste entière : on envoie toutes les activités cochées. */
+  saveActivities(): void {
     const result = this.result();
     if (!result) return;
-    this.run(this.service.unlinkActivity(result.id, activity.id));
+    this.run(this.service.linkActivities(result.id, [...this.selected()]));
   }
 
   // Outils -------------------------------------------------------------------------
