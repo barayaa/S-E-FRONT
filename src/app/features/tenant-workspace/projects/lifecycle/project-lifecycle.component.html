@@ -40,6 +40,11 @@
           }
         </small>
       }
+      @if (!actions().length && status() !== 'completed' && status() !== 'archived') {
+        <small class="no-action">
+          Aucune action de votre part à cette étape : elle revient à un autre profil.
+        </small>
+      }
     </div>
 
     @if (actions().length) {
