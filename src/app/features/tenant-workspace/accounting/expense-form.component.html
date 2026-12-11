@@ -1,0 +1,133 @@
+<div class="page-stack">
+  <a class="back" [routerLink]="base">← Dépenses</a>
+  <binov-page-header
+    [title]="
+      existing() ? 'Modifier la demande ' + existing()!.reference : 'Nouvelle demande de dépense'
+    "
+    description="Le brouillon se soumet ensuite ; chaque étape est faite par une autre personne, jusqu’à la validation du coordinateur."
+  />
+
+  @if (error()) {
+    <p class="notice-box is-error" role="alert">{{ error() }}</p>
+  }
+
+  <form class="surface expense-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <fieldset class="kinds">
+      <legend>Circuit</legend>
+      @for (item of kinds; track item[0]) {
+        <label [class.selected]="kind() === item[0]">
+          <input type="radio" formControlName="kind" [value]="item[0]" />
+          {{ item[1] }}
+        </label>
+      }
+    </fieldset>
+    <p class="muted">
+      @switch (kind()) {
+        @case ('PURCHASE_ORDER') {
+          Achats, prestations, travaux : devis, bon de commande signé, service fait et facture avant
+          paiement.
+        }
+        @case ('PETTY') {
+          Frais courants sous le plafond ({{ amount(settings()?.pettyExpenseCeiling) }}) : pièces à
+          déposer sous {{ settings()?.pettyJustificationDays }} jour(s) après le décaissement.
+        }
+        @case ('ADVANCE') {
+          Mission de terrain : l’argent est avancé, puis justifié sous
+          {{ settings()?.advanceJustificationDays }} jour(s) ; une seule avance ouverte à la fois.
+        }
+      }
+    </p>
+
+    <div class="grid">
+      <label>
+        Projet
+        <select formControlName="projectId">
+          <option value="">Choisir un projet</option>
+          @for (project of context.projects(); track project.id) {
+            <option [value]="project.id">{{ project.code }} · {{ project.name }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Ligne budgétaire
+        <select formControlName="budgetLineId">
+          <option value="">Choisir une ligne</option>
+          @for (line of lines(); track line.budgetLineId) {
+            <option [value]="line.budgetLineId">
+              {{ line.code }} · {{ line.label }} — disponible {{ amount(line.available) }}
+              {{ line.currency }}
+            </option>
+          }
+        </select>
+      </label>
+      <label class="wide">
+        Objet
+        <input
+          nz-input
+          formControlName="object"
+          placeholder="Ex. 200 sacs de semences de mil améliorées"
+        />
+      </label>
+      <label class="wide">
+        Justification
+        <textarea
+          nz-input
+          rows="2"
+          formControlName="justification"
+          placeholder="Activité concernée, besoin"
+        ></textarea>
+      </label>
+      <label>
+        Montant estimé {{ selectedLine()?.currency ?? '' }}
+        <input nz-input type="number" min="1" formControlName="estimatedAmount" />
+      </label>
+    </div>
+
+    @if (selectedLine(); as line) {
+      <dl class="line-facts">
+        <div>
+          <dt>Budget</dt>
+          <dd>{{ amount(line.budget) }}</dd>
+        </div>
+        <div>
+          <dt>Engagé</dt>
+          <dd>{{ amount(line.committed) }}</dd>
+        </div>
+        <div>
+          <dt>Payé</dt>
+          <dd>{{ amount(line.paid) }}</dd>
+        </div>
+        <div>
+          <dt>En attente</dt>
+          <dd>{{ amount(line.pending) }}</dd>
+        </div>
+        <div>
+          <dt>Disponible</dt>
+          <dd [class.balance-gap]="line.available < 0">
+            {{ amount(line.available) }} {{ line.currency }}
+          </dd>
+        </div>
+      </dl>
+    }
+
+    @if (kind() === 'PURCHASE_ORDER' && projectId()) {
+      <binov-evidence-field
+        label="Devis"
+        relatedType="EXPENSE_QUOTE"
+        [projectId]="projectId()"
+        [(ids)]="quotes"
+      />
+    }
+
+    @for (message of warnings(); track message) {
+      <p class="notice-box is-info">{{ message }}</p>
+    }
+
+    <div class="row-actions">
+      <a nz-button [routerLink]="base">Annuler</a>
+      <button nz-button nzType="primary" type="submit" [nzLoading]="saving()">
+        Enregistrer le brouillon
+      </button>
+    </div>
+  </form>
+</div>

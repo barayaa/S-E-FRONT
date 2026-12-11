@@ -8,6 +8,24 @@ export const ACCOUNTING_ROUTES: Routes = [
       import('./accounting-page.component').then((module) => module.AccountingPageComponent),
   },
   {
+    path: 'depenses/nouvelle',
+    data: { breadcrumb: 'Nouvelle demande' },
+    loadComponent: () =>
+      import('./expense-form.component').then((module) => module.ExpenseFormComponent),
+  },
+  {
+    path: 'depenses/:id/modifier',
+    data: { breadcrumb: 'Modifier la demande' },
+    loadComponent: () =>
+      import('./expense-form.component').then((module) => module.ExpenseFormComponent),
+  },
+  {
+    path: 'depenses/:id',
+    data: { breadcrumb: 'Dépense' },
+    loadComponent: () =>
+      import('./expense-detail.component').then((module) => module.ExpenseDetailComponent),
+  },
+  {
     path: 'ecritures/nouvelle',
     data: { breadcrumb: 'Nouvelle écriture' },
     loadComponent: () =>

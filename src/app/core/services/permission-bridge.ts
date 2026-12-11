@@ -80,7 +80,8 @@ const MODULES: Record<
     manage: ['risk:close'],
   },
   M11: {
-    read: ['finance:read'],
+    // Les demandeurs (agent, chef de projet) voient le module pour leurs dépenses.
+    read: ['finance:read', 'expense:request', 'expense:justify', 'delivery:record'],
     create: ['journal:write'],
     validate: ['journal:approve'],
     manage: ['finance:settings', 'period:close'],

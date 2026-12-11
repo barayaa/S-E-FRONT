@@ -278,14 +278,14 @@ Le cœur de la règle : **aucune dépense n'est payée sans la validation du coo
 
 ### 13.1 Paramétrage (FIN, une seule fois)
 
-**Où** : Comptabilité → **Plan de comptes**.
+**Où** : Finances et comptabilité → **Plan de comptes**.
 1. « Installer le plan SYCEBNL par défaut » : 36 comptes usuels d'une ONG et 4 journaux
    (ACH achats, BQ1 banque, CA1 caisse, OD opérations diverses). **À faire valider par
    l'expert-comptable.** On ajoute ensuite ses sous-comptes (ex. 6056 sous 605).
-2. Paramètres financiers (API `/finance/settings`, écran à venir) : plafond des petites
-   dépenses (100 000), devis exigés (3 au-delà de 3 000 000), tolérance facture / bon (5 %),
-   délais de justification (2 jours petite dépense, 7 jours avance), visa du chef de projet.
-3. Le comptable crée les **fournisseurs**.
+2. Onglet **Paramètres et fournisseurs** : plafond des petites dépenses (100 000), devis
+   exigés (3 au-delà de 3 000 000), tolérance facture / bon (5 %), délais de justification
+   (2 jours petite dépense, 7 jours avance), visa du chef de projet.
+3. Le comptable crée les **fournisseurs** (même onglet).
 
 **Pourquoi SYCEBNL** : c'est le référentiel OHADA obligatoire pour les ONG depuis 2024. Une
 seule saisie produit l'écriture générale, l'imputation analytique (projet, composante,
@@ -309,6 +309,17 @@ fonds par une écriture d'opérations diverses :
 3. pour alimenter la caisse : `D 571 Caisse / C 521 Banque`, même circuit.
 
 **Pourquoi** : un paiement est refusé si la banque ou la caisse n'a pas le solde suffisant.
+
+### Comment se pilote une dépense à l'écran
+
+Finances et comptabilité → onglet **Dépenses** :
+- « **À traiter par moi** » (coché par défaut) : la corbeille de chacun, ce qui attend **son**
+  action ; « Justifications en retard » : les avances et petites dépenses à relancer ;
+- « **Nouvelle demande** » : circuit, projet, ligne budgétaire (avec son disponible), objet,
+  montant, devis ;
+- la **fiche** d'une dépense montre la frise du circuit, les pièces, la trace (qui, quand,
+  commentaire) et les écritures produites ; à droite, « **À faire** » ne propose que les
+  actions permises à la personne connectée, chacune avec son petit formulaire.
 
 ### 13.4 Achat avec bon de commande (exemple : 200 sacs de semences, 5 000 000)
 
@@ -369,7 +380,7 @@ justificatives refusées renvoient seulement à la justification.
 
 ### 13.9 Contrôles comptables et clôture (FIN)
 
-**Où** : Comptabilité.
+**Où** : Finances et comptabilité.
 - **Balance** (par devise, par classe) : elle doit être équilibrée.
 - **Grand livre** : saisir `401`, `421`, `521`, `571` ou `6` pour suivre un compte.
 - **Écritures** : une écriture validée ne se modifie ni ne se supprime ; on l'annule par une
@@ -431,8 +442,6 @@ premier. La base de données elle-même refuse de modifier une écriture validé
 
 | Sujet | État |
 |---|---|
-| **Écran front des dépenses** (demandes, étapes, pièces) | à faire : aujourd'hui le circuit se pilote par l'API (Swagger). Le prochain lot front. |
-| Écran des paramètres financiers et des fournisseurs | à faire (API prête) |
 | M11 lot 3 : comptes de trésorerie, virements internes, arrêtés de caisse, rapprochements | à faire |
 | M11 lot 4 : conventions bailleurs, tranches, situation des fonds, rapport financier | à faire (les fonds passent par une écriture OD en attendant) |
 | M11 lot 5 : clôture annuelle, immobilisations, états SYCEBNL, export TOM²PRO | à faire |

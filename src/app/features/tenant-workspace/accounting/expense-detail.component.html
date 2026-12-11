@@ -1,0 +1,475 @@
+<div class="page-stack">
+  <a class="back" [routerLink]="base">← Dépenses</a>
+
+  @if (expense(); as current) {
+    <binov-page-header
+      [title]="current.reference + ' · ' + current.object"
+      [description]="kinds[current.kind] + ' — ' + statuses[current.status]"
+    >
+      @if (canEdit()) {
+        <a nz-button [routerLink]="[base, 'depenses', current.id, 'modifier']"
+          >Modifier la demande</a
+        >
+      }
+    </binov-page-header>
+
+    @if (error()) {
+      <p class="notice-box is-error" role="alert">{{ error() }}</p>
+    }
+    @if (success()) {
+      <p class="notice-box is-success" role="status">{{ success() }}</p>
+    }
+    @if (current.splitWarning) {
+      <p class="notice-box is-info">
+        Alerte : plusieurs petites dépenses du même demandeur sur la même ligne en 7 jours dépassent
+        le plafond (fractionnement possible).
+      </p>
+    }
+    @if (current.overdue) {
+      <p class="notice-box is-error">
+        Justification en retard : attendue au plus tard le
+        {{ current.dueJustificationAt | displayDate: context.dateFormat() }}.
+      </p>
+    }
+
+    <ol class="surface steps" aria-label="Étapes du circuit">
+      @for (step of steps(); track step.status) {
+        <li [class.done]="step.state === 'done'" [class.current]="step.state === 'current'">
+          {{ step.label }}
+        </li>
+      }
+      @if (current.status === 'CANCELLED') {
+        <li class="current">Annulée</li>
+      }
+    </ol>
+
+    <div class="expense-columns">
+      <!-- Colonne gauche : la dépense et ses pièces ------------------------------------ -->
+      <div class="page-stack">
+        <section class="surface">
+          <dl class="facts-list">
+            <dt>Demandée par</dt>
+            <dd>
+              {{ person(current.requestedBy) }}, le
+              {{ current.createdAt | displayDate: context.dateFormat() }}
+            </dd>
+            <dt>Ligne budgétaire</dt>
+            <dd>
+              {{ current.budgetLineCode }}
+              @if (current.available !== null) {
+                — disponible {{ amount(current.available) }} {{ current.currency }}
+              }
+            </dd>
+            <dt>Montant estimé</dt>
+            <dd>{{ amount(current.estimatedAmount) }} {{ current.currency }}</dd>
+            @if (current.amount !== null) {
+              <dt>Montant retenu</dt>
+              <dd>{{ amount(current.amount) }} {{ current.currency }}</dd>
+            }
+            @if (current.accountNumber) {
+              <dt>Imputation</dt>
+              <dd class="code">{{ current.accountNumber }}</dd>
+            }
+            @if (current.supplierName) {
+              <dt>Fournisseur</dt>
+              <dd>{{ current.supplierName }}</dd>
+            }
+            @if (current.justification) {
+              <dt>Justification</dt>
+              <dd>{{ current.justification }}</dd>
+            }
+            <dt>Devis</dt>
+            <dd>{{ current.quoteDocumentIds.length }} pièce(s)</dd>
+            @if (current.validatedAt) {
+              <dt>Validée le</dt>
+              <dd>
+                {{ current.validatedAt | displayDate: context.dateFormat() : context.timezone() }}
+              </dd>
+            }
+          </dl>
+        </section>
+
+        @if (current.purchaseOrder; as order) {
+          <section class="surface surface--flush">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th colspan="4">
+                    Bon de commande {{ order.number }} · {{ order.supplierName }}
+                    {{ order.signedAt ? '· signé' : '· non signé' }}
+                  </th>
+                </tr>
+                <tr>
+                  <th>Désignation</th>
+                  <th class="num">Quantité</th>
+                  <th class="num">Prix unitaire</th>
+                  <th class="num">Montant</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of purchaseLines(); track $index) {
+                  <tr>
+                    <td>{{ line.designation }}</td>
+                    <td class="num">{{ amount(line.quantity) }}</td>
+                    <td class="num">{{ amount(line.unitPrice) }}</td>
+                    <td class="num">{{ amount(line.amount) }}</td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="3">Total</td>
+                  <td class="num">{{ amount(order.amount) }} {{ order.currency }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </section>
+        }
+
+        @if (
+          current.delivery || current.invoice || current.payment || current.justificationRecord
+        ) {
+          <section class="surface">
+            <dl class="facts-list">
+              @if (current.delivery; as delivery) {
+                <dt>Service fait</dt>
+                <dd>
+                  le {{ delivery.receivedAt | displayDate: context.dateFormat() }},
+                  {{ delivery.documentIds.length }} pièce(s)
+                  @if (delivery.note) {
+                    — {{ delivery.note }}
+                  }
+                </dd>
+              }
+              @if (current.invoice; as invoice) {
+                <dt>Facture</dt>
+                <dd>
+                  {{ invoice.number }} du
+                  {{ invoice.invoiceDate | displayDate: context.dateFormat() }} :
+                  {{ amount(invoice.amount) }} (écart {{ amount(invoice.gapPercent) }} %)
+                </dd>
+              }
+              @if (current.payment; as payment) {
+                <dt>{{ current.kind === 'PURCHASE_ORDER' ? 'Paiement' : 'Décaissement' }}</dt>
+                <dd>
+                  {{ amount(payment.amount) }} le
+                  {{ payment.paidAt | displayDate: context.dateFormat() }} ({{ payment.method }},
+                  journal {{ payment.journalCode }})
+                </dd>
+              }
+              @if (current.justificationRecord; as record) {
+                <dt>Pièces justificatives</dt>
+                <dd>
+                  @for (line of justificationLines(); track $index) {
+                    {{ line.label }} : {{ amount(line.amount) }}<br />
+                  }
+                  Reliquat rendu : {{ amount(record.returnedAmount) }}
+                </dd>
+              }
+            </dl>
+          </section>
+        }
+
+        @if (canReadFinance() && entries().length) {
+          <section class="surface surface--flush">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th colspan="4">Écritures générées</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (entry of entries(); track entry.id) {
+                  <tr
+                    class="clickable"
+                    tabindex="0"
+                    (click)="openEntry(entry)"
+                    (keydown.enter)="openEntry(entry)"
+                  >
+                    <td class="code">{{ entry.number }}</td>
+                    <td>{{ entry.entryDate | displayDate: context.dateFormat() }}</td>
+                    <td>{{ entry.label }}</td>
+                    <td class="num">{{ amount(entry.totalDebit) }} {{ entry.currency }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </section>
+        }
+
+        <section class="surface">
+          <ol class="events" aria-label="Trace des étapes">
+            @for (event of events(); track $index) {
+              <li>
+                <strong>{{ eventLabel(event) }}</strong> — {{ person(event.actorId) }},
+                {{ event.occurredAt | displayDate: context.dateFormat() : context.timezone() }}
+                @if (event.comment) {
+                  <small>{{ event.comment }}</small>
+                }
+              </li>
+            }
+          </ol>
+        </section>
+      </div>
+
+      <!-- Colonne droite : ce que je peux faire maintenant ------------------------------ -->
+      <section class="surface action-panel" aria-label="Actions">
+        <h3>À faire</h3>
+        @if (actions().length) {
+          <div class="action-choice">
+            @for (code of actions(); track code) {
+              <button
+                nz-button
+                type="button"
+                [nzType]="action() === code ? 'primary' : 'default'"
+                [nzDanger]="code === 'reject' || code === 'cancel'"
+                (click)="choose(code)"
+              >
+                {{ labels[code] }}
+              </button>
+            }
+          </div>
+        } @else {
+          <p class="muted">
+            Aucune action pour vous à cette étape : la dépense attend une autre personne, ou elle
+            est terminée.
+          </p>
+        }
+
+        @if (action(); as code) {
+          @switch (code) {
+            @case ('impute') {
+              <form [formGroup]="impute" class="page-stack">
+                <label>
+                  Compte de charge
+                  <select formControlName="accountNumber">
+                    <option value="">Choisir</option>
+                    @for (account of chargeAccounts(); track account.id) {
+                      <option [value]="account.number">
+                        {{ account.number }} · {{ account.label }}
+                      </option>
+                    }
+                  </select>
+                </label>
+                <label>
+                  Fournisseur (facultatif)
+                  <select formControlName="supplierId">
+                    <option value="">—</option>
+                    @for (supplier of suppliers(); track supplier.id) {
+                      <option [value]="supplier.id">{{ supplier.name }}</option>
+                    }
+                  </select>
+                </label>
+                <label>
+                  Montant retenu (facultatif)
+                  <input nz-input type="number" min="1" formControlName="amount" />
+                </label>
+              </form>
+            }
+            @case ('check') {
+              <label class="toggle-line">
+                <input type="checkbox" [formControl]="eligible" />
+                Dépense éligible chez le bailleur, disponible et devis vérifiés
+              </label>
+            }
+            @case ('purchase-order') {
+              <form [formGroup]="order" class="page-stack">
+                <label>
+                  Fournisseur retenu
+                  <select formControlName="supplierId">
+                    <option value="">Choisir</option>
+                    @for (supplier of suppliers(); track supplier.id) {
+                      @if (supplier.active) {
+                        <option [value]="supplier.id">{{ supplier.name }}</option>
+                      }
+                    }
+                  </select>
+                </label>
+                <table class="ledger-table" formArrayName="lines">
+                  <thead>
+                    <tr>
+                      <th>Désignation</th>
+                      <th class="num">Qté</th>
+                      <th class="num">Prix unitaire</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (line of order.controls.lines.controls; track $index; let index = $index) {
+                      <tr [formGroupName]="index">
+                        <td><input nz-input formControlName="label" /></td>
+                        <td><input nz-input type="number" min="0" formControlName="quantity" /></td>
+                        <td><input nz-input type="number" min="0" formControlName="amount" /></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+                <button nz-button type="button" (click)="addOrderLine()">Ajouter une ligne</button>
+                <p class="muted">
+                  Total du bon : {{ amount(orderTotal()) }} {{ current.currency }}
+                </p>
+              </form>
+            }
+            @case ('delivery') {
+              <form [formGroup]="delivery" class="page-stack">
+                <label>
+                  Reçu le
+                  <input nz-input type="date" formControlName="receivedAt" />
+                </label>
+                <label>
+                  Observation
+                  <input
+                    nz-input
+                    formControlName="note"
+                    placeholder="Ex. 200 sacs reçus en bon état"
+                  />
+                </label>
+              </form>
+              <binov-evidence-field
+                label="Bon de livraison ou PV de réception"
+                relatedType="EXPENSE_DELIVERY"
+                [projectId]="current.projectId"
+                [(ids)]="documents"
+              />
+            }
+            @case ('invoice') {
+              <form [formGroup]="invoice" class="page-stack">
+                <label>
+                  Numéro de facture
+                  <input nz-input formControlName="supplierInvoiceNumber" />
+                </label>
+                <label>
+                  Date
+                  <input nz-input type="date" formControlName="invoiceDate" />
+                </label>
+                <label>
+                  Montant
+                  <input nz-input type="number" min="1" formControlName="amount" />
+                </label>
+              </form>
+              <binov-evidence-field
+                label="Facture"
+                relatedType="EXPENSE_INVOICE"
+                [projectId]="current.projectId"
+                [(ids)]="documents"
+              />
+              <p class="muted">
+                Un écart de plus de la tolérance avec le bon de commande est refusé.
+              </p>
+            }
+            @case ('pay') {
+              <ng-container *ngTemplateOutlet="paymentForm" />
+            }
+            @case ('disburse') {
+              <ng-container *ngTemplateOutlet="paymentForm" />
+            }
+            @case ('justify') {
+              <form [formGroup]="justification" class="page-stack">
+                <table class="ledger-table" formArrayName="lines">
+                  <thead>
+                    <tr>
+                      <th>Pièce</th>
+                      <th class="num">Montant</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (
+                      line of justification.controls.lines.controls;
+                      track $index;
+                      let index = $index
+                    ) {
+                      <tr [formGroupName]="index">
+                        <td>
+                          <input
+                            nz-input
+                            formControlName="label"
+                            placeholder="Ex. Hébergement 3 nuits"
+                          />
+                        </td>
+                        <td><input nz-input type="number" min="0" formControlName="amount" /></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+                <button nz-button type="button" (click)="addJustificationLine()">
+                  Ajouter une pièce
+                </button>
+                <label>
+                  Reliquat rendu en caisse
+                  <input nz-input type="number" min="0" formControlName="returnedAmount" />
+                </label>
+                <p
+                  [class.balance-ok]="
+                    justifiedTotal() === (current.amount ?? current.estimatedAmount)
+                  "
+                  [class.balance-gap]="
+                    justifiedTotal() !== (current.amount ?? current.estimatedAmount)
+                  "
+                >
+                  Pièces + reliquat : {{ amount(justifiedTotal()) }} sur
+                  {{ amount(current.amount ?? current.estimatedAmount) }} versés
+                </p>
+              </form>
+              <binov-evidence-field
+                label="Factures et reçus (un par pièce, dans l’ordre)"
+                relatedType="EXPENSE_JUSTIFICATION"
+                [projectId]="current.projectId"
+                [(ids)]="documents"
+              />
+            }
+          }
+
+          <label>
+            {{
+              code === 'reject'
+                ? 'Motif du rejet (transmis au demandeur)'
+                : 'Commentaire (facultatif)'
+            }}
+            <textarea nz-input rows="2" [formControl]="comment"></textarea>
+          </label>
+
+          <div class="row-actions">
+            <button nz-button type="button" (click)="action.set(null)">Fermer</button>
+            <button
+              nz-button
+              nzType="primary"
+              type="button"
+              [nzDanger]="code === 'reject' || code === 'cancel'"
+              [nzLoading]="busy()"
+              (click)="send()"
+            >
+              {{ labels[code] }}
+            </button>
+          </div>
+        }
+
+        <ng-template #paymentForm>
+          <form [formGroup]="payment" class="page-stack">
+            <label>
+              Moyen
+              <select formControlName="method">
+                @for (item of methods; track item[0]) {
+                  <option [value]="item[0]">{{ item[1] }}</option>
+                }
+              </select>
+            </label>
+            <label>
+              Date
+              <input nz-input type="date" formControlName="paidAt" />
+            </label>
+          </form>
+          <binov-evidence-field
+            label="Preuve (avis de virement, reçu signé)"
+            relatedType="EXPENSE_PAYMENT"
+            [projectId]="current.projectId"
+            [(ids)]="documents"
+          />
+          <p class="muted">La banque ou la caisse doit avoir le solde suffisant.</p>
+        </ng-template>
+      </section>
+    </div>
+  } @else if (error()) {
+    <p class="notice-box is-error" role="alert">{{ error() }}</p>
+  } @else {
+    <p class="empty">Chargement…</p>
+  }
+</div>

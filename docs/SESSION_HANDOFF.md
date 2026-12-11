@@ -1,3 +1,18 @@
+# Point de reprise — 11 décembre 2026 (M11 lot 2 et écran des dépenses)
+
+- Backend (`binov/retours-integration`) : lot 2 chaîne de la dépense (V80, `f1f4624`),
+  vérifié 67/67 deux fois (`scratchpad/m11/lot2_check.py`) ; V81 : COMPTA lit les projets,
+  COMPTA et FIN lisent et déposent des documents (pièces).
+- Front : module M11 « Finances et comptabilité » visible des demandeurs ; onglets Dépenses
+  (corbeille « À traiter par moi »), Écritures, Balance, Grand livre, Plan de comptes,
+  Périodes, Paramètres et fournisseurs ; formulaire de demande (disponible de la ligne,
+  plafond, devis) ; fiche avec frise, pièces, trace, écritures et panneau « À faire »
+  piloté par `availableActions`.
+- Guide pas à pas : `guide/GUIDE_PAS_A_PAS.md` (à jour).
+- Comptes de test en base locale : cp, coord, dir, compta, fin `.test@binov.local`.
+
+---
+
 # Point de reprise — 11 décembre 2026 (M11 lot 1)
 
 M11 lot 1 « socle comptable » livré et vérifié de bout en bout.

@@ -1,0 +1,242 @@
+/**
+ * Chaîne de la dépense M11, lot 2 (`/api/v1/expenses`, `/api/v1/finance/settings|suppliers`).
+ * Le serveur calcule `availableActions` : le front n'affiche que ces boutons et ne recalcule
+ * aucune règle.
+ */
+
+export type ExpenseKind = 'PURCHASE_ORDER' | 'PETTY' | 'ADVANCE';
+
+export const EXPENSE_KINDS: Readonly<Record<ExpenseKind, string>> = {
+  PURCHASE_ORDER: 'Achat avec bon de commande',
+  PETTY: 'Petite dépense',
+  ADVANCE: 'Avance au personnel',
+};
+
+export type ExpenseStatus =
+  | 'DRAFT'
+  | 'SUBMITTED'
+  | 'IMPUTED'
+  | 'CHECKED'
+  | 'COMMITTED'
+  | 'ENDORSED'
+  | 'VALIDATED'
+  | 'DELIVERED'
+  | 'LIQUIDATED'
+  | 'PAYMENT_ORDERED'
+  | 'PAID'
+  | 'DISBURSED'
+  | 'JUSTIFIED'
+  | 'CHECKED_JUSTIFICATION'
+  | 'CLOSED'
+  | 'SETTLED'
+  | 'CANCELLED';
+
+export const EXPENSE_STATUSES: Readonly<Record<ExpenseStatus, string>> = {
+  DRAFT: 'Brouillon',
+  SUBMITTED: 'Soumise',
+  IMPUTED: 'Imputée',
+  CHECKED: 'Contrôlée',
+  COMMITTED: 'Engagée (bon signé)',
+  ENDORSED: 'Visée',
+  VALIDATED: 'Validée',
+  DELIVERED: 'Service fait',
+  LIQUIDATED: 'Facturée',
+  PAYMENT_ORDERED: 'Paiement ordonné',
+  PAID: 'Payée',
+  DISBURSED: 'Décaissée',
+  JUSTIFIED: 'Pièces déposées',
+  CHECKED_JUSTIFICATION: 'Pièces contrôlées',
+  CLOSED: 'Close',
+  SETTLED: 'Soldée',
+  CANCELLED: 'Annulée',
+};
+
+/** Étapes des trois circuits, dans l'ordre, pour la frise de la fiche. */
+export const EXPENSE_STEPS: Readonly<Record<ExpenseKind, readonly ExpenseStatus[]>> = {
+  PURCHASE_ORDER: [
+    'DRAFT',
+    'SUBMITTED',
+    'IMPUTED',
+    'CHECKED',
+    'COMMITTED',
+    'ENDORSED',
+    'VALIDATED',
+    'DELIVERED',
+    'LIQUIDATED',
+    'PAYMENT_ORDERED',
+    'PAID',
+  ],
+  PETTY: ['DRAFT', 'SUBMITTED', 'IMPUTED', 'VALIDATED', 'DISBURSED', 'JUSTIFIED', 'CLOSED'],
+  ADVANCE: [
+    'DRAFT',
+    'SUBMITTED',
+    'IMPUTED',
+    'CHECKED',
+    'VALIDATED',
+    'DISBURSED',
+    'JUSTIFIED',
+    'CHECKED_JUSTIFICATION',
+    'SETTLED',
+  ],
+};
+
+/** Actions renvoyées par le serveur, avec leur libellé de bouton. */
+export type ExpenseAction =
+  | 'update'
+  | 'submit'
+  | 'cancel'
+  | 'impute'
+  | 'check'
+  | 'purchase-order'
+  | 'sign-po'
+  | 'endorse'
+  | 'validate'
+  | 'delivery'
+  | 'invoice'
+  | 'order-payment'
+  | 'pay'
+  | 'disburse'
+  | 'justify'
+  | 'check-justification'
+  | 'settle'
+  | 'reject';
+
+export const ACTION_LABELS: Readonly<Record<ExpenseAction, string>> = {
+  update: 'Modifier la demande',
+  submit: 'Soumettre',
+  cancel: 'Annuler la demande',
+  impute: 'Imputer',
+  check: 'Contrôle financier',
+  'purchase-order': 'Préparer le bon de commande',
+  'sign-po': 'Signer le bon de commande',
+  endorse: 'Viser',
+  validate: 'Valider la dépense',
+  delivery: 'Constater le service fait',
+  invoice: 'Enregistrer la facture',
+  'order-payment': 'Ordonner le paiement',
+  pay: 'Payer',
+  disburse: 'Décaisser',
+  justify: 'Déposer les pièces',
+  'check-justification': 'Contrôler les pièces',
+  settle: 'Solder l’avance',
+  reject: 'Rejeter',
+};
+
+export interface PurchaseOrder {
+  readonly id: string;
+  readonly number: string;
+  readonly supplierName: string;
+  readonly amount: number;
+  readonly currency: string;
+  readonly linesJson: string;
+  readonly signedAt: string | null;
+}
+
+export interface Expense {
+  readonly id: string;
+  readonly reference: string;
+  readonly kind: ExpenseKind;
+  readonly projectId: string;
+  readonly budgetLineId: string;
+  readonly budgetLineCode: string | null;
+  readonly object: string;
+  readonly justification: string | null;
+  readonly estimatedAmount: number;
+  readonly amount: number | null;
+  readonly currency: string;
+  readonly status: ExpenseStatus;
+  readonly requestedBy: string;
+  readonly supplierId: string | null;
+  readonly supplierName: string | null;
+  readonly accountNumber: string | null;
+  readonly quoteDocumentIds: readonly string[];
+  readonly splitWarning: boolean;
+  readonly dueJustificationAt: string | null;
+  readonly overdue: boolean;
+  readonly validatedAt: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly purchaseOrder: PurchaseOrder | null;
+  readonly delivery: {
+    readonly receivedAt: string;
+    readonly note: string | null;
+    readonly documentIds: readonly string[];
+  } | null;
+  readonly invoice: {
+    readonly number: string;
+    readonly invoiceDate: string;
+    readonly amount: number;
+    readonly gapPercent: number;
+  } | null;
+  readonly payment: {
+    readonly method: string;
+    readonly journalCode: string;
+    readonly amount: number;
+    readonly paidAt: string;
+  } | null;
+  readonly justificationRecord: {
+    readonly linesJson: string;
+    readonly returnedAmount: number;
+  } | null;
+  /** Disponible actuel de la ligne (fiche seulement). */
+  readonly available: number | null;
+  readonly availableActions: readonly ExpenseAction[];
+}
+
+export interface ExpenseEvent {
+  readonly action: string;
+  readonly fromStatus: string | null;
+  readonly toStatus: string | null;
+  readonly actorId: string | null;
+  readonly comment: string | null;
+  readonly occurredAt: string;
+}
+
+export interface ExpenseInput {
+  readonly kind?: ExpenseKind;
+  readonly projectId?: string;
+  readonly budgetLineId: string;
+  readonly object: string;
+  readonly justification: string;
+  readonly estimatedAmount: number;
+  readonly quoteDocumentIds: readonly string[];
+}
+
+/** Exécution d'une ligne budgétaire, dans sa devise. */
+export interface BudgetLineExecution {
+  readonly budgetLineId: string;
+  readonly code: string;
+  readonly label: string;
+  readonly currency: string;
+  readonly budget: number;
+  readonly committed: number;
+  readonly paid: number;
+  readonly pending: number;
+  readonly available: number;
+  readonly rate: number;
+}
+
+export interface FinanceSettings {
+  readonly pettyExpenseCeiling: number;
+  readonly quotesRequiredAbove: number;
+  readonly quotesRequiredCount: number;
+  readonly invoiceGapTolerancePercent: number;
+  readonly pettyJustificationDays: number;
+  readonly advanceJustificationDays: number;
+  readonly cpEndorsementRequired: boolean;
+}
+
+export interface Supplier {
+  readonly id: string;
+  readonly name: string;
+  readonly taxId: string | null;
+  readonly phone: string | null;
+  readonly address: string | null;
+  readonly active: boolean;
+}
+
+export const PAYMENT_METHODS: Readonly<Record<string, string>> = {
+  TRANSFER: 'Virement',
+  CHEQUE: 'Chèque',
+  CASH: 'Espèces',
+};

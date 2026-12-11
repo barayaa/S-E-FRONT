@@ -168,8 +168,8 @@ export const TENANT_WORKSPACE_ROUTES: Routes = [
       },
       {
         path: 'modules/M11',
-        title: 'Comptabilité | BINOV',
-        data: { permission: 'module.M11.read', breadcrumb: 'Comptabilité' },
+        title: 'Finances et comptabilité | BINOV',
+        data: { permission: 'module.M11.read', breadcrumb: 'Finances et comptabilité' },
         loadChildren: () =>
           import('./accounting/accounting.routes').then((module) => module.ACCOUNTING_ROUTES),
       },

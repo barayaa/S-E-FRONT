@@ -1,0 +1,211 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzInputModule } from 'ng-zorro-antd/input';
+import { ApiError } from '../../../core/models/api-response';
+import { TenantWorkspaceContext } from '../../../core/services/tenant-workspace-context';
+import { ProjectStore } from '../projects/project.store';
+import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
+import { EvidenceFieldComponent } from '../documents/evidence-field.component';
+import { amount } from './accounting-format';
+import {
+  EXPENSE_KINDS,
+  type BudgetLineExecution,
+  type Expense,
+  type ExpenseKind,
+  type FinanceSettings,
+} from './expenses-api.model';
+import { ExpensesApiService } from './expenses-api.service';
+
+const BASE = '/tenant-workspace/modules/M11';
+
+/**
+ * Demande de dépense : création, ou modification du brouillon par son auteur. Le disponible
+ * de chaque ligne et le plafond des petites dépenses sont affichés avant l'envoi ; le serveur
+ * refait tous les contrôles à la soumission.
+ */
+@Component({
+  selector: 'binov-expense-form',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    NzButtonModule,
+    NzInputModule,
+    PageHeaderComponent,
+    EvidenceFieldComponent,
+  ],
+  templateUrl: './expense-form.component.html',
+  styleUrls: ['../workspace-common.scss', './accounting.scss', './expenses.scss'],
+})
+export class ExpenseFormComponent {
+  readonly context = inject(TenantWorkspaceContext);
+  private readonly api = inject(ExpensesApiService);
+  /** Charge le portefeuille : les listes de projets en dépendent, même en lien direct. */
+  private readonly portfolio = inject(ProjectStore);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  readonly amount = amount;
+  readonly base = BASE;
+  readonly kinds = Object.entries(EXPENSE_KINDS) as [ExpenseKind, string][];
+
+  private readonly params = toSignal(this.route.paramMap, {
+    initialValue: this.route.snapshot.paramMap,
+  });
+  readonly id = computed(() => this.params().get('id'));
+
+  readonly existing = signal<Expense | null>(null);
+  readonly lines = signal<readonly BudgetLineExecution[]>([]);
+  readonly settings = signal<FinanceSettings | null>(null);
+  readonly quotes = signal<string[]>([]);
+  readonly saving = signal(false);
+  readonly error = signal('');
+
+  readonly form = new FormGroup({
+    kind: new FormControl<ExpenseKind>('PURCHASE_ORDER', { nonNullable: true }),
+    projectId: new FormControl(this.context.activeProject()?.id ?? '', {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
+    budgetLineId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    object: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(255)],
+    }),
+    justification: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(5000)],
+    }),
+    estimatedAmount: new FormControl<number | null>(null, [Validators.required, Validators.min(1)]),
+  });
+
+  private readonly values = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  });
+
+  readonly kind = computed(() => this.values().kind ?? 'PURCHASE_ORDER');
+  readonly projectId = computed(() => this.values().projectId ?? '');
+  readonly selectedLine = computed(
+    () => this.lines().find((line) => line.budgetLineId === this.values().budgetLineId) ?? null,
+  );
+
+  /** Avertissements affichés avant l'envoi (le serveur décide). */
+  readonly warnings = computed(() => {
+    const messages: string[] = [];
+    const value = this.values().estimatedAmount ?? 0;
+    const settings = this.settings();
+    const line = this.selectedLine();
+
+    if (settings && this.kind() === 'PETTY' && value > settings.pettyExpenseCeiling) {
+      messages.push(
+        `Au-delà de ${amount(settings.pettyExpenseCeiling)}, une petite dépense est refusée : passez par un bon de commande.`,
+      );
+    }
+    if (
+      settings &&
+      this.kind() === 'PURCHASE_ORDER' &&
+      value > settings.quotesRequiredAbove &&
+      this.quotes().length < settings.quotesRequiredCount
+    ) {
+      messages.push(
+        `Au-delà de ${amount(settings.quotesRequiredAbove)}, ${settings.quotesRequiredCount} devis seront exigés au contrôle financier.`,
+      );
+    }
+    if (line && value > line.available) {
+      messages.push(
+        `Le montant dépasse le disponible de la ligne ${line.code} (${amount(line.available)} ${line.currency}).`,
+      );
+    }
+    return messages;
+  });
+
+  constructor() {
+    this.api.settings().subscribe({
+      next: (settings) => this.settings.set(settings),
+      error: () => this.settings.set(null),
+    });
+
+    effect(() => {
+      const projectId = this.projectId();
+      untracked(() => this.loadLines(projectId));
+    });
+
+    const id = this.id();
+    if (id) this.loadExisting(id);
+  }
+
+  private loadLines(projectId: string): void {
+    if (!projectId) {
+      this.lines.set([]);
+      return;
+    }
+    this.api.budgetExecution(projectId).subscribe({
+      next: (lines) => this.lines.set(lines),
+      error: (error: unknown) => this.error.set(ApiError.from(error).message),
+    });
+  }
+
+  private loadExisting(id: string): void {
+    this.api.get(id).subscribe({
+      next: (expense) => {
+        this.existing.set(expense);
+        this.quotes.set([...expense.quoteDocumentIds]);
+        this.form.reset({
+          kind: expense.kind,
+          projectId: expense.projectId,
+          budgetLineId: expense.budgetLineId,
+          object: expense.object,
+          justification: expense.justification ?? '',
+          estimatedAmount: expense.estimatedAmount,
+        });
+        this.form.controls.kind.disable();
+        this.form.controls.projectId.disable();
+      },
+      error: (error: unknown) => this.error.set(ApiError.from(error).message),
+    });
+  }
+
+  save(): void {
+    this.form.markAllAsTouched();
+    if (this.form.invalid) {
+      this.error.set('Complétez le projet, la ligne budgétaire, l’objet et le montant.');
+      return;
+    }
+
+    const value = this.form.getRawValue();
+    const input = {
+      budgetLineId: value.budgetLineId,
+      object: value.object.trim(),
+      justification: value.justification.trim(),
+      estimatedAmount: value.estimatedAmount ?? 0,
+      quoteDocumentIds: this.quotes(),
+    };
+    const existing = this.existing();
+    const request$ = existing
+      ? this.api.update(existing.id, input)
+      : this.api.create({ ...input, kind: value.kind, projectId: value.projectId });
+
+    this.saving.set(true);
+    this.error.set('');
+    request$.subscribe({
+      next: (saved) =>
+        void this.router.navigate([BASE, 'depenses', saved.id], { replaceUrl: true }),
+      error: (error: unknown) => {
+        this.saving.set(false);
+        this.error.set(ApiError.from(error).message);
+      },
+    });
+  }
+}

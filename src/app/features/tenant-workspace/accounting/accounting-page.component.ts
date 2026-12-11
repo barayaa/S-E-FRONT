@@ -3,21 +3,38 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { AuthSessionService } from '../../../core/services/auth-session.service';
+import { ProjectStore } from '../projects/project.store';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { ChartOfAccountsComponent } from './chart-of-accounts.component';
+import { ExpensesListComponent } from './expenses-list.component';
+import { FinanceSettingsComponent } from './finance-settings.component';
 import { EntriesListComponent } from './entries-list.component';
 import { GeneralLedgerComponent } from './general-ledger.component';
 import { PeriodsComponent } from './periods.component';
 import { TrialBalanceComponent } from './trial-balance.component';
 
-type View = 'ecritures' | 'balance' | 'grand-livre' | 'comptes' | 'periodes';
+type View =
+  | 'depenses'
+  | 'ecritures'
+  | 'balance'
+  | 'grand-livre'
+  | 'comptes'
+  | 'periodes'
+  | 'parametres';
 
-const VIEWS: readonly { readonly code: View; readonly label: string }[] = [
-  { code: 'ecritures', label: 'Écritures' },
-  { code: 'balance', label: 'Balance' },
-  { code: 'grand-livre', label: 'Grand livre' },
-  { code: 'comptes', label: 'Plan de comptes' },
-  { code: 'periodes', label: 'Périodes' },
+/** Onglets et droit requis : un demandeur ne voit que ses dépenses. */
+const VIEWS: readonly {
+  readonly code: View;
+  readonly label: string;
+  readonly permission: string | null;
+}[] = [
+  { code: 'depenses', label: 'Dépenses', permission: null },
+  { code: 'ecritures', label: 'Écritures', permission: 'finance:read' },
+  { code: 'balance', label: 'Balance', permission: 'finance:read' },
+  { code: 'grand-livre', label: 'Grand livre', permission: 'finance:read' },
+  { code: 'comptes', label: 'Plan de comptes', permission: 'finance:read' },
+  { code: 'periodes', label: 'Périodes', permission: 'finance:read' },
+  { code: 'parametres', label: 'Paramètres et fournisseurs', permission: 'finance:read' },
 ];
 
 /**
@@ -33,6 +50,8 @@ const VIEWS: readonly { readonly code: View; readonly label: string }[] = [
     NzButtonModule,
     PageHeaderComponent,
     EntriesListComponent,
+    ExpensesListComponent,
+    FinanceSettingsComponent,
     TrialBalanceComponent,
     GeneralLedgerComponent,
     ChartOfAccountsComponent,
@@ -45,9 +64,14 @@ export class AccountingPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly session = inject(AuthSessionService);
+  /** Charge le portefeuille : les listes de projets en dépendent, même en lien direct. */
+  private readonly portfolio = inject(ProjectStore);
 
-  readonly views = VIEWS;
+  readonly views = computed(() =>
+    VIEWS.filter((item) => !item.permission || this.session.has(item.permission)),
+  );
   readonly canWrite = computed(() => this.session.has('journal:write'));
+  readonly canRequest = computed(() => this.session.has('expense:request'));
 
   private readonly query = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,
@@ -55,7 +79,7 @@ export class AccountingPageComponent {
 
   readonly view = computed<View>(() => {
     const value = this.query().get('vue');
-    return VIEWS.some((item) => item.code === value) ? (value as View) : 'ecritures';
+    return this.views().some((item) => item.code === value) ? (value as View) : 'depenses';
   });
 
   select(view: View): void {

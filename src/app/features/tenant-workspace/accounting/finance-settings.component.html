@@ -1,0 +1,105 @@
+@if (error()) {
+  <p class="notice-box is-error" role="alert">{{ error() }}</p>
+}
+@if (success()) {
+  <p class="notice-box is-success" role="status">{{ success() }}</p>
+}
+
+<form class="surface expense-form" [formGroup]="settings" (ngSubmit)="saveSettings()">
+  <h3>Règles des dépenses</h3>
+  <div class="grid">
+    <label>
+      Plafond d’une petite dépense
+      <input nz-input type="number" formControlName="pettyExpenseCeiling" />
+    </label>
+    <label>
+      Nombre de devis exigés…
+      <input nz-input type="number" formControlName="quotesRequiredCount" />
+    </label>
+    <label>
+      …au-delà de
+      <input nz-input type="number" formControlName="quotesRequiredAbove" />
+    </label>
+    <label>
+      Écart toléré facture / bon de commande (%)
+      <input nz-input type="number" formControlName="invoiceGapTolerancePercent" />
+    </label>
+    <label>
+      Délai de justification d’une petite dépense (jours)
+      <input nz-input type="number" formControlName="pettyJustificationDays" />
+    </label>
+    <label>
+      Délai de justification d’une avance (jours)
+      <input nz-input type="number" formControlName="advanceJustificationDays" />
+    </label>
+    <label class="wide toggle-line">
+      <input type="checkbox" formControlName="cpEndorsementRequired" />
+      Visa du chef de projet exigé sur les bons de commande
+    </label>
+  </div>
+  @if (canSettle()) {
+    <div class="row-actions">
+      <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">Enregistrer</button>
+    </div>
+  } @else {
+    <p class="muted">Seuls le financier et la direction modifient ces règles.</p>
+  }
+</form>
+
+<section class="surface surface--flush">
+  @if (canManageSuppliers()) {
+    <form class="filters" [formGroup]="supplier" (ngSubmit)="addSupplier()">
+      <label>
+        Fournisseur
+        <input nz-input formControlName="name" placeholder="Raison sociale" />
+      </label>
+      <label>
+        NIF
+        <input nz-input formControlName="taxId" />
+      </label>
+      <label>
+        Téléphone
+        <input nz-input formControlName="phone" />
+      </label>
+      <label>
+        Adresse
+        <input nz-input formControlName="address" />
+      </label>
+      <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">Ajouter</button>
+    </form>
+  }
+  <table class="ledger-table">
+    <thead>
+      <tr>
+        <th>Fournisseur</th>
+        <th>NIF</th>
+        <th>Téléphone</th>
+        <th>État</th>
+        @if (canManageSuppliers()) {
+          <th></th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (item of suppliers(); track item.id) {
+        <tr [class.muted]="!item.active">
+          <td>{{ item.name }}</td>
+          <td>{{ item.taxId ?? '—' }}</td>
+          <td>{{ item.phone ?? '—' }}</td>
+          <td>{{ item.active ? 'Actif' : 'Inactif' }}</td>
+          @if (canManageSuppliers()) {
+            <td>
+              <button nz-button nzType="link" nzSize="small" (click)="toggleSupplier(item)">
+                {{ item.active ? 'Désactiver' : 'Réactiver' }}
+              </button>
+            </td>
+          }
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="5" class="empty">Aucun fournisseur.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</section>

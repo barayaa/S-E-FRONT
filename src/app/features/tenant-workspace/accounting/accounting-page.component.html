@@ -1,15 +1,18 @@
 <div class="page-stack">
   <binov-page-header
-    title="Comptabilité"
-    description="Écritures en partie double, validées par une autre personne que leur auteur, selon le référentiel SYCEBNL."
+    title="Finances et comptabilité"
+    description="Dépenses validées par le coordinateur avant tout paiement ; écritures en partie double selon le référentiel SYCEBNL."
   >
-    @if (canWrite()) {
+    @if (canRequest() && view() === 'depenses') {
+      <a nz-button nzType="primary" routerLink="depenses/nouvelle">Nouvelle demande</a>
+    }
+    @if (canWrite() && view() === 'ecritures') {
       <a nz-button nzType="primary" routerLink="ecritures/nouvelle">Nouvelle écriture</a>
     }
   </binov-page-header>
 
   <nav class="pill-tabs" aria-label="Vues de la comptabilité">
-    @for (item of views; track item.code) {
+    @for (item of views(); track item.code) {
       <button type="button" [class.active]="view() === item.code" (click)="select(item.code)">
         {{ item.label }}
       </button>
@@ -17,6 +20,12 @@
   </nav>
 
   @switch (view()) {
+    @case ('depenses') {
+      <binov-expenses-list />
+    }
+    @case ('parametres') {
+      <binov-finance-settings />
+    }
     @case ('ecritures') {
       <binov-entries-list />
     }

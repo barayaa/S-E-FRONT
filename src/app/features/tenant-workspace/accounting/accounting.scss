@@ -132,3 +132,10 @@
   color: #b91c1c;
   font-weight: 650;
 }
+
+.filters label.toggle {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
