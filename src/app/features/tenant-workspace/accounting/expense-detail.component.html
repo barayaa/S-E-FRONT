@@ -456,6 +456,23 @@
               Date
               <input nz-input type="date" formControlName="paidAt" />
             </label>
+            <label>
+              Payé depuis
+              <select formControlName="treasuryAccountId">
+                <option value="">
+                  {{
+                    payment.controls.method.value === 'CASH'
+                      ? 'Caisse principale'
+                      : 'Banque principale'
+                  }}
+                </option>
+                @for (item of treasuryChoices(current.currency); track item.id) {
+                  <option [value]="item.id">
+                    {{ item.label }} · solde {{ amount(item.balance) }} {{ item.currency }}
+                  </option>
+                }
+              </select>
+            </label>
           </form>
           <binov-evidence-field
             label="Preuve (avis de virement, reçu signé)"
@@ -463,7 +480,7 @@
             [projectId]="current.projectId"
             [(ids)]="documents"
           />
-          <p class="muted">La banque ou la caisse doit avoir le solde suffisant.</p>
+          <p class="muted">Le compte choisi doit avoir le solde suffisant.</p>
         </ng-template>
       </section>
     </div>

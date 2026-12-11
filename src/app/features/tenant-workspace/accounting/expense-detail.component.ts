@@ -27,6 +27,8 @@ import {
   type Supplier,
 } from './expenses-api.model';
 import { ExpensesApiService } from './expenses-api.service';
+import type { TreasuryAccount } from './finance-ops-api.model';
+import { FinanceOpsApiService } from './finance-ops-api.service';
 
 const BASE = '/tenant-workspace/modules/M11';
 
@@ -77,6 +79,7 @@ export class ExpenseDetailComponent {
   private readonly session = inject(AuthSessionService);
   private readonly api = inject(ExpensesApiService);
   private readonly accounting = inject(AccountingApiService);
+  private readonly financeOps = inject(FinanceOpsApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -99,6 +102,8 @@ export class ExpenseDetailComponent {
   readonly suppliers = signal<readonly Supplier[]>([]);
   readonly action = signal<ExpenseAction | null>(null);
   readonly documents = signal<string[]>([]);
+  /** Banques et caisses proposées au paiement (lot 3). */
+  readonly treasuries = signal<readonly TreasuryAccount[]>([]);
   readonly busy = signal(false);
   readonly error = signal('');
   readonly success = signal('');
@@ -182,6 +187,7 @@ export class ExpenseDetailComponent {
   readonly payment = new FormGroup({
     method: new FormControl('TRANSFER', { nonNullable: true }),
     paidAt: new FormControl(today(), { nonNullable: true }),
+    treasuryAccountId: new FormControl('', { nonNullable: true }),
   });
 
   readonly delivery = new FormGroup({
@@ -196,6 +202,14 @@ export class ExpenseDetailComponent {
 
   constructor() {
     this.load();
+  }
+
+  /** Comptes compatibles : caisse pour les espèces, banque sinon ; même devise. */
+  treasuryChoices(currency: string): readonly TreasuryAccount[] {
+    const cash = this.payment.controls.method.value === 'CASH';
+    return this.treasuries().filter(
+      (item) => (item.type === 'CASH') === cash && item.currency === currency,
+    );
   }
 
   // Chargement ---------------------------------------------------------------------------
@@ -235,6 +249,15 @@ export class ExpenseDetailComponent {
       this.accounting.accounts().subscribe({
         next: (accounts) => this.accounts.set(accounts),
         error: () => this.accounts.set([]),
+      });
+    }
+    const needsTreasury = expense.availableActions.some(
+      (code) => code === 'pay' || code === 'disburse',
+    );
+    if (needsTreasury && !this.treasuries().length) {
+      this.financeOps.treasuryAccounts().subscribe({
+        next: (accounts) => this.treasuries.set(accounts.filter((item) => item.active)),
+        error: () => this.treasuries.set([]),
       });
     }
     if (needsSuppliers && !this.suppliers().length) {
@@ -280,6 +303,7 @@ export class ExpenseDetailComponent {
       this.payment.reset({
         method: expense.kind === 'PURCHASE_ORDER' ? 'TRANSFER' : 'CASH',
         paidAt: today(),
+        treasuryAccountId: '',
       });
     }
     if (action === 'delivery') this.delivery.reset({ receivedAt: today(), note: '' });
@@ -387,7 +411,11 @@ export class ExpenseDetailComponent {
         return { ...this.invoice.getRawValue(), documentId: this.documents()[0] ?? null };
       case 'pay':
       case 'disburse':
-        return { ...this.payment.getRawValue(), proofDocumentId: this.documents()[0] ?? null };
+        return {
+          ...this.payment.getRawValue(),
+          treasuryAccountId: this.payment.controls.treasuryAccountId.value || null,
+          proofDocumentId: this.documents()[0] ?? null,
+        };
       case 'justify': {
         const documents = this.documents();
         const lines = this.justification.controls.lines.getRawValue().map((line, index) => ({

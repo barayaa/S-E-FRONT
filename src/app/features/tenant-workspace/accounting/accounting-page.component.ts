@@ -11,6 +11,9 @@ import { FinanceSettingsComponent } from './finance-settings.component';
 import { EntriesListComponent } from './entries-list.component';
 import { GeneralLedgerComponent } from './general-ledger.component';
 import { PeriodsComponent } from './periods.component';
+import { ClosingComponent } from './closing.component';
+import { DonorAgreementsComponent } from './donor-agreements.component';
+import { TreasuryComponent } from './treasury.component';
 import { TrialBalanceComponent } from './trial-balance.component';
 
 type View =
@@ -19,6 +22,9 @@ type View =
   | 'balance'
   | 'grand-livre'
   | 'comptes'
+  | 'tresorerie'
+  | 'bailleurs'
+  | 'cloture'
   | 'periodes'
   | 'parametres';
 
@@ -33,12 +39,15 @@ const VIEWS: readonly {
   { code: 'balance', label: 'Balance', permission: 'finance:read' },
   { code: 'grand-livre', label: 'Grand livre', permission: 'finance:read' },
   { code: 'comptes', label: 'Plan de comptes', permission: 'finance:read' },
+  { code: 'tresorerie', label: 'Trésorerie', permission: 'finance:read' },
+  { code: 'bailleurs', label: 'Bailleurs', permission: 'finance:read' },
   { code: 'periodes', label: 'Périodes', permission: 'finance:read' },
+  { code: 'cloture', label: 'Clôture et états', permission: 'finance:read' },
   { code: 'parametres', label: 'Paramètres et fournisseurs', permission: 'finance:read' },
 ];
 
 /**
- * Comptabilité de l'organisation (M11, lot 1). L'onglet est porté par l'adresse
+ * Finances et comptabilité de l'organisation (M11, lots 1 à 5). L'onglet est porté par l'adresse
  * (`?vue=balance`) : le bouton « retour » du navigateur ramène au bon onglet.
  */
 @Component({
@@ -56,6 +65,9 @@ const VIEWS: readonly {
     GeneralLedgerComponent,
     ChartOfAccountsComponent,
     PeriodsComponent,
+    TreasuryComponent,
+    DonorAgreementsComponent,
+    ClosingComponent,
   ],
   templateUrl: './accounting-page.component.html',
   styleUrls: ['../workspace-common.scss', './accounting.scss'],

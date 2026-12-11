@@ -1,0 +1,270 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzInputModule } from 'ng-zorro-antd/input';
+import { ApiError } from '../../../core/models/api-response';
+import { AuthSessionService } from '../../../core/services/auth-session.service';
+import { TenantWorkspaceContext } from '../../../core/services/tenant-workspace-context';
+import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
+import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
+import { amount } from './accounting-format';
+import type {
+  Agreement,
+  FinancialReport,
+  FundsStatement,
+  NamedItem,
+  Tranche,
+  TreasuryAccount,
+} from './finance-ops-api.model';
+import { FinanceOpsApiService } from './finance-ops-api.service';
+
+function today(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function trancheGroup() {
+  return new FormGroup({
+    label: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    expectedAmount: new FormControl<number | null>(null, [Validators.required, Validators.min(1)]),
+    expectedDate: new FormControl(today(), { nonNullable: true }),
+  });
+}
+
+/**
+ * Conventions bailleurs (M11, lot 4). Le financier saisit la convention et ses tranches ;
+ * le comptable enregistre chaque tranche reçue sur un compte bancaire (D 52x / C 458). La
+ * situation des fonds rapproche le reçu, le dépensé et la trésorerie du projet.
+ */
+@Component({
+  selector: 'binov-donor-agreements',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    NzButtonModule,
+    NzInputModule,
+    DisplayDatePipe,
+    StatusBadgeComponent,
+  ],
+  templateUrl: './donor-agreements.component.html',
+  styleUrls: ['../workspace-common.scss', './accounting.scss', './expenses.scss'],
+})
+export class DonorAgreementsComponent {
+  readonly context = inject(TenantWorkspaceContext);
+  private readonly api = inject(FinanceOpsApiService);
+  private readonly session = inject(AuthSessionService);
+
+  readonly amount = amount;
+
+  readonly canCreate = computed(() => this.session.has('budget:revise'));
+  readonly canReceive = computed(() => this.session.has('cash:manage'));
+  readonly canReport = computed(() => this.session.has('donor_report:read'));
+
+  readonly projectId = signal('');
+  readonly agreements = signal<readonly Agreement[]>([]);
+  readonly donors = signal<readonly NamedItem[]>([]);
+  readonly banks = signal<readonly TreasuryAccount[]>([]);
+  readonly selectedId = signal<string | null>(null);
+  readonly funds = signal<FundsStatement | null>(null);
+  readonly report = signal<FinancialReport | null>(null);
+  readonly receiving = signal<Tranche | null>(null);
+
+  readonly busy = signal(false);
+  readonly error = signal('');
+  readonly success = signal('');
+  readonly showForm = signal(false);
+
+  readonly selected = computed(
+    () => this.agreements().find((item) => item.id === this.selectedId()) ?? null,
+  );
+
+  readonly form = new FormGroup({
+    donorId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    reference: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    amount: new FormControl<number | null>(null, [Validators.required, Validators.min(1)]),
+    currency: new FormControl('XOF', { nonNullable: true }),
+    startDate: new FormControl(today(), { nonNullable: true }),
+    endDate: new FormControl(today(), { nonNullable: true }),
+    eligibilityRules: new FormControl('', { nonNullable: true }),
+    tranches: new FormArray([trancheGroup()]),
+  });
+
+  readonly receiveForm = new FormGroup({
+    treasuryAccountId: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
+    receivedAt: new FormControl(today(), { nonNullable: true }),
+    receivedAmount: new FormControl<number | null>(null),
+  });
+
+  readonly reportForm = new FormGroup({
+    from: new FormControl('', { nonNullable: true }),
+    to: new FormControl(today(), { nonNullable: true }),
+  });
+
+  constructor() {
+    if (this.canCreate()) {
+      this.api.donors().subscribe({
+        next: (donors) => this.donors.set(donors),
+        error: () => this.donors.set([]),
+      });
+    }
+    if (this.canReceive()) {
+      this.api.treasuryAccounts().subscribe({
+        next: (accounts) => this.banks.set(accounts.filter((item) => item.type === 'BANK')),
+        error: () => this.banks.set([]),
+      });
+    }
+  }
+
+  chooseProject(event: Event): void {
+    this.projectId.set((event.target as HTMLSelectElement).value);
+    this.selectedId.set(null);
+    this.agreements.set([]);
+    this.load();
+  }
+
+  load(): void {
+    const projectId = this.projectId();
+    if (!projectId) return;
+    this.api.agreements(projectId).subscribe({
+      next: (items) => this.agreements.set(items),
+      error: (error: unknown) => this.fail(error),
+    });
+  }
+
+  select(agreement: Agreement): void {
+    this.selectedId.set(this.selectedId() === agreement.id ? null : agreement.id);
+    this.funds.set(null);
+    this.report.set(null);
+    this.receiving.set(null);
+    if (!this.selectedId() || !this.canReport()) return;
+    this.reportForm.reset({ from: agreement.startDate, to: today() });
+    this.loadFunds(agreement);
+  }
+
+  private loadFunds(agreement: Agreement): void {
+    this.api.fundsStatement(agreement.id).subscribe({
+      next: (funds) => this.funds.set(funds),
+      error: (error: unknown) => this.fail(error),
+    });
+  }
+
+  // Création --------------------------------------------------------------------------------
+
+  addTranche(): void {
+    this.form.controls.tranches.push(trancheGroup());
+  }
+
+  removeTranche(index: number): void {
+    if (this.form.controls.tranches.length > 1) this.form.controls.tranches.removeAt(index);
+  }
+
+  trancheTotal(): number {
+    return this.form.controls.tranches
+      .getRawValue()
+      .reduce((total, tranche) => total + (tranche.expectedAmount ?? 0), 0);
+  }
+
+  create(): void {
+    if (this.form.invalid || !this.projectId()) {
+      this.error.set('Bailleur, référence, montant et tranches (libellé, montant) sont requis.');
+      return;
+    }
+    const value = this.form.getRawValue();
+    const input = {
+      projectId: this.projectId(),
+      donorId: value.donorId,
+      reference: value.reference.trim(),
+      amount: value.amount ?? 0,
+      currency: value.currency.trim() || 'XOF',
+      startDate: value.startDate,
+      endDate: value.endDate,
+      eligibilityRules: value.eligibilityRules.trim(),
+      tranches: value.tranches.map((tranche) => ({
+        label: tranche.label.trim(),
+        expectedAmount: tranche.expectedAmount ?? 0,
+        expectedDate: tranche.expectedDate,
+      })),
+    };
+    this.busy.set(true);
+    this.error.set('');
+    this.api.createAgreement(input).subscribe({
+      next: (agreement) => {
+        this.busy.set(false);
+        this.success.set(`Convention ${agreement.reference} enregistrée.`);
+        this.showForm.set(false);
+        this.form.controls.tranches.clear();
+        this.addTranche();
+        this.form.reset({ currency: 'XOF', startDate: today(), endDate: today() });
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.busy.set(false);
+        this.fail(error);
+      },
+    });
+  }
+
+  // Réception -------------------------------------------------------------------------------
+
+  startReceive(tranche: Tranche): void {
+    this.receiving.set(tranche);
+    this.receiveForm.reset({
+      treasuryAccountId: this.banks()[0]?.id ?? '',
+      receivedAt: today(),
+      receivedAmount: tranche.expectedAmount,
+    });
+  }
+
+  receive(agreement: Agreement): void {
+    const tranche = this.receiving();
+    const value = this.receiveForm.getRawValue();
+    if (!tranche || !value.treasuryAccountId) {
+      this.error.set('Choisissez le compte bancaire qui a reçu les fonds.');
+      return;
+    }
+    this.busy.set(true);
+    this.error.set('');
+    this.api
+      .receiveTranche(
+        agreement.id,
+        tranche.id,
+        value.treasuryAccountId,
+        value.receivedAt,
+        value.receivedAmount,
+      )
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.receiving.set(null);
+          this.success.set(`${tranche.label} reçue : écriture passée.`);
+          this.load();
+          if (this.canReport()) this.loadFunds(agreement);
+        },
+        error: (error: unknown) => {
+          this.busy.set(false);
+          this.fail(error);
+        },
+      });
+  }
+
+  // Rapport ---------------------------------------------------------------------------------
+
+  loadReport(agreement: Agreement): void {
+    const value = this.reportForm.getRawValue();
+    this.api.financialReport(agreement.id, value.from, value.to).subscribe({
+      next: (report) => this.report.set(report),
+      error: (error: unknown) => this.fail(error),
+    });
+  }
+
+  print(): void {
+    globalThis.print();
+  }
+
+  private fail(error: unknown): void {
+    this.error.set(ApiError.from(error).message);
+  }
+}

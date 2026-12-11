@@ -1,3 +1,18 @@
+# Point de reprise — 11 décembre 2026 (M11 lots 3 à 5, veille de présentation)
+
+- Backend (`binov/retours-integration`, `e3df0cf`, V83–V85, non poussé) : trésorerie
+  (comptes, virements via 585, arrêtés de caisse, rapprochements), conventions bailleurs
+  (tranches, réception D 52x / C 458, situation des fonds, rapport financier), clôture
+  (immobilisations, dotations, clôture annuelle, bilan et compte de résultat, export CSV).
+  Vérifié : 58/58 (`scratchpad/m11/lot345_check.py`), clôture 14/14 sur une copie de la base.
+- Front : onglets Trésorerie, Bailleurs, Clôture et états ; choix « Payé depuis » dans le
+  paiement d'une dépense. Build OK. Recette visuelle à faire par l'utilisateur.
+- Base locale : décembre 2026 reste ouvert (ne pas clôturer 2026 avant la présentation).
+- Prochaine étape : point du matin et préparation de la présentation (projet de démonstration
+  propre, déroulé d'une page) ; validation des montages par l'expert-comptable.
+
+---
+
 # Point de reprise — 11 décembre 2026 (M11 lot 2 et écran des dépenses)
 
 - Backend (`binov/retours-integration`) : lot 2 chaîne de la dépense (V80, `f1f4624`),

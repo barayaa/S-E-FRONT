@@ -1,0 +1,443 @@
+@if (error()) {
+  <p class="notice-box is-error" role="alert">{{ error() }}</p>
+}
+@if (success()) {
+  <p class="notice-box is-success" role="status">{{ success() }}</p>
+}
+
+<!-- Comptes ------------------------------------------------------------------------------- -->
+<section class="surface surface--flush">
+  <div class="section-head">
+    <h3>Banques et caisses</h3>
+    @if (canSettle()) {
+      <div class="row-actions">
+        @if (!accounts().length) {
+          <button nz-button type="button" [nzLoading]="busy()" (click)="initialize()">
+            Rattacher la banque et la caisse principales
+          </button>
+        }
+        <button nz-button type="button" (click)="showAccountForm.set(!showAccountForm())">
+          {{ showAccountForm() ? 'Fermer' : 'Nouveau compte' }}
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (showAccountForm()) {
+    <form class="filters" [formGroup]="accountForm" (ngSubmit)="createAccount()">
+      <label>
+        Type
+        <select formControlName="type">
+          <option value="BANK">Compte bancaire</option>
+          <option value="CASH">Caisse</option>
+        </select>
+      </label>
+      <label>
+        Libellé
+        <input formControlName="label" placeholder="Banque projet PRO-AGRI" />
+      </label>
+      <label>
+        Projet
+        <select formControlName="projectId">
+          <option value="">Commun à l’organisation</option>
+          @for (project of context.projects(); track project.id) {
+            <option [value]="project.id">{{ project.code }} · {{ project.name }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Devise
+        <input formControlName="currency" maxlength="3" size="4" />
+      </label>
+      @if (accountForm.controls.type.value === 'BANK') {
+        <label>
+          Banque
+          <input formControlName="bankName" />
+        </label>
+        <label>
+          Numéro de compte (seuls les 4 derniers caractères sont gardés)
+          <input formControlName="iban" />
+        </label>
+      }
+      <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">Créer</button>
+    </form>
+  }
+
+  <table class="ledger-table">
+    <thead>
+      <tr>
+        <th>Compte</th>
+        <th>Compte comptable</th>
+        <th>Journal</th>
+        <th>Projet</th>
+        <th class="num">Solde</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (account of accounts(); track account.id) {
+        <tr
+          class="clickable"
+          [class.is-selected]="account.id === selectedId()"
+          (click)="select(account)"
+        >
+          <td>
+            {{ account.label }}
+            <small>
+              {{ account.type === 'BANK' ? 'Banque' : 'Caisse' }}
+              @if (account.bankName) {
+                · {{ account.bankName }}
+              }
+              @if (account.ibanMasked) {
+                · {{ account.ibanMasked }}
+              }
+            </small>
+          </td>
+          <td class="code">{{ account.accountNumber }}</td>
+          <td class="code">{{ account.journalCode }}</td>
+          <td>{{ projectName(account.projectId) }}</td>
+          <td class="num" [class.balance-gap]="account.balance < 0">
+            {{ amount(account.balance) }} {{ account.currency }}
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="5" class="empty">
+            Aucun compte de trésorerie. Le financier rattache d’abord la banque et la caisse
+            principales.
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  @if (accounts().length) {
+    <p class="muted table-hint">
+      Cliquez sur une caisse pour ses arrêtés, sur une banque pour ses rapprochements.
+    </p>
+  }
+</section>
+
+<!-- Détail d'une caisse : arrêtés --------------------------------------------------------- -->
+@if (selected(); as account) {
+  @if (account.type === 'CASH') {
+    <section class="surface">
+      <h3>Arrêtés de caisse · {{ account.label }}</h3>
+      <p class="muted">
+        Le comptable compte les espèces ; le solde théorique vient du grand livre. Tout écart doit
+        être expliqué. Une autre personne valide l’arrêté.
+      </p>
+
+      @if (canManage()) {
+        <form class="filters" [formGroup]="countForm" (ngSubmit)="declareCount(account)">
+          <label>
+            Date du comptage
+            <input type="date" formControlName="countedAt" />
+          </label>
+          <label>
+            Montant compté
+            <input type="number" formControlName="countedBalance" />
+          </label>
+          <label class="grow">
+            Explication de l’écart
+            <input formControlName="comment" placeholder="Obligatoire s’il y a un écart" />
+          </label>
+          <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+            Enregistrer le comptage
+          </button>
+        </form>
+      }
+
+      <table class="ledger-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th class="num">Théorique</th>
+            <th class="num">Compté</th>
+            <th class="num">Écart</th>
+            <th>Explication</th>
+            <th>État</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (count of counts(); track count.id) {
+            <tr>
+              <td>{{ count.countedAt | displayDate: context.dateFormat() }}</td>
+              <td class="num">{{ amount(count.theoreticalBalance) }}</td>
+              <td class="num">{{ amount(count.countedBalance) }}</td>
+              <td
+                class="num"
+                [class.balance-ok]="count.difference === 0"
+                [class.balance-gap]="count.difference !== 0"
+              >
+                {{ amount(count.difference) }}
+              </td>
+              <td>{{ count.comment || '—' }}</td>
+              <td>
+                <binov-status-badge
+                  [label]="status[count.status].label"
+                  [tone]="status[count.status].tone"
+                />
+              </td>
+              <td>
+                @if (count.availableActions.includes('validate')) {
+                  <button
+                    nz-button
+                    nzSize="small"
+                    nzType="primary"
+                    [nzLoading]="busy()"
+                    (click)="validateCount(account, count)"
+                  >
+                    Valider
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="empty">Aucun arrêté pour cette caisse.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  } @else {
+    <!-- Détail d'une banque : rapprochements ------------------------------------------------ -->
+    <section class="surface">
+      <h3>Rapprochement bancaire · {{ account.label }}</h3>
+      <p class="muted">
+        Cochez les opérations présentes sur le relevé. Écart = solde du relevé − (solde comptable −
+        opérations non pointées). Le rapprochement se valide à écart nul, par une autre personne que
+        celle qui l’a préparé.
+      </p>
+
+      @if (canReconcile()) {
+        <form class="filters" [formGroup]="statementForm" (ngSubmit)="prepare(account)">
+          <label>
+            Date du relevé
+            <input type="date" formControlName="statementDate" />
+          </label>
+          <label>
+            Solde du relevé
+            <input type="number" formControlName="statementBalance" />
+          </label>
+          <button nz-button type="button" (click)="loadCandidates(account)">
+            Afficher les opérations à pointer
+          </button>
+          @if (candidates().length) {
+            <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+              Enregistrer le rapprochement
+            </button>
+          }
+        </form>
+
+        @if (candidates().length) {
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>Pointée</th>
+                <th>Date</th>
+                <th>Écriture</th>
+                <th>Libellé</th>
+                <th class="num">Entrée</th>
+                <th class="num">Sortie</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of candidates(); track line.lineId) {
+                <tr class="clickable" (click)="toggle(account, line)">
+                  <td>
+                    <input
+                      type="checkbox"
+                      [checked]="matched().has(line.lineId)"
+                      [attr.aria-label]="'Pointer ' + line.entryNumber"
+                    />
+                  </td>
+                  <td>{{ line.entryDate | displayDate: context.dateFormat() }}</td>
+                  <td class="code">{{ line.entryNumber }}</td>
+                  <td>{{ line.label }}</td>
+                  <td class="num">{{ amount(line.debit, true) }}</td>
+                  <td class="num">{{ amount(line.credit, true) }}</td>
+                </tr>
+              }
+            </tbody>
+            @if (gap(); as value) {
+              <tfoot>
+                <tr>
+                  <td colspan="6" class="balance-gap">
+                    Écart estimé : {{ amount(value) }} {{ account.currency }}
+                  </td>
+                </tr>
+              </tfoot>
+            } @else if (gap() === 0) {
+              <tfoot>
+                <tr>
+                  <td colspan="6" class="balance-ok">Écart nul : le relevé est rapproché.</td>
+                </tr>
+              </tfoot>
+            }
+          </table>
+        }
+      }
+
+      <h4>Rapprochements enregistrés</h4>
+      <table class="ledger-table">
+        <thead>
+          <tr>
+            <th>Relevé du</th>
+            <th class="num">Solde du relevé</th>
+            <th class="num">Solde comptable</th>
+            <th class="num">Non pointé</th>
+            <th class="num">Écart</th>
+            <th>État</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of reconciliations(); track item.id) {
+            <tr>
+              <td>{{ item.statementDate | displayDate: context.dateFormat() }}</td>
+              <td class="num">{{ amount(item.statementBalance) }}</td>
+              <td class="num">{{ amount(item.bookBalance) }}</td>
+              <td class="num">{{ amount(item.unmatchedBalance) }}</td>
+              <td
+                class="num"
+                [class.balance-ok]="item.gap === 0"
+                [class.balance-gap]="item.gap !== 0"
+              >
+                {{ amount(item.gap) }}
+              </td>
+              <td>
+                <binov-status-badge
+                  [label]="status[item.status].label"
+                  [tone]="status[item.status].tone"
+                />
+              </td>
+              <td>
+                @if (item.availableActions.includes('validate')) {
+                  <button
+                    nz-button
+                    nzSize="small"
+                    nzType="primary"
+                    [nzLoading]="busy()"
+                    (click)="validateReconciliation(account, item)"
+                  >
+                    Valider
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="empty">Aucun rapprochement pour ce compte.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+}
+
+<!-- Virements internes -------------------------------------------------------------------- -->
+<section class="surface surface--flush">
+  <div class="section-head">
+    <h3>Virements internes</h3>
+  </div>
+  <p class="muted table-hint">
+    Préparés par le comptable, validés par le financier. La validation passe deux écritures par le
+    compte 585 (virements internes).
+  </p>
+
+  @if (canManage()) {
+    <form class="filters" [formGroup]="transferForm" (ngSubmit)="requestTransfer()">
+      <label>
+        De
+        <select formControlName="fromAccountId">
+          <option value="">Choisir…</option>
+          @for (account of accounts(); track account.id) {
+            <option [value]="account.id">{{ account.label }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Vers
+        <select formControlName="toAccountId">
+          <option value="">Choisir…</option>
+          @for (account of accounts(); track account.id) {
+            <option [value]="account.id">{{ account.label }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Montant
+        <input type="number" formControlName="amount" />
+      </label>
+      <label>
+        Date
+        <input type="date" formControlName="transferDate" />
+      </label>
+      <label class="grow">
+        Libellé
+        <input formControlName="label" placeholder="Approvisionnement de la caisse" />
+      </label>
+      <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">Préparer</button>
+    </form>
+  }
+
+  <table class="ledger-table">
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>De</th>
+        <th>Vers</th>
+        <th>Libellé</th>
+        <th class="num">Montant</th>
+        <th>État</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (transfer of transfers(); track transfer.id) {
+        <tr>
+          <td>{{ transfer.transferDate | displayDate: context.dateFormat() }}</td>
+          <td>{{ transfer.fromLabel }}</td>
+          <td>{{ transfer.toLabel }}</td>
+          <td>
+            {{ transfer.label || '—' }}
+            @if (transfer.decisionComment) {
+              <small>{{ transfer.decisionComment }}</small>
+            }
+          </td>
+          <td class="num">{{ amount(transfer.amount) }} {{ transfer.currency }}</td>
+          <td>
+            <binov-status-badge
+              [label]="status[transfer.status].label"
+              [tone]="status[transfer.status].tone"
+            />
+          </td>
+          <td>
+            @if (transfer.availableActions.includes('validate')) {
+              <div class="row-actions">
+                <button
+                  nz-button
+                  nzSize="small"
+                  nzType="primary"
+                  [nzLoading]="busy()"
+                  (click)="decide(transfer, true)"
+                >
+                  Valider
+                </button>
+                <button nz-button nzSize="small" nzDanger (click)="decide(transfer, false)">
+                  Rejeter
+                </button>
+              </div>
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="7" class="empty">Aucun virement interne.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</section>

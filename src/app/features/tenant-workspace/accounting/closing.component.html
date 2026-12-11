@@ -1,0 +1,274 @@
+@if (error()) {
+  <p class="notice-box is-error no-print" role="alert">{{ error() }}</p>
+}
+@if (success()) {
+  <p class="notice-box is-success no-print" role="status">{{ success() }}</p>
+}
+
+<section class="surface surface--flush no-print">
+  <div class="filters">
+    <label>
+      Exercice
+      <select (change)="chooseYear($event)">
+        @for (item of years; track item) {
+          <option [value]="item" [selected]="item === year()">{{ item }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Devise
+      <input [value]="currency()" maxlength="3" size="4" (change)="chooseCurrency($event)" />
+    </label>
+    <button nz-button type="button" (click)="exportCsv()">Exporter les écritures (CSV)</button>
+    @if (canClose() && !yearClosed()) {
+      <button nz-button nzDanger type="button" [nzLoading]="busy()" (click)="closeYear()">
+        Clôturer l’exercice {{ year() }}
+      </button>
+    }
+  </div>
+  <p class="muted table-hint">
+    Avant la clôture : mois de janvier à novembre clôturés, aucun brouillon, dotations passées.
+    L’export CSV (séparateur « ; ») sert de base à la reprise dans TOM²PRO.
+  </p>
+</section>
+
+<!-- Immobilisations ----------------------------------------------------------------------- -->
+<section class="surface surface--flush no-print">
+  <div class="section-head">
+    <h3>Immobilisations</h3>
+    @if (canManageAssets()) {
+      <div class="row-actions">
+        <button nz-button type="button" (click)="showAssetForm.set(!showAssetForm())">
+          {{ showAssetForm() ? 'Fermer' : 'Nouvelle immobilisation' }}
+        </button>
+        <button nz-button type="button" [nzLoading]="busy()" (click)="depreciate()">
+          Passer les dotations {{ year() }}
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (showAssetForm()) {
+    <form class="filters" [formGroup]="assetForm" (ngSubmit)="createAsset()">
+      <label class="grow">
+        Libellé
+        <input formControlName="label" placeholder="Moto de supervision" />
+      </label>
+      <label>
+        Compte (classe 2)
+        <input formControlName="accountNumber" size="6" />
+      </label>
+      <label>
+        Projet
+        <select formControlName="projectId">
+          <option value="">Organisation</option>
+          @for (project of context.projects(); track project.id) {
+            <option [value]="project.id">{{ project.code }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Acquise le
+        <input type="date" formControlName="acquisitionDate" />
+      </label>
+      <label>
+        Valeur d’acquisition
+        <input type="number" formControlName="acquisitionValue" />
+      </label>
+      <label>
+        Durée (mois)
+        <input type="number" formControlName="usefulLifeMonths" />
+      </label>
+      <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">Enregistrer</button>
+    </form>
+  }
+
+  <table class="ledger-table">
+    <thead>
+      <tr>
+        <th>Immobilisation</th>
+        <th>Comptes</th>
+        <th>Acquise le</th>
+        <th class="num">Valeur</th>
+        <th class="num">Amortie</th>
+        <th class="num">Valeur nette</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (asset of assets(); track asset.id) {
+        <tr>
+          <td>
+            {{ asset.label }}
+            <small>Amortie sur {{ asset.usefulLifeMonths }} mois</small>
+          </td>
+          <td class="code">{{ asset.accountNumber }} / {{ asset.depreciationAccountNumber }}</td>
+          <td>{{ asset.acquisitionDate | displayDate: context.dateFormat() }}</td>
+          <td class="num">{{ amount(asset.acquisitionValue) }}</td>
+          <td class="num">{{ amount(asset.depreciated) }}</td>
+          <td class="num">{{ amount(asset.netValue) }}</td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="6" class="empty">Aucune immobilisation enregistrée.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  <p class="muted table-hint">
+    Dotation linéaire au prorata des mois : débit 681, crédit 28x, au 31 décembre, une fois par an.
+  </p>
+</section>
+
+<!-- États de synthèse --------------------------------------------------------------------- -->
+@if (statements(); as data) {
+  <section class="surface">
+    <div class="section-head">
+      <h3>
+        États de synthèse {{ data.year }} · {{ data.currency }}
+        {{ data.closed ? '(exercice clôturé)' : '(provisoires)' }}
+      </h3>
+      <button nz-button type="button" class="no-print" (click)="print()">Imprimer</button>
+    </div>
+    <p class="muted">
+      Présentation simplifiée SYCEBNL, regroupée par compte à deux chiffres. À faire valider par
+      l’expert-comptable avant toute remise.
+    </p>
+
+    <div class="statements">
+      <div>
+        <h4>Bilan au 31/12/{{ data.year }} · Actif</h4>
+        <table class="ledger-table">
+          <tbody>
+            @for (line of data.assets; track line.code) {
+              <tr>
+                <td>
+                  <span class="code">{{ line.code }}</span> {{ line.label }}
+                </td>
+                <td class="num">{{ amount(line.amount) }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="2" class="empty">—</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>Total actif</td>
+              <td class="num">{{ amount(data.totalAssets) }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div>
+        <h4>Bilan au 31/12/{{ data.year }} · Passif</h4>
+        <table class="ledger-table">
+          <tbody>
+            @for (line of data.liabilities; track line.code + line.label) {
+              <tr>
+                <td>
+                  <span class="code">{{ line.code }}</span> {{ line.label }}
+                </td>
+                <td class="num">{{ amount(line.amount) }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="2" class="empty">—</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>Total passif</td>
+              <td class="num" [class.balance-gap]="data.totalAssets !== data.totalLiabilities">
+                {{ amount(data.totalLiabilities) }}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div>
+        <h4>Compte de résultat {{ data.year }} · Charges</h4>
+        <table class="ledger-table">
+          <tbody>
+            @for (line of data.charges; track line.code) {
+              <tr>
+                <td>
+                  <span class="code">{{ line.code }}</span> {{ line.label }}
+                </td>
+                <td class="num">{{ amount(line.amount) }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="2" class="empty">—</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>Total charges</td>
+              <td class="num">{{ amount(data.totalCharges) }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div>
+        <h4>Compte de résultat {{ data.year }} · Ressources</h4>
+        <table class="ledger-table">
+          <tbody>
+            @for (line of data.resources; track line.code) {
+              <tr>
+                <td>
+                  <span class="code">{{ line.code }}</span> {{ line.label }}
+                </td>
+                <td class="num">{{ amount(line.amount) }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="2" class="empty">—</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <td>Total ressources</td>
+              <td class="num">{{ amount(data.totalResources) }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <p [class.balance-ok]="data.result >= 0" [class.balance-gap]="data.result < 0">
+      {{ data.result >= 0 ? 'Excédent' : 'Déficit' }} de l’exercice : {{ amount(data.result) }}
+      {{ data.currency }}
+    </p>
+  </section>
+}
+
+<!-- Exercices clôturés -------------------------------------------------------------------- -->
+<section class="surface surface--flush no-print">
+  <div class="section-head">
+    <h3>Exercices clôturés</h3>
+  </div>
+  <table class="ledger-table">
+    <thead>
+      <tr>
+        <th>Exercice</th>
+        <th>Clôturé le</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (item of fiscalYears(); track item.year) {
+        <tr>
+          <td>{{ item.year }}</td>
+          <td>{{ item.closedAt | displayDate: context.dateFormat() : context.timezone() }}</td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="2" class="empty">Aucun exercice clôturé.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</section>

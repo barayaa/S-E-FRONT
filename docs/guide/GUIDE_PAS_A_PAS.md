@@ -391,6 +391,59 @@ justificatives refusées renvoient seulement à la justification.
 **Pourquoi** : ce sont les garanties qu'un expert-comptable ou un auditeur vérifie en
 premier. La base de données elle-même refuse de modifier une écriture validée.
 
+### 13.10 Trésorerie (FIN, COMPTA)
+
+**Où** : Finances et comptabilité › Trésorerie.
+1. **FIN** : « Rattacher la banque et la caisse principales » (une seule fois), puis
+   « Nouveau compte » pour chaque banque ou caisse de projet. Le logiciel crée le sous-compte
+   (`5211`, `5711`…) et un journal dédié (`BQ2`, `CA2`…). Du numéro bancaire, il ne garde que
+   les 4 derniers caractères.
+2. **COMPTA** : « Virements internes » › préparer un virement (ex. banque projet → caisse
+   projet, 500 000). **FIN** le valide : deux écritures passent par le compte `585`. Un rejet
+   exige un motif ; un solde insuffisant est refusé à la validation.
+3. **COMPTA** : cliquer sur une caisse › « Enregistrer le comptage ». Le solde théorique vient
+   du grand livre ; un écart doit être expliqué. **FIN** valide l'arrêté.
+4. **COMPTA** : cliquer sur une banque › date et solde du relevé › « Afficher les opérations à
+   pointer » › cocher celles du relevé › « Enregistrer le rapprochement ». **FIN** le valide,
+   à écart nul uniquement.
+5. Au paiement d'une dépense, le comptable choisit « Payé depuis » : la caisse pour les
+   espèces, une banque pour un virement ou un chèque, dans la devise de la dépense.
+
+**Pourquoi** : chaque compte a sa propre numérotation de pièces, et chaque mouvement est
+préparé par une personne et validé par une autre.
+
+### 13.11 Conventions bailleurs (FIN, COMPTA, COORD, DIR)
+
+**Où** : Finances et comptabilité › Bailleurs, puis choisir le projet.
+1. **FIN** : « Nouvelle convention » : bailleur, référence, montant, période, règles
+   d'éligibilité et tranches prévues. Le total des tranches ne peut dépasser la convention.
+2. **COMPTA** : sur une tranche, « Enregistrer la réception » sur un compte bancaire :
+   écriture débit banque / crédit `458` « fonds reçus du bailleur ». Une tranche échue non
+   reçue apparaît « En retard ».
+3. **COORD, DIR, FIN, COMPTA** : la **situation des fonds** compare le reçu, les dépenses
+   justifiées (achats et charges du projet, hors dotations aux amortissements), le solde à
+   justifier et la trésorerie du projet. Les deux derniers doivent être égaux, sinon une
+   opération manque ou est mal imputée.
+4. **Rapport financier** : période › « Préparer » › « Imprimer ». Il donne, par ligne
+   budgétaire, le budget, le dépensé sur la période et en cumul, le disponible et le taux.
+
+### 13.12 Clôture de l'exercice (COMPTA, FIN)
+
+**Où** : Finances et comptabilité › Clôture et états.
+1. **COMPTA ou FIN** : enregistrer les immobilisations (compte de classe 2, valeur, durée),
+   puis « Passer les dotations » de l'année : débit `681`, crédit `28x` au 31 décembre, au
+   prorata des mois, une seule fois par an.
+2. Bilan et compte de résultat simplifiés, par devise ; bouton « Imprimer ». Ils restent
+   **provisoires** tant que l'exercice n'est pas clôturé et doivent être validés par
+   l'expert-comptable.
+3. **FIN** : clôturer les mois de janvier à novembre, ne laisser aucun brouillon, puis
+   « Clôturer l'exercice ». Le résultat est porté au compte `130`, décembre est clôturé, et
+   plus aucune écriture n'est acceptée sur l'année, même dans un mois jamais ouvert.
+4. « Exporter les écritures (CSV) » : base de la reprise dans TOM²PRO.
+
+> Ne clôturez pas 2026 dans la base de démonstration : l'année serait verrouillée. La
+> clôture a été vérifiée sur une copie de la base.
+
 ---
 
 ## 14. Les refus à essayer (ils doivent tous échouer)
@@ -413,6 +466,12 @@ premier. La base de données elle-même refuse de modifier une écriture validé
 | Valider sa propre écriture | COMPTA | pas de bouton « Valider » | R3 |
 | Valider sa propre mesure, intervention, évaluation, rapport | auteur | refus | B28, B40, B45, B48 |
 | Lire les collectes d'un autre agent | AGENT | absentes de sa liste | B41 |
+| Valider son propre virement, arrêté ou rapprochement | COMPTA | refus | séparation |
+| Rapprochement avec un écart | FIN | refus | lot 3 |
+| Payer en espèces depuis une banque | COMPTA | refus | lot 3 |
+| Tranches supérieures à la convention | FIN | refus | lot 4 |
+| Recevoir une tranche en caisse ou deux fois | COMPTA | refus | lot 4 |
+| Écriture dans un exercice clôturé | COMPTA | refus | lot 5 |
 
 ---
 
@@ -434,6 +493,9 @@ premier. La base de données elle-même refuse de modifier une écriture validé
 | Administrateur sans droit métier | Un compte technique compromis ne donne accès ni aux budgets ni aux bénéficiaires. |
 | Rapports sans noms | Un rapport se partage ; une liste de personnes ne doit pas circuler par ce biais. |
 | Connecteurs côté serveur | Le jeton Kobo/ODK ne transite jamais par le navigateur. |
+| Virement validé par une autre personne, via le 585 | Chaque sortie de fonds a deux signatures ; le 585 montre les fonds en transit. |
+| Situation des fonds avec contrôle de cohérence | Le reçu moins le justifié doit se retrouver en banque et en caisse : c'est la première question d'un auditeur de bailleur. |
+| Pas d'écriture d'à-nouveaux | Les soldes d'ouverture sont recalculés sur tout l'historique : une écriture AN les compterait deux fois. |
 | Collecte hors ligne dans l'app Android | Le terrain est sans réseau ; le site web reste pour la conception, la validation et l'import. |
 
 ---
@@ -442,12 +504,12 @@ premier. La base de données elle-même refuse de modifier une écriture validé
 
 | Sujet | État |
 |---|---|
-| M11 lot 3 : comptes de trésorerie, virements internes, arrêtés de caisse, rapprochements | à faire |
-| M11 lot 4 : conventions bailleurs, tranches, situation des fonds, rapport financier | à faire (les fonds passent par une écriture OD en attendant) |
-| M11 lot 5 : clôture annuelle, immobilisations, états SYCEBNL, export TOM²PRO | à faire |
+| Validation des montages comptables (458, 585, 130, états) par l'expert-comptable | à faire, hors logiciel |
+| Gabarit exact de l'export TOM²PRO | CSV générique livré, gabarit à confirmer |
 | Licence du module M11 (refus « module non souscrit ») | non géré par le backend |
 | Validation des petites dépenses par état de caisse groupé | prévue en paramètre, non livrée |
 | Application Android de collecte hors ligne | projet séparé |
 
 Vérifications faites en conditions réelles sur le backend local : socle comptable (14
-contrôles) et chaîne de la dépense (67 contrôles), tous réussis.
+contrôles), chaîne de la dépense (67), trésorerie, bailleurs, immobilisations et états
+(58), clôture annuelle sur une copie de la base (14), tous réussis.
