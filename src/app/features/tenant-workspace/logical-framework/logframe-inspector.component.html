@@ -33,8 +33,16 @@
     <textarea nz-input rows="3" formControlName="description"></textarea>
   </label>
   <label>
-    Sources de vérification
-    <textarea nz-input rows="2" formControlName="verificationSources"></textarea>
+    Sources de vérification{{ level() === 'PRODUIT' ? ' *' : '' }}
+    <textarea
+      nz-input
+      rows="2"
+      formControlName="verificationSources"
+      placeholder="Ex. listes de distribution signées, feuilles de présence, rapports"
+    ></textarea>
+    @if (level() === 'PRODUIT') {
+      <small class="field-hint">Exigé pour soumettre le cadre logique.</small>
+    }
   </label>
   @if (canEdit()) {
     <div class="actions">
@@ -186,6 +194,81 @@
       }
     </section>
   }
+
+  <!-- Indicateurs ------------------------------------------------------------------ -->
+  <section>
+    <h3>Indicateurs qui mesurent ce résultat{{ current.level === 'PRODUIT' ? ' *' : '' }}</h3>
+    @if (canEdit()) {
+      <p class="link-help">
+        Cochez les indicateurs du projet qui mesurent ce résultat, puis enregistrez.
+        @if (current.level === 'PRODUIT') {
+          Au moins un est exigé pour soumettre.
+        }
+      </p>
+    }
+
+    @if (!projectIndicators().length) {
+      <p class="empty">
+        Aucun indicateur dans ce projet.
+        <a routerLink="/tenant-workspace/modules/M03">Créer un indicateur</a> dans « Gestion des
+        indicateurs », puis revenez ici le rattacher.
+      </p>
+    } @else if (!canEdit()) {
+      <ul>
+        @for (indicator of linkedIndicators(); track indicator.id) {
+          <li>
+            <div>
+              <small>{{ indicator.code }}</small>
+              <span>{{ indicator.title }}</span>
+            </div>
+          </li>
+        } @empty {
+          <li class="empty">Aucun indicateur rattaché.</li>
+        }
+      </ul>
+    } @else {
+      <ul class="activity-checklist">
+        @for (indicator of projectIndicators(); track indicator.id) {
+          <li [class.checked]="selectedIndicators().has(indicator.id)">
+            <label>
+              <input
+                type="checkbox"
+                [checked]="selectedIndicators().has(indicator.id)"
+                [disabled]="busy()"
+                (change)="toggleIndicator(indicator.id)"
+              />
+              <span class="activity-text">
+                <strong>{{ indicator.code }}</strong>
+                {{ indicator.title }}
+                @if (indicator.unit) {
+                  <small>Unité : {{ indicator.unit }}</small>
+                }
+              </span>
+            </label>
+          </li>
+        }
+      </ul>
+
+      <div class="link-actions">
+        <span>{{ selectedIndicators().size }} indicateur(s) coché(s)</span>
+        @if (indicatorsDirty()) {
+          <button nz-button type="button" [disabled]="busy()" (click)="resetIndicators()">
+            Annuler
+          </button>
+        }
+        <button
+          nz-button
+          nzType="primary"
+          type="button"
+          [disabled]="busy() || !indicatorsDirty()"
+          [nzLoading]="busy()"
+          (click)="saveIndicators()"
+        >
+          Enregistrer les indicateurs
+        </button>
+      </div>
+    }
+  </section>
 
   @if (canEdit() && levels[current.level].child; as child) {
     <button nz-button type="button" class="add-child" (click)="requestChild()">

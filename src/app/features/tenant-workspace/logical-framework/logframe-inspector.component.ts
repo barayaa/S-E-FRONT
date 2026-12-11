@@ -13,6 +13,9 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import type { Observable } from 'rxjs';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
+import { RouterLink } from '@angular/router';
+import { IndicatorApiService } from '../indicators/indicator-api.service';
+import type { IndicatorSummary } from '../indicators/indicator-api.model';
 import { ApiError } from '../../../core/models/api-response';
 import type { Activity } from '../projects/details/project-details.model';
 import { ProjectDetailsService } from '../projects/details/project-details.service';
@@ -31,7 +34,7 @@ import { LogframeService } from './logframe.service';
   selector: 'binov-logframe-inspector',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, NzButtonModule, NzInputModule],
+  imports: [ReactiveFormsModule, RouterLink, NzButtonModule, NzInputModule],
   templateUrl: './logframe-inspector.component.html',
   styleUrl: './logframe-inspector.scss',
 })
@@ -46,11 +49,28 @@ export class LogframeInspectorComponent {
 
   private readonly service = inject(LogframeService);
   private readonly projectDetails = inject(ProjectDetailsService);
+  private readonly indicatorApi = inject(IndicatorApiService);
 
   readonly levels = LEVELS;
   readonly busy = signal(false);
   readonly error = signal('');
   readonly projectActivities = signal<readonly Activity[]>([]);
+  readonly projectIndicators = signal<readonly IndicatorSummary[]>([]);
+
+  /** Indicateurs cochés, enregistrés en une fois (le serveur remplace la liste). */
+  readonly selectedIndicators = signal<ReadonlySet<string>>(new Set());
+
+  readonly linkedIndicators = computed(() => {
+    const ids = new Set(this.result()?.indicatorIds ?? []);
+    return this.projectIndicators().filter((indicator) => ids.has(indicator.id));
+  });
+
+  readonly indicatorsDirty = computed(() => {
+    const saved = new Set(this.result()?.indicatorIds ?? []);
+    const selected = this.selectedIndicators();
+    if (saved.size !== selected.size) return true;
+    return [...selected].some((id) => !saved.has(id));
+  });
 
   readonly result = computed<LogframeResult | null>(() => {
     const target = this.target();
@@ -135,6 +155,27 @@ export class LogframeInspectorComponent {
     effect(() => {
       const ids = this.result()?.activityIds ?? [];
       untracked(() => this.selected.set(new Set(ids)));
+    });
+
+    effect(() => {
+      const ids = this.result()?.indicatorIds ?? [];
+      untracked(() => this.selectedIndicators.set(new Set(ids)));
+    });
+
+    // Indicateurs actifs du projet, proposés à tous les niveaux.
+    effect(() => {
+      const projectId = this.logframe().projectId;
+      untracked(() =>
+        this.indicatorApi.getByProject(projectId).subscribe({
+          next: (indicators) =>
+            this.projectIndicators.set(
+              indicators
+                .filter((indicator) => indicator.active)
+                .sort((a, b) => a.code.localeCompare(b.code, 'fr', { numeric: true })),
+            ),
+          error: () => this.projectIndicators.set([]),
+        }),
+      );
     });
 
     // Les activités du projet ne sont utiles qu'aux produits.
@@ -239,6 +280,27 @@ export class LogframeInspectorComponent {
     const result = this.result();
     if (!result) return;
     this.run(this.service.linkActivities(result.id, [...this.selected()]));
+  }
+
+  // Indicateurs ----------------------------------------------------------------------
+
+  toggleIndicator(id: string): void {
+    this.selectedIndicators.update((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  resetIndicators(): void {
+    this.selectedIndicators.set(new Set(this.result()?.indicatorIds ?? []));
+  }
+
+  saveIndicators(): void {
+    const result = this.result();
+    if (!result) return;
+    this.run(this.service.linkIndicators(result.id, [...this.selectedIndicators()]));
   }
 
   // Outils -------------------------------------------------------------------------

@@ -86,6 +86,11 @@ export class LogframeService {
     return this.api.post(`/results/${resultId}/activities`, { activityIds });
   }
 
+  /** Le serveur remplace la liste entière des indicateurs du résultat. */
+  linkIndicators(resultId: string, indicatorIds: readonly string[]): Observable<unknown> {
+    return this.api.post(`/results/${resultId}/indicators`, { indicatorIds });
+  }
+
   unlinkActivity(resultId: string, activityId: string): Observable<unknown> {
     return this.api.delete(`/results/${resultId}/activities/${activityId}`);
   }
