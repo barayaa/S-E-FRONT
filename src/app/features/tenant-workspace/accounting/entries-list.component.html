@@ -1,0 +1,89 @@
+<section class="surface filters" aria-label="Filtres des écritures">
+  <label>
+    Journal
+    <select (change)="setFilter('journalId', $event)">
+      <option value="">Tous les journaux</option>
+      @for (journal of journals(); track journal.id) {
+        <option [value]="journal.id">{{ journal.code }} · {{ journal.label }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    État
+    <select (change)="setFilter('status', $event)">
+      <option value="">Tous</option>
+      <option value="DRAFT">Brouillons</option>
+      <option value="POSTED">Validées</option>
+    </select>
+  </label>
+  <label>
+    Du
+    <input type="date" [value]="from()" (change)="setFilter('from', $event)" />
+  </label>
+  <label>
+    Au
+    <input type="date" [value]="to()" (change)="setFilter('to', $event)" />
+  </label>
+</section>
+
+@if (error()) {
+  <p class="notice-box is-error" role="alert">{{ error() }}</p>
+}
+
+<section class="surface surface--flush">
+  @if (loading()) {
+    <p class="empty">Chargement des écritures…</p>
+  } @else {
+    <table class="ledger-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Numéro</th>
+          <th>Journal</th>
+          <th>Libellé</th>
+          <th class="num">Montant</th>
+          <th>État</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (entry of entries(); track entry.id) {
+          <tr class="clickable" tabindex="0" (click)="open(entry)" (keydown.enter)="open(entry)">
+            <td>{{ entry.entryDate | displayDate: context.dateFormat() }}</td>
+            <td class="code">{{ entry.number ?? '—' }}</td>
+            <td class="code">{{ entry.journalCode }}</td>
+            <td>
+              {{ entry.label }}
+              @if (entry.reversalOf) {
+                <small>Extourne</small>
+              }
+            </td>
+            <td class="num">{{ amount(entry.totalDebit) }} {{ entry.currency }}</td>
+            <td>
+              @if (entry.reversedBy) {
+                <span class="status reversed">Extournée</span>
+              } @else {
+                <span class="status" [attr.data-status]="entry.status">
+                  {{ entry.status === 'POSTED' ? 'Validée' : 'Brouillon' }}
+                </span>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="empty">Aucune écriture pour ces critères.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>
+
+@if (totalPages() > 1) {
+  <div class="row-actions">
+    <button nz-button [disabled]="page() === 0" (click)="page.set(page() - 1)">Précédent</button>
+    <span class="muted">Page {{ page() + 1 }} sur {{ totalPages() }}</span>
+    <button nz-button [disabled]="page() + 1 >= totalPages()" (click)="page.set(page() + 1)">
+      Suivant
+    </button>
+  </div>
+}

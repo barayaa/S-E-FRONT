@@ -1,0 +1,61 @@
+@if (error()) {
+  <p class="notice-box is-error" role="alert">{{ error() }}</p>
+}
+@if (success()) {
+  <p class="notice-box is-success" role="status">{{ success() }}</p>
+}
+
+<section class="surface surface--flush">
+  <table class="ledger-table">
+    <thead>
+      <tr>
+        <th>Mois</th>
+        <th>État</th>
+        <th>Clôturé le</th>
+        @if (canClose()) {
+          <th></th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (period of periods(); track period.id) {
+        <tr>
+          <td>{{ label(period.year, period.month) }}</td>
+          <td>
+            <span class="status" [attr.data-status]="period.status">
+              {{ period.status === 'OPEN' ? 'Ouvert' : 'Clôturé' }}
+            </span>
+          </td>
+          <td>
+            {{
+              period.closedAt
+                ? (period.closedAt | displayDate: context.dateFormat() : context.timezone())
+                : '—'
+            }}
+          </td>
+          @if (canClose()) {
+            <td>
+              @if (period.id === closable()) {
+                <button
+                  nz-button
+                  nzSize="small"
+                  nzDanger
+                  [nzLoading]="busy()"
+                  (click)="close(period)"
+                >
+                  Clôturer
+                </button>
+              }
+            </td>
+          }
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="4" class="empty">
+            Aucune période : un mois s’ouvre à sa première écriture.
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</section>

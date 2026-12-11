@@ -25,6 +25,7 @@ export const API_CONNECTED_MODULES: readonly string[] = [
   'M08',
   'M09',
   'M10',
+  'M11',
 ];
 
 /**

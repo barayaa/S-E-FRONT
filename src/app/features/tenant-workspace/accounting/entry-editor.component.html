@@ -1,0 +1,213 @@
+<div class="page-stack">
+  <a class="back" [routerLink]="base">← Comptabilité</a>
+
+  <binov-page-header
+    [title]="
+      entry()?.number
+        ? 'Écriture ' + entry()!.number
+        : id()
+          ? 'Brouillon d’écriture'
+          : 'Nouvelle écriture'
+    "
+    description="Partie double : le total des débits égale le total des crédits. Une autre personne valide."
+  />
+
+  @if (error()) {
+    <p class="notice-box is-error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="notice-box is-success" role="status">{{ success() }}</p>
+  }
+
+  @if (loading()) {
+    <p class="empty">Chargement…</p>
+  } @else {
+    @if (entry(); as current) {
+      <section class="surface entry-facts">
+        <span class="status" [attr.data-status]="current.status">
+          {{ current.status === 'POSTED' ? 'Validée' : 'Brouillon' }}
+        </span>
+        <span>
+          Saisie le {{ current.createdAt | displayDate: context.dateFormat() : context.timezone() }}
+        </span>
+        @if (current.postedAt) {
+          <span>
+            Validée le
+            {{ current.postedAt | displayDate: context.dateFormat() : context.timezone() }}
+          </span>
+        }
+        @if (current.reversalOf) {
+          <a [routerLink]="[base, 'ecritures', current.reversalOf]"
+            >Extourne de l’écriture d’origine</a
+          >
+        }
+        @if (current.reversedBy) {
+          <a class="reversed-link" [routerLink]="[base, 'ecritures', current.reversedBy]">
+            Extournée : voir l’écriture inverse
+          </a>
+        }
+      </section>
+    }
+
+    <form class="surface entry-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="entry-head">
+        <label>
+          Journal
+          <select formControlName="journalId">
+            @for (journal of journals(); track journal.id) {
+              <option [value]="journal.id">{{ journal.code }} · {{ journal.label }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Date
+          <input nz-input type="date" formControlName="entryDate" />
+        </label>
+        <label class="wide">
+          Libellé
+          <input
+            nz-input
+            formControlName="label"
+            placeholder="Ex. Régularisation frais bancaires"
+          />
+        </label>
+        <label>
+          Devise
+          <input nz-input formControlName="currency" maxlength="3" />
+        </label>
+      </div>
+
+      <table class="ledger-table lines">
+        <thead>
+          <tr>
+            <th>Compte</th>
+            <th>Libellé de ligne</th>
+            <th>Projet</th>
+            <th class="num">Débit</th>
+            <th class="num">Crédit</th>
+            @if (editable()) {
+              <th></th>
+            }
+          </tr>
+        </thead>
+        <tbody formArrayName="lines">
+          @for (line of lines.controls; track $index; let index = $index) {
+            <tr [formGroupName]="index">
+              <td>
+                @if (editable()) {
+                  <select formControlName="accountId">
+                    <option value="">Choisir un compte</option>
+                    @for (account of activeAccounts(); track account.id) {
+                      <option [value]="account.id">
+                        {{ account.number }} · {{ account.label }}
+                      </option>
+                    }
+                  </select>
+                } @else {
+                  {{ accountLabel(line.controls.accountId.value) }}
+                }
+              </td>
+              <td><input nz-input formControlName="label" /></td>
+              <td>
+                <select formControlName="projectId">
+                  <option value="">—</option>
+                  @for (project of context.projects(); track project.id) {
+                    <option [value]="project.id">{{ project.code }}</option>
+                  }
+                </select>
+              </td>
+              <td class="num">
+                <input nz-input type="number" min="0" step="0.01" formControlName="debit" />
+              </td>
+              <td class="num">
+                <input nz-input type="number" min="0" step="0.01" formControlName="credit" />
+              </td>
+              @if (editable()) {
+                <td>
+                  <button
+                    nz-button
+                    nzType="link"
+                    nzSize="small"
+                    type="button"
+                    [disabled]="lines.length <= 2"
+                    (click)="removeLine(index)"
+                    aria-label="Retirer la ligne"
+                  >
+                    ×
+                  </button>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="3">
+              @if (balanced()) {
+                <span class="balance-ok">Écriture équilibrée</span>
+              } @else {
+                <span class="balance-gap">
+                  Écart de {{ amount(totals().debit - totals().credit) }}
+                  {{ form.controls.currency.value }}
+                </span>
+              }
+            </td>
+            <td class="num">{{ amount(totals().debit) }}</td>
+            <td class="num">{{ amount(totals().credit) }}</td>
+            @if (editable()) {
+              <td></td>
+            }
+          </tr>
+        </tfoot>
+      </table>
+
+      @if (editable()) {
+        <div class="row-actions">
+          <button nz-button type="button" (click)="addLine()">Ajouter une ligne</button>
+          <button nz-button type="button" [disabled]="balanced()" (click)="balanceLastLine()">
+            Équilibrer la dernière ligne
+          </button>
+          <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+            Enregistrer le brouillon
+          </button>
+        </div>
+      }
+    </form>
+
+    @if (entry(); as current) {
+      <div class="row-actions">
+        @if (can('POST')) {
+          <button
+            nz-button
+            nzType="primary"
+            [nzLoading]="busy()"
+            [disabled]="!balanced()"
+            (click)="post()"
+          >
+            Valider l’écriture
+          </button>
+        } @else if (current.status === 'DRAFT') {
+          <p class="muted">
+            Une autre personne, avec le droit de validation, validera cette écriture.
+          </p>
+        }
+        @if (can('DELETE')) {
+          <button nz-button nzDanger [nzLoading]="busy()" (click)="remove()">
+            Supprimer le brouillon
+          </button>
+        }
+        @if (can('REVERSE')) {
+          <label class="reverse-date">
+            Date de l’extourne
+            <input
+              type="date"
+              [value]="reverseDate()"
+              (change)="reverseDate.set($any($event.target).value)"
+            />
+          </label>
+          <button nz-button nzDanger [nzLoading]="busy()" (click)="reverse()">Extourner</button>
+        }
+      </div>
+    }
+  }
+</div>

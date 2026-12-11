@@ -1,0 +1,90 @@
+<section class="surface filters" aria-label="Période de la balance">
+  <label>
+    Du
+    <input type="date" [value]="from()" (change)="set('from', $event)" />
+  </label>
+  <label>
+    Au
+    <input type="date" [value]="to()" (change)="set('to', $event)" />
+  </label>
+  <label>
+    Projet
+    <select (change)="set('projectId', $event)">
+      <option value="">Toute l’organisation</option>
+      @for (project of context.projects(); track project.id) {
+        <option [value]="project.id">{{ project.code }} · {{ project.name }}</option>
+      }
+    </select>
+  </label>
+</section>
+
+@if (error()) {
+  <p class="notice-box is-error" role="alert">{{ error() }}</p>
+}
+
+@if (loading()) {
+  <p class="empty">Calcul de la balance…</p>
+} @else {
+  @for (section of sections(); track section.total.currency) {
+    <section class="surface surface--flush">
+      <table class="ledger-table">
+        <thead>
+          <tr>
+            <th rowspan="2">Compte</th>
+            <th colspan="2" class="num">Soldes d’ouverture</th>
+            <th colspan="2" class="num">Mouvements</th>
+            <th colspan="2" class="num">Soldes de clôture</th>
+          </tr>
+          <tr>
+            <th class="num">Débit</th>
+            <th class="num">Crédit</th>
+            <th class="num">Débit</th>
+            <th class="num">Crédit</th>
+            <th class="num">Débit</th>
+            <th class="num">Crédit</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (group of section.groups; track group.key) {
+            <tr class="class-head">
+              <td colspan="7">{{ group.label }}</td>
+            </tr>
+            @for (row of group.rows; track row.accountNumber) {
+              <tr>
+                <td>
+                  <span class="code">{{ row.accountNumber }}</span> {{ row.accountLabel }}
+                </td>
+                <td class="num">{{ amount(row.openingDebit, true) }}</td>
+                <td class="num">{{ amount(row.openingCredit, true) }}</td>
+                <td class="num">{{ amount(row.periodDebit, true) }}</td>
+                <td class="num">{{ amount(row.periodCredit, true) }}</td>
+                <td class="num">{{ amount(row.closingDebit, true) }}</td>
+                <td class="num">{{ amount(row.closingCredit, true) }}</td>
+              </tr>
+            }
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <td>
+              Total {{ section.total.currency }}
+              @if (isBalanced(section.total)) {
+                <span class="balance-ok">· équilibrée</span>
+              } @else {
+                <span class="balance-gap">· déséquilibrée</span>
+              }
+            </td>
+            <td class="num">{{ amount(section.total.openingDebit) }}</td>
+            <td class="num">{{ amount(section.total.openingCredit) }}</td>
+            <td class="num">{{ amount(section.total.periodDebit) }}</td>
+            <td class="num">{{ amount(section.total.periodCredit) }}</td>
+            <td class="num">{{ amount(section.total.closingDebit) }}</td>
+            <td class="num">{{ amount(section.total.closingCredit) }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </section>
+  } @empty {
+    <p class="empty">Aucune écriture validée sur cette période.</p>
+  }
+}

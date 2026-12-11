@@ -79,6 +79,12 @@ const MODULES: Record<
     validate: ['risk:verify_mitigation'],
     manage: ['risk:close'],
   },
+  M11: {
+    read: ['finance:read'],
+    create: ['journal:write'],
+    validate: ['journal:approve'],
+    manage: ['finance:settings', 'period:close'],
+  },
   M10: {
     read: ['document:read'],
     create: ['document:create'],

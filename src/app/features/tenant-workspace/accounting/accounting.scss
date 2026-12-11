@@ -1,0 +1,134 @@
+// Styles communs de la comptabilité (M11). ---------------------------------------------------
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 12px 16px;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 650;
+    color: #475569;
+  }
+
+  select,
+  input {
+    height: 34px;
+    padding: 0 8px;
+    border: 1px solid #d9dee7;
+    border-radius: 6px;
+    background: #fff;
+  }
+}
+
+.ledger-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: 7px 10px;
+    border-bottom: 1px solid #e8edf3;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    background: #f8fafc;
+  }
+
+  .num {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  tfoot td {
+    font-weight: 700;
+    background: #f1f5f9;
+  }
+
+  tr.class-head td {
+    padding-top: 12px;
+    font-weight: 700;
+    color: #1f5fd6;
+    background: #fff;
+  }
+
+  tr.clickable {
+    cursor: pointer;
+
+    &:hover {
+      background: #f5f8ff;
+    }
+  }
+
+  small {
+    display: block;
+    color: #64748b;
+  }
+}
+
+.status {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 650;
+  background: #fef3c7;
+  color: #92400e;
+
+  &[data-status='POSTED'] {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  &[data-status='CLOSED'] {
+    background: #e2e8f0;
+    color: #334155;
+  }
+
+  &.reversed {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.empty {
+  padding: 16px;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.balance-ok {
+  color: #166534;
+  font-weight: 650;
+}
+
+.balance-gap {
+  color: #b91c1c;
+  font-weight: 650;
+}

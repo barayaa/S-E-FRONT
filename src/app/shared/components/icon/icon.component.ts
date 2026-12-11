@@ -43,6 +43,7 @@ const paths = {
   users:
     'M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M2 21v-3a7 5 0 0 1 14 0v3 M17 3a4 4 0 0 1 0 8 M19 14a5 5 0 0 1 3 4v3',
   files: 'M7 2h9l5 5v13H7z M16 2v6h5 M3 6v16h14 M11 12h6 M11 16h6',
+  ledger: 'M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2z M5 19a2 2 0 0 1 2-2h12 M9 7h6 M9 11h6',
 } as const;
 export type IconName = keyof typeof paths;
 @Component({

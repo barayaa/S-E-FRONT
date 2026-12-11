@@ -1,0 +1,121 @@
+@if (error()) {
+  <p class="notice-box is-error" role="alert">{{ error() }}</p>
+}
+@if (success()) {
+  <p class="notice-box is-success" role="status">{{ success() }}</p>
+}
+
+@if (canSettle()) {
+  <section class="surface filters" aria-label="Paramétrage du plan de comptes">
+    <form class="row-actions" [formGroup]="form" (ngSubmit)="create()">
+      <label>
+        Numéro
+        <input nz-input formControlName="number" placeholder="Ex. 6056" inputmode="numeric" />
+      </label>
+      <label>
+        Libellé
+        <input nz-input formControlName="label" placeholder="Ex. Fournitures informatiques" />
+      </label>
+      <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+        Ajouter le compte
+      </button>
+    </form>
+    <button nz-button type="button" [nzLoading]="busy()" (click)="initialize()">
+      Installer le plan SYCEBNL par défaut
+    </button>
+  </section>
+  <p class="muted">
+    Le plan par défaut est une proposition de départ, à faire valider par votre expert-comptable. Un
+    compte déjà utilisé se désactive mais ne se supprime pas.
+  </p>
+}
+
+<section class="surface surface--flush">
+  <div class="row-actions" style="padding: 10px 12px">
+    <label class="muted">
+      <input
+        type="checkbox"
+        [checked]="showInactive()"
+        (change)="showInactive.set(!showInactive())"
+      />
+      Afficher les comptes désactivés
+    </label>
+  </div>
+  @if (loading()) {
+    <p class="empty">Chargement du plan de comptes…</p>
+  } @else {
+    <table class="ledger-table">
+      <thead>
+        <tr>
+          <th>Numéro</th>
+          <th>Libellé</th>
+          <th>Origine</th>
+          @if (canSettle()) {
+            <th></th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (group of groups(); track group[0]) {
+          <tr class="class-head">
+            <td [attr.colspan]="canSettle() ? 4 : 3">
+              Classe {{ group[0] }} · {{ classes[group[0]] }}
+            </td>
+          </tr>
+          @for (account of group[1]; track account.id) {
+            <tr [class.muted]="!account.active">
+              <td class="code">{{ account.number }}</td>
+              <td>
+                {{ account.label }}
+                @if (account.parentNumber) {
+                  <small>Sous-compte de {{ account.parentNumber }}</small>
+                }
+              </td>
+              <td>{{ account.reference ? 'Référentiel' : 'Organisation' }}</td>
+              @if (canSettle()) {
+                <td>
+                  <button nz-button nzType="link" nzSize="small" (click)="toggle(account)">
+                    {{ account.active ? 'Désactiver' : 'Réactiver' }}
+                  </button>
+                </td>
+              }
+            </tr>
+          }
+        } @empty {
+          <tr>
+            <td colspan="4" class="empty">
+              Aucun compte. Installez le plan SYCEBNL par défaut pour commencer.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>
+
+<section class="surface surface--flush">
+  <table class="ledger-table">
+    <thead>
+      <tr>
+        <th>Journal</th>
+        <th>Libellé</th>
+        <th>Type</th>
+        <th class="num">Prochain numéro</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (journal of journals(); track journal.id) {
+        <tr>
+          <td class="code">{{ journal.code }}</td>
+          <td>{{ journal.label }}</td>
+          <td>{{ journalTypes[journal.type] }}</td>
+          <td class="num">{{ journal.nextNumber }}</td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="4" class="empty">Aucun journal.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</section>

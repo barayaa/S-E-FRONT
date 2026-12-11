@@ -1,3 +1,25 @@
+# Point de reprise — 11 décembre 2026 (M11 lot 1)
+
+M11 lot 1 « socle comptable » livré et vérifié de bout en bout.
+- Backend (`binov/retours-integration`, commits `16eb0a0`, `1140f74`, V79) : rôle COMPTA,
+  plan de comptes, journaux, périodes, écritures, extourne, grand livre, balance ; R5, R6,
+  R7 vérifiés en conditions réelles (14/14 contrôles, script
+  `scratchpad/m11/lot1_check.py`). Comptes de test en base locale :
+  `compta.test@binov.local` (COMPTA) et `fin.test@binov.local` (FIN).
+- Front : module M11 « Gestion financière et comptable » au catalogue, raccordé ; route
+  `/tenant-workspace/modules/M11` (`features/tenant-workspace/accounting/`) : onglets
+  Écritures, Balance, Grand livre, Plan de comptes, Périodes ; éditeur d'écriture
+  (brouillon, équilibre en direct, validation par un tiers, extourne, suppression).
+  Les boutons suivent `availableActions` renvoyé par le serveur.
+- L'ancien écran `/finances` (démonstration) reste masqué.
+- Données de test laissées en base locale : plan de comptes par défaut, deux écritures
+  « [TEST M11] », novembre 2026 clôturé.
+
+Suite : recette de l'écran par l'utilisateur, puis M11 lot 2 (chaîne de la dépense,
+validation par le coordinateur).
+
+---
+
 # Point de reprise — 11 décembre 2026 (connecteurs)
 
 B43 livré : connecteurs KoboToolbox / ODK Central.

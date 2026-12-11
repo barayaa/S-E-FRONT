@@ -167,6 +167,13 @@ export const TENANT_WORKSPACE_ROUTES: Routes = [
           import('./documents/documents.routes').then((module) => module.DOCUMENTS_ROUTES),
       },
       {
+        path: 'modules/M11',
+        title: 'Comptabilité | BINOV',
+        data: { permission: 'module.M11.read', breadcrumb: 'Comptabilité' },
+        loadChildren: () =>
+          import('./accounting/accounting.routes').then((module) => module.ACCOUNTING_ROUTES),
+      },
+      {
         path: 'finances',
         title: 'Budget et finances | BINOV',
         data: { permission: 'module.M05.read', breadcrumb: 'Budget et finances' },

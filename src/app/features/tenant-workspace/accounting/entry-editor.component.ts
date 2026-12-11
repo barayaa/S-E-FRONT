@@ -1,0 +1,326 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzInputModule } from 'ng-zorro-antd/input';
+import { forkJoin, type Observable } from 'rxjs';
+import { ApiError } from '../../../core/models/api-response';
+import { TenantWorkspaceContext } from '../../../core/services/tenant-workspace-context';
+import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
+import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
+import type { Account, Entry, EntryInput, Journal } from './accounting-api.model';
+import { AccountingApiService } from './accounting-api.service';
+import { amount } from './accounting-format';
+
+type LineForm = FormGroup<{
+  accountId: FormControl<string>;
+  debit: FormControl<number | null>;
+  credit: FormControl<number | null>;
+  label: FormControl<string>;
+  projectId: FormControl<string>;
+}>;
+
+const BASE = '/tenant-workspace/modules/M11';
+
+/**
+ * Saisie, modification et consultation d'une écriture. Un brouillon reste modifiable ;
+ * une écriture validée est en lecture seule et ne s'annule que par extourne. Les boutons
+ * suivent `availableActions`, calculé par le serveur pour l'utilisateur courant.
+ */
+@Component({
+  selector: 'binov-entry-editor',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    NzButtonModule,
+    NzInputModule,
+    PageHeaderComponent,
+    DisplayDatePipe,
+  ],
+  templateUrl: './entry-editor.component.html',
+  styleUrls: ['../workspace-common.scss', './accounting.scss', './entry-editor.scss'],
+})
+export class EntryEditorComponent {
+  readonly context = inject(TenantWorkspaceContext);
+  private readonly api = inject(AccountingApiService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  readonly amount = amount;
+  readonly base = BASE;
+
+  private readonly params = toSignal(this.route.paramMap, {
+    initialValue: this.route.snapshot.paramMap,
+  });
+  readonly id = computed(() => this.params().get('id'));
+
+  readonly accounts = signal<readonly Account[]>([]);
+  readonly journals = signal<readonly Journal[]>([]);
+  readonly entry = signal<Entry | null>(null);
+  readonly loading = signal(true);
+  readonly busy = signal(false);
+  readonly error = signal('');
+  readonly success = signal('');
+  readonly reverseDate = signal(new Date().toISOString().slice(0, 10));
+
+  /** Totaux recalculés à chaque frappe, pour voir l'équilibre avant d'enregistrer. */
+  readonly totals = signal({ debit: 0, credit: 0 });
+
+  readonly editable = computed(() => {
+    const entry = this.entry();
+    return !entry || entry.availableActions.includes('UPDATE');
+  });
+  readonly balanced = computed(() => {
+    const { debit, credit } = this.totals();
+    return debit > 0 && Math.abs(debit - credit) < 0.005;
+  });
+  readonly activeAccounts = computed(() => this.accounts().filter((account) => account.active));
+
+  readonly form = new FormGroup({
+    journalId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    entryDate: new FormControl(new Date().toISOString().slice(0, 10), {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
+    label: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(255)],
+    }),
+    currency: new FormControl('XOF', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(/^[A-Z]{3}$/)],
+    }),
+    lines: new FormArray<LineForm>([]),
+  });
+
+  constructor() {
+    this.form.controls.lines.valueChanges.subscribe(() => this.refreshTotals());
+    this.load();
+  }
+
+  get lines(): FormArray<LineForm> {
+    return this.form.controls.lines;
+  }
+
+  // Chargement ---------------------------------------------------------------------------
+
+  private load(): void {
+    forkJoin({ accounts: this.api.accounts(), journals: this.api.journals() }).subscribe({
+      next: ({ accounts, journals }) => {
+        this.accounts.set(accounts);
+        this.journals.set(journals);
+        const id = this.id();
+        if (id) {
+          this.loadEntry(id);
+        } else {
+          this.resetForm(null);
+          this.loading.set(false);
+        }
+      },
+      error: (error: unknown) => {
+        this.loading.set(false);
+        this.error.set(ApiError.from(error).message);
+      },
+    });
+  }
+
+  private loadEntry(id: string): void {
+    this.api.entry(id).subscribe({
+      next: (entry) => {
+        this.entry.set(entry);
+        this.resetForm(entry);
+        this.loading.set(false);
+      },
+      error: (error: unknown) => {
+        this.loading.set(false);
+        this.error.set(ApiError.from(error).message);
+      },
+    });
+  }
+
+  /** Nouvelle écriture : journal des opérations diverses et deux lignes vides. */
+  private resetForm(entry: Entry | null): void {
+    const misc = this.journals().find((journal) => journal.code === 'OD') ?? this.journals()[0];
+    this.form.reset({
+      journalId: entry?.journalId ?? misc?.id ?? '',
+      entryDate: entry?.entryDate ?? new Date().toISOString().slice(0, 10),
+      label: entry?.label ?? '',
+      currency: entry?.currency ?? 'XOF',
+    });
+
+    this.lines.clear();
+    const source = entry?.lines ?? [];
+    if (source.length) {
+      for (const line of source) {
+        this.lines.push(
+          this.newLine(
+            line.accountId,
+            line.debit || null,
+            line.credit || null,
+            line.label ?? '',
+            line.projectId ?? '',
+          ),
+        );
+      }
+    } else {
+      this.addLine();
+      this.addLine();
+    }
+
+    if (!this.editable()) this.form.disable();
+    else this.form.enable();
+    this.refreshTotals();
+  }
+
+  // Lignes -------------------------------------------------------------------------------
+
+  addLine(): void {
+    this.lines.push(this.newLine('', null, null, '', ''));
+  }
+
+  removeLine(index: number): void {
+    if (this.lines.length > 2) this.lines.removeAt(index);
+  }
+
+  /** Complète la dernière ligne avec l'écart restant, du côté qui manque. */
+  balanceLastLine(): void {
+    const last = this.lines.at(this.lines.length - 1);
+    if (!last) return;
+
+    const { debit, credit } = this.totals();
+    const ownDebit = last.controls.debit.value ?? 0;
+    const ownCredit = last.controls.credit.value ?? 0;
+    const gap = debit - ownDebit - (credit - ownCredit);
+    last.patchValue(
+      gap > 0 ? { debit: null, credit: round(gap) } : { debit: round(-gap), credit: null },
+    );
+  }
+
+  private newLine(
+    accountId: string,
+    debit: number | null,
+    credit: number | null,
+    label: string,
+    projectId: string,
+  ): LineForm {
+    return new FormGroup({
+      accountId: new FormControl(accountId, {
+        nonNullable: true,
+        validators: [Validators.required],
+      }),
+      debit: new FormControl<number | null>(debit, [Validators.min(0)]),
+      credit: new FormControl<number | null>(credit, [Validators.min(0)]),
+      label: new FormControl(label, { nonNullable: true, validators: [Validators.maxLength(255)] }),
+      projectId: new FormControl(projectId, { nonNullable: true }),
+    });
+  }
+
+  private refreshTotals(): void {
+    const values = this.lines.getRawValue();
+    this.totals.set({
+      debit: round(values.reduce((sum, line) => sum + (line.debit ?? 0), 0)),
+      credit: round(values.reduce((sum, line) => sum + (line.credit ?? 0), 0)),
+    });
+  }
+
+  // Actions ------------------------------------------------------------------------------
+
+  save(): void {
+    this.form.markAllAsTouched();
+    if (this.form.invalid) {
+      this.error.set('Complétez le journal, la date, le libellé et le compte de chaque ligne.');
+      return;
+    }
+
+    const value = this.form.getRawValue();
+    const oneSided = value.lines.every((line) => (line.debit ?? 0) > 0 !== (line.credit ?? 0) > 0);
+    if (!oneSided) {
+      this.error.set('Chaque ligne porte un montant au débit ou au crédit, pas les deux.');
+      return;
+    }
+
+    const input: EntryInput = {
+      ...value,
+      lines: value.lines.map((line) => ({ ...line, projectId: line.projectId || null })),
+    };
+    const entry = this.entry();
+    const request$ = entry ? this.api.updateEntry(entry.id, input) : this.api.createEntry(input);
+
+    this.run(request$, 'Le brouillon est enregistré.', (saved) => {
+      if (!entry) void this.router.navigate([BASE, 'ecritures', saved.id], { replaceUrl: true });
+    });
+  }
+
+  post(): void {
+    const entry = this.entry();
+    if (!entry) return;
+    this.run(this.api.postEntry(entry.id), 'L’écriture est validée et numérotée.');
+  }
+
+  remove(): void {
+    const entry = this.entry();
+    if (!entry || !globalThis.confirm('Supprimer ce brouillon ?')) return;
+
+    this.busy.set(true);
+    this.api.deleteEntry(entry.id).subscribe({
+      next: () => void this.router.navigate([BASE]),
+      error: (error: unknown) => {
+        this.busy.set(false);
+        this.error.set(ApiError.from(error).message);
+      },
+    });
+  }
+
+  reverse(): void {
+    const entry = this.entry();
+    if (!entry) return;
+    const confirmed = globalThis.confirm(
+      `Extourner l’écriture ${entry.number} ? Une écriture inverse sera créée et validée ; les deux restent visibles.`,
+    );
+    if (!confirmed) return;
+
+    this.run(
+      this.api.reverseEntry(entry.id, this.reverseDate()),
+      'L’extourne est validée.',
+      (reversal) => {
+        void this.router.navigate([BASE, 'ecritures', reversal.id]);
+      },
+    );
+  }
+
+  can(action: 'POST' | 'DELETE' | 'REVERSE'): boolean {
+    return this.entry()?.availableActions.includes(action) ?? false;
+  }
+
+  accountLabel(accountId: string): string {
+    const account = this.accounts().find((item) => item.id === accountId);
+    return account ? `${account.number} · ${account.label}` : '';
+  }
+
+  private run(request$: Observable<Entry>, message: string, done?: (entry: Entry) => void): void {
+    this.busy.set(true);
+    this.error.set('');
+    this.success.set('');
+
+    request$.subscribe({
+      next: (entry) => {
+        this.busy.set(false);
+        this.entry.set(entry);
+        this.resetForm(entry);
+        this.success.set(message);
+        done?.(entry);
+      },
+      error: (error: unknown) => {
+        this.busy.set(false);
+        this.error.set(ApiError.from(error).message);
+      },
+    });
+  }
+}
+
+function round(value: number): number {
+  return Math.round(value * 100) / 100;
+}

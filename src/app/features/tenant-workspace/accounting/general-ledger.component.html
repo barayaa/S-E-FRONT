@@ -1,0 +1,102 @@
+<form
+  class="surface filters"
+  (submit)="$event.preventDefault(); search()"
+  aria-label="Recherche dans le grand livre"
+>
+  <label>
+    Compte
+    <input
+      nz-input
+      [value]="account()"
+      (input)="set('account', $event)"
+      placeholder="Ex. 6, 521, 6055"
+      inputmode="numeric"
+    />
+  </label>
+  <label>
+    Du
+    <input type="date" [value]="from()" (change)="set('from', $event)" />
+  </label>
+  <label>
+    Au
+    <input type="date" [value]="to()" (change)="set('to', $event)" />
+  </label>
+  <label>
+    Projet
+    <select (change)="set('projectId', $event)">
+      <option value="">Toute l’organisation</option>
+      @for (project of context.projects(); track project.id) {
+        <option [value]="project.id">{{ project.code }} · {{ project.name }}</option>
+      }
+    </select>
+  </label>
+  <button nz-button nzType="primary" type="submit" [nzLoading]="loading()">Afficher</button>
+</form>
+
+@if (error()) {
+  <p class="notice-box is-error" role="alert">{{ error() }}</p>
+}
+
+@if (ledger(); as accounts) {
+  @for (item of accounts; track item.accountNumber + item.currency) {
+    <section class="surface surface--flush">
+      <table class="ledger-table">
+        <caption class="sr-only">
+          Compte
+          {{
+            item.accountNumber
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th colspan="7">
+              <span class="code">{{ item.accountNumber }}</span> {{ item.accountLabel }} ·
+              {{ item.currency }}
+            </th>
+          </tr>
+          <tr>
+            <th>Date</th>
+            <th>Pièce</th>
+            <th>Journal</th>
+            <th>Libellé</th>
+            <th class="num">Débit</th>
+            <th class="num">Crédit</th>
+            <th class="num">Solde</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td colspan="6"><em>Solde d’ouverture</em></td>
+            <td class="num">{{ side(item.openingBalance) }}</td>
+          </tr>
+          @for (movement of item.movements; track $index) {
+            <tr
+              class="clickable"
+              tabindex="0"
+              (click)="open(movement)"
+              (keydown.enter)="open(movement)"
+            >
+              <td>{{ movement.entryDate | displayDate: context.dateFormat() }}</td>
+              <td class="code">{{ movement.entryNumber }}</td>
+              <td class="code">{{ movement.journalCode }}</td>
+              <td>{{ movement.label }}</td>
+              <td class="num">{{ amount(movement.debit, true) }}</td>
+              <td class="num">{{ amount(movement.credit, true) }}</td>
+              <td class="num">{{ side(movement.balance) }}</td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="4">Totaux et solde de clôture</td>
+            <td class="num">{{ amount(item.totalDebit) }}</td>
+            <td class="num">{{ amount(item.totalCredit) }}</td>
+            <td class="num">{{ side(item.closingBalance) }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </section>
+  } @empty {
+    <p class="empty">Aucun mouvement pour ce compte sur la période.</p>
+  }
+}

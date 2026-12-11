@@ -154,6 +154,21 @@ const DEFINITIONS: readonly Definition[] = [
       'Archivage et capitalisation',
     ],
   },
+  {
+    code: 'M11',
+    name: 'Gestion financière et comptable',
+    category: 'complementary',
+    icon: 'ledger',
+    description:
+      'Tient la comptabilité du projet (SYCEBNL) : plan de comptes, écritures, grand livre et balance.',
+    objectives:
+      'Rendre compte de chaque dépense avec une comptabilité conforme, validée par le coordinateur.',
+    features: [
+      'Plan de comptes SYCEBNL et journaux',
+      'Écritures en partie double, validées par un tiers',
+      'Grand livre, balance et clôture des mois',
+    ],
+  },
 ];
 export function createCatalogFixtures(): readonly CatalogModule[] {
   const idFor = (code: string): string => `MOD-${code.slice(1).padStart(3, '0')}`;

@@ -1,0 +1,36 @@
+<div class="page-stack">
+  <binov-page-header
+    title="Comptabilité"
+    description="Écritures en partie double, validées par une autre personne que leur auteur, selon le référentiel SYCEBNL."
+  >
+    @if (canWrite()) {
+      <a nz-button nzType="primary" routerLink="ecritures/nouvelle">Nouvelle écriture</a>
+    }
+  </binov-page-header>
+
+  <nav class="pill-tabs" aria-label="Vues de la comptabilité">
+    @for (item of views; track item.code) {
+      <button type="button" [class.active]="view() === item.code" (click)="select(item.code)">
+        {{ item.label }}
+      </button>
+    }
+  </nav>
+
+  @switch (view()) {
+    @case ('ecritures') {
+      <binov-entries-list />
+    }
+    @case ('balance') {
+      <binov-trial-balance />
+    }
+    @case ('grand-livre') {
+      <binov-general-ledger />
+    }
+    @case ('comptes') {
+      <binov-chart-of-accounts />
+    }
+    @case ('periodes') {
+      <binov-periods />
+    }
+  }
+</div>
