@@ -15,6 +15,9 @@
     @for (item of views(); track item.code) {
       <button type="button" [class.active]="view() === item.code" (click)="select(item.code)">
         {{ item.label }}
+        @if (todo()[item.code]; as count) {
+          <span class="count alert" [title]="count + ' action(s) à faire ici'">{{ count }}</span>
+        }
       </button>
     }
   </nav>

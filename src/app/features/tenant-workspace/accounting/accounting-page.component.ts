@@ -1,5 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { type Observable, catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { NotificationInboxService } from '../../../core/services/notification-inbox.service';
+import { localToday } from '../../../shared/utils/local-date';
+import { ExpensesApiService } from './expenses-api.service';
+import { FinanceOpsApiService } from './finance-ops-api.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { AuthSessionService } from '../../../core/services/auth-session.service';
@@ -78,6 +92,13 @@ export class AccountingPageComponent {
   private readonly session = inject(AuthSessionService);
   /** Charge le portefeuille : les listes de projets en dépendent, même en lien direct. */
   private readonly portfolio = inject(ProjectStore);
+  private readonly expenses = inject(ExpensesApiService);
+  private readonly ops = inject(FinanceOpsApiService);
+  private readonly inbox = inject(NotificationInboxService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Nombre d'actions qui attendent l'utilisateur, par onglet (pastille rouge). */
+  readonly todo = signal<Partial<Record<View, number>>>({});
 
   readonly views = computed(() =>
     VIEWS.filter((item) => !item.permission || this.session.has(item.permission)),
@@ -94,7 +115,75 @@ export class AccountingPageComponent {
     return this.views().some((item) => item.code === value) ? (value as View) : 'depenses';
   });
 
+  constructor() {
+    // Recompté à chaque changement d'onglet (une action vient peut-être d'être faite) et à
+    // chaque nouvelle notification.
+    effect(() => {
+      this.view();
+      this.inbox.unreadCount();
+      this.portfolio.projects();
+      untracked(() => this.countTodo());
+    });
+  }
+
   select(view: View): void {
     void this.router.navigate([], { queryParams: { vue: view }, replaceUrl: true });
+  }
+
+  // Pastilles « à faire » --------------------------------------------------------------------
+
+  private countTodo(): void {
+    const finance = this.session.has('finance:read');
+
+    forkJoin({
+      depenses: this.safe(this.expenses.list({ toDo: true }).pipe(map((items) => items.length))),
+      tresorerie: finance ? this.safe(this.treasuryTodo()) : of(0),
+      bailleurs:
+        finance && this.session.has('cash:manage') ? this.safe(this.tranchesToReceive()) : of(0),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((counts) => this.todo.set(counts));
+  }
+
+  /** Virements, arrêtés de caisse et rapprochements que l'utilisateur peut valider. */
+  private treasuryTodo(): Observable<number> {
+    const pending = (items: readonly { availableActions: readonly string[] }[]) =>
+      items.filter((item) => item.availableActions.includes('validate')).length;
+
+    return this.ops.treasuryAccounts().pipe(
+      switchMap((accounts) =>
+        forkJoin([
+          this.ops.transfers().pipe(map(pending)),
+          ...accounts.map((account) =>
+            account.type === 'CASH'
+              ? this.ops.cashCounts(account.id).pipe(map(pending))
+              : this.ops.reconciliations(account.id).pipe(map(pending)),
+          ),
+        ]),
+      ),
+      map((counts) => counts.reduce((sum, count) => sum + count, 0)),
+    );
+  }
+
+  /** Tranches de convention attendues à ce jour et pas encore encaissées. */
+  private tranchesToReceive(): Observable<number> {
+    const projects = this.portfolio.projects();
+    if (!projects.length) return of(0);
+    const today = localToday();
+
+    return forkJoin(projects.map((project) => this.safe(this.ops.agreements(project.id), []))).pipe(
+      map(
+        (lists) =>
+          lists
+            .flat()
+            .flatMap((agreement) => agreement.tranches)
+            .filter((tranche) => !tranche.receivedAt && tranche.expectedDate <= today).length,
+      ),
+    );
+  }
+
+  /** Un onglet qui échoue (droit manquant) n'empêche pas les autres de se compter. */
+  private safe<T>(source: Observable<T>, fallback?: T): Observable<T> {
+    return source.pipe(catchError(() => of((fallback ?? 0) as T)));
   }
 }
