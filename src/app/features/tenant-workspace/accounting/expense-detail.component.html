@@ -409,6 +409,21 @@
                   Pièces + reliquat : {{ amount(justifiedTotal()) }} sur
                   {{ amount(current.amount ?? current.estimatedAmount) }} versés
                 </p>
+                @if (justifiedTotal() !== (current.amount ?? current.estimatedAmount)) {
+                  <p class="table-hint">
+                    Reliquat attendu :
+                    {{ amount(expectedReturn(current.amount ?? current.estimatedAmount)) }}
+                    (montant versé moins les pièces).
+                    <button
+                      nz-button
+                      nzType="link"
+                      type="button"
+                      (click)="fillReturn(current.amount ?? current.estimatedAmount)"
+                    >
+                      Reporter ce montant
+                    </button>
+                  </p>
+                }
               </form>
               <binov-evidence-field
                 label="Factures et reçus (un par pièce, dans l’ordre)"

@@ -333,6 +333,18 @@ export class ExpenseDetailComponent {
       .reduce((sum, line) => sum + (line.quantity ?? 0) * (line.amount ?? 0), 0);
   }
 
+  /** Reliquat qui équilibre : montant versé moins les pièces saisies (jamais négatif). */
+  expectedReturn(paid: number): number {
+    const lines = this.justification.controls.lines
+      .getRawValue()
+      .reduce((sum, line) => sum + (line.amount ?? 0), 0);
+    return Math.max(0, paid - lines);
+  }
+
+  fillReturn(paid: number): void {
+    this.justification.controls.returnedAmount.setValue(this.expectedReturn(paid));
+  }
+
   justifiedTotal(): number {
     const lines = this.justification.controls.lines
       .getRawValue()
