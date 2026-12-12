@@ -10,7 +10,12 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { type Observable, Subscription, catchError, forkJoin, of } from 'rxjs';
+import { AuthSessionService } from '../../../core/services/auth-session.service';
+import type { BudgetLineExecution } from '../accounting/expenses-api.model';
+import { ExpensesApiService } from '../accounting/expenses-api.service';
+import type { UniqueStats } from '../beneficiaries/beneficiary-api.model';
+import { BeneficiaryApiService } from '../beneficiaries/beneficiary-api.service';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { ApiError } from '../../../core/models/api-response';
 import { TenantWorkspaceContext } from '../../../core/services/tenant-workspace-context';
@@ -27,7 +32,7 @@ import { RiskHeatmapComponent } from './charts/risk-heatmap.component';
 import { StatusDonutComponent, type StatusSlice } from './charts/status-donut.component';
 import { TrendChartComponent } from './charts/trend-chart.component';
 import { DashboardApiClient } from './dashboard/dashboard-api.client';
-import type { ProjectDashboard } from './dashboard/project-dashboard.model';
+import type { BudgetView, ProjectDashboard } from './dashboard/project-dashboard.model';
 import { IndicatorAchievementChartComponent } from './indicator-achievement-chart.component';
 import {
   compactMoney,
@@ -99,10 +104,58 @@ export class HomeComponent {
   readonly context = inject(TenantWorkspaceContext);
   readonly portfolio = inject(ProjectStore);
   private readonly api = inject(DashboardApiClient);
+  private readonly session = inject(AuthSessionService);
+  private readonly expensesApi = inject(ExpensesApiService);
+  private readonly beneficiaryApi = inject(BeneficiaryApiService);
 
   readonly statuses = PROJECT_STATUSES;
 
-  readonly dashboard = signal<ProjectDashboard | null>(null);
+  private readonly rawDashboard = signal<ProjectDashboard | null>(null);
+  /** Exécution budgétaire calculée depuis les dépenses : engagé et payé réels. */
+  private readonly execution = signal<readonly BudgetLineExecution[] | null>(null);
+  private readonly beneficiaryStats = signal<UniqueStats | null>(null);
+
+  /**
+   * Tableau de bord du serveur, complété par les sources de référence : le budget vient des
+   * dépenses (les montants des lignes ne sont plus saisis) et les bénéficiaires du comptage
+   * unique, lisible par le chef de projet.
+   */
+  readonly dashboard = computed<ProjectDashboard | null>(() => {
+    const data = this.rawDashboard();
+    if (!data) return null;
+
+    const execution = this.execution();
+    const stats = this.beneficiaryStats();
+    const budget = execution?.length ? budgetFromExecution(execution) : data.budget;
+
+    return {
+      ...data,
+      budget,
+      rates: { ...data.rates, budget: budget?.rate ?? null },
+      breakdown:
+        data.breakdown ??
+        (execution?.length
+          ? {
+              title: 'Par ligne budgétaire',
+              bars: execution.map((line) => ({
+                key: line.budgetLineId,
+                label: `${line.code} — ${line.label}`,
+                planned: line.budget,
+                spent: line.paid,
+              })),
+            }
+          : null),
+      beneficiaries: stats
+        ? {
+            unique: stats.uniqueBeneficiaries,
+            direct: stats.directBeneficiaries,
+            indirect: stats.indirectBeneficiaries,
+            households: stats.households,
+            byGender: data.beneficiaries?.byGender ?? [],
+          }
+        : data.beneficiaries,
+    };
+  });
   readonly loading = signal(false);
   readonly loadError = signal('');
 
@@ -489,16 +542,31 @@ export class HomeComponent {
   refresh(): void {
     // Une réponse tardive d'un autre projet est écartée par cette annulation.
     this.request?.unsubscribe();
-    this.dashboard.set(null);
+    this.rawDashboard.set(null);
+    this.execution.set(null);
+    this.beneficiaryStats.set(null);
     this.loadError.set('');
 
     const project = this.context.activeProject();
     if (!project) return;
 
     this.loading.set(true);
-    this.request = this.api.projectDashboard(project.id).subscribe({
+    const optional = <T>(allowed: boolean, source: () => Observable<T>) =>
+      allowed ? source().pipe(catchError(() => of(null))) : of(null);
+
+    this.request = forkJoin({
+      dashboard: this.api.projectDashboard(project.id),
+      execution: optional(this.session.has('finance:read'), () =>
+        this.expensesApi.budgetExecution(project.id),
+      ),
+      stats: optional(this.session.has('beneficiary:stats_unique'), () =>
+        this.beneficiaryApi.stats(project.id),
+      ),
+    }).subscribe({
       next: (value) => {
-        this.dashboard.set(value);
+        this.execution.set(value.execution);
+        this.beneficiaryStats.set(value.stats);
+        this.rawDashboard.set(value.dashboard);
         this.loading.set(false);
       },
       error: (error: unknown) => {
@@ -609,4 +677,25 @@ function addDays(date: string, count: number): string {
   const result = new Date(`${date}T00:00:00Z`);
   result.setUTCDate(result.getUTCDate() + count);
   return result.toISOString().slice(0, 10);
+}
+
+/** Lecture budgétaire depuis les dépenses : dépensé = payé, engagé = validé non payé. */
+function budgetFromExecution(lines: readonly BudgetLineExecution[]): BudgetView {
+  const currency = lines[0]?.currency ?? 'XOF';
+  const same = lines.filter((line) => line.currency === currency);
+  const sum = (pick: (line: BudgetLineExecution) => number) =>
+    same.reduce((total, line) => total + pick(line), 0);
+  const planned = sum((line) => line.budget);
+  const spent = sum((line) => line.paid);
+
+  return {
+    currency,
+    planned,
+    committed: sum((line) => line.committed),
+    spent,
+    pending: sum((line) => line.pending),
+    available: sum((line) => line.available),
+    rate: planned > 0 ? (spent / planned) * 100 : null,
+    received: null,
+  };
 }
