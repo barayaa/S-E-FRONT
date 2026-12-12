@@ -154,6 +154,17 @@ export class BeneficiaryApiService {
     });
   }
 
+  /** Corrige une intervention brouillon ou rejetée (le projet et l'activité restent fixés). */
+  updateIntervention(
+    id: string,
+    input: Pick<
+      InterventionInput,
+      'type' | 'directIndirect' | 'occurredAt' | 'quantity' | 'unit' | 'evidenceDocumentIds'
+    >,
+  ): Observable<Intervention> {
+    return this.api.patch<Intervention>(`/interventions/${id}`, input);
+  }
+
   submitIntervention(id: string): Observable<Intervention> {
     return this.api.post<Intervention>(`/interventions/${id}/submit`, {});
   }

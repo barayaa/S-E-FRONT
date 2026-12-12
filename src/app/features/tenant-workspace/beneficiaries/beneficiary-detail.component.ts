@@ -133,6 +133,10 @@ export class BeneficiaryDetailComponent {
   readonly canEnroll = computed(() => this.session.has('beneficiary_project:update'));
   readonly canRecord = computed(() => this.session.has('intervention:create'));
   readonly canSubmit = computed(() => this.session.has('intervention:submit'));
+  readonly canCorrect = computed(() => this.session.has('intervention:update'));
+
+  /** Intervention rejetée (ou brouillon) en cours de correction. */
+  readonly correcting = signal<Intervention | null>(null);
   readonly canSeeHistory = computed(() => this.session.has('beneficiary:history:read'));
 
   // Lecture -------------------------------------------------------------------------------
@@ -222,6 +226,9 @@ export class BeneficiaryDetailComponent {
   }
 
   openIntervention(): void {
+    this.correcting.set(null);
+    this.interventionForm.controls.projectId.enable({ emitEvent: false });
+    this.interventionForm.controls.activityId.enable({ emitEvent: false });
     const first = this.activeEnrollments()[0];
     this.interventionForm.reset({
       projectId: first?.projectId ?? '',
@@ -233,6 +240,27 @@ export class BeneficiaryDetailComponent {
       unit: '',
     });
     this.evidence.set([]);
+    this.open('intervention');
+  }
+
+  /** Rouvre une intervention rejetée avec ses valeurs, pour la corriger puis la renvoyer. */
+  correctIntervention(item: Intervention): void {
+    this.correcting.set(item);
+    this.interventionForm.reset(
+      {
+        projectId: item.projectId,
+        activityId: item.activityId ?? '',
+        type: item.type,
+        directIndirect: item.directIndirect,
+        occurredAt: item.occurredAt,
+        quantity: item.quantity,
+        unit: item.unit ?? '',
+      },
+      { emitEvent: false },
+    );
+    this.interventionForm.controls.projectId.disable({ emitEvent: false });
+    this.interventionForm.controls.activityId.disable({ emitEvent: false });
+    this.evidence.set([...(item.evidenceDocumentIds ?? [])]);
     this.open('intervention');
   }
 
@@ -292,13 +320,26 @@ export class BeneficiaryDetailComponent {
       evidenceDocumentIds: this.evidence(),
     };
 
-    let call$: Observable<Intervention> = this.api.createIntervention(input);
+    const correcting = this.correcting();
+    let call$: Observable<Intervention> = correcting
+      ? this.api.updateIntervention(correcting.id, {
+          type: raw.type,
+          directIndirect: raw.directIndirect,
+          occurredAt: raw.occurredAt,
+          quantity: raw.quantity,
+          unit: raw.unit,
+          evidenceDocumentIds: this.evidence(),
+        })
+      : this.api.createIntervention(input);
     if (thenSubmit) {
       call$ = call$.pipe(switchMap((created) => this.api.submitIntervention(created.id)));
     }
 
     const message = thenSubmit ? 'Intervention envoyée pour validation.' : 'Brouillon enregistré.';
-    this.run(call$, message, () => this.reloadInterventions());
+    this.run(call$, message, () => {
+      this.correcting.set(null);
+      this.reloadInterventions();
+    });
   }
 
   submit(item: Intervention): void {

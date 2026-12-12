@@ -251,6 +251,15 @@
 
       @if (panel() === 'intervention') {
         <form class="inline-panel padded" [formGroup]="interventionForm">
+          @if (correcting(); as item) {
+            <p class="hint">
+              Correction de l’intervention rejetée
+              @if (item.rejectionReason) {
+                — motif : « {{ item.rejectionReason }} »
+              }
+              . Le projet et l’activité restent ceux d’origine.
+            </p>
+          }
           <div class="pair">
             <label>
               Projet
@@ -364,6 +373,11 @@
                 {{ interventionStatuses[item.status] }}
               </span>
               <div class="row-actions">
+                @if ((item.status === 'DRAFT' || item.status === 'REJECTED') && canCorrect()) {
+                  <button nz-button nzSize="small" (click)="correctIntervention(item)">
+                    Corriger
+                  </button>
+                }
                 @if ((item.status === 'DRAFT' || item.status === 'REJECTED') && canSubmit()) {
                   <button nz-button nzSize="small" [disabled]="busy()" (click)="submit(item)">
                     Soumettre
