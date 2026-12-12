@@ -22,10 +22,7 @@
     }
   </nav>
 
-  <div class="view-intro">
-    <h2>{{ current().label }}</h2>
-    <p>{{ current().hint }}</p>
-  </div>
+  <p class="view-intro">{{ current().hint }}</p>
 
   @switch (view()) {
     @case ('depenses') {

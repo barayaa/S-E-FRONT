@@ -10,13 +10,35 @@
   <header class="settings-head">
     <div>
       <h3>Règles des dépenses</h3>
-      <p>
-        Elles s’appliquent à toutes les dépenses de l’organisation, à chaque étape : demande,
-        validation par le coordinateur, achat, paiement et justification.
-      </p>
+      <p>Appliquées à chaque dépense, de la demande à la justification.</p>
     </div>
-    @if (!canSettle()) {
-      <span class="readonly-tag">Lecture seule</span>
+    @if (canSettle()) {
+      <div class="head-actions">
+        <span class="muted" [class.dirty]="settings.dirty">
+          {{ settings.dirty ? 'Modifications non enregistrées' : 'Règles à jour' }}
+        </span>
+        <button
+          nz-button
+          type="button"
+          [disabled]="!settings.dirty || busy()"
+          (click)="resetSettings()"
+        >
+          Annuler
+        </button>
+        <button
+          nz-button
+          nzType="primary"
+          type="submit"
+          [disabled]="!settings.dirty || !!incoherence()"
+          [nzLoading]="busy()"
+        >
+          Enregistrer
+        </button>
+      </div>
+    } @else {
+      <span class="readonly-tag" title="Seuls le financier et la direction modifient ces règles.">
+        Lecture seule
+      </span>
     }
   </header>
 
@@ -155,35 +177,6 @@
 
   @if (incoherence(); as message) {
     <p class="notice-box is-error" role="alert">{{ message }}</p>
-  }
-
-  @if (canSettle()) {
-    <footer class="settings-foot">
-      <span class="muted">
-        {{ settings.dirty ? 'Modifications non enregistrées.' : 'Règles à jour.' }}
-      </span>
-      <div class="row-actions">
-        <button
-          nz-button
-          type="button"
-          [disabled]="!settings.dirty || busy()"
-          (click)="resetSettings()"
-        >
-          Annuler
-        </button>
-        <button
-          nz-button
-          nzType="primary"
-          type="submit"
-          [disabled]="!settings.dirty || !!incoherence()"
-          [nzLoading]="busy()"
-        >
-          Enregistrer
-        </button>
-      </div>
-    </footer>
-  } @else {
-    <p class="muted foot-note">Seuls le financier et la direction modifient ces règles.</p>
   }
 </form>
 
