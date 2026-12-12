@@ -51,6 +51,28 @@ export class TrialBalanceComponent {
     }));
   });
 
+  /** Chiffres clés de la première devise, lus dans les soldes de clôture. */
+  readonly highlights = computed(() => {
+    const section = this.sections()[0];
+    const balance = this.balance();
+    if (!section || !balance) return null;
+
+    const rows = balance.rows.filter((row) => row.currency === section.total.currency);
+    const net = (row: TrialBalanceRow) => row.closingDebit - row.closingCredit;
+    const sum = (filter: (row: TrialBalanceRow) => boolean, sign = 1) =>
+      rows.filter(filter).reduce((total, row) => total + sign * net(row), 0);
+
+    return {
+      currency: section.total.currency,
+      cash: sum((row) => row.accountClass === 5),
+      donorFunds: sum((row) => row.accountNumber.startsWith('45'), -1),
+      charges: sum((row) => row.accountClass === 6),
+      products: sum((row) => row.accountClass === 7, -1),
+      balanced: this.isBalanced(section.total),
+      gap: Math.abs(section.total.closingDebit - section.total.closingCredit),
+    };
+  });
+
   constructor() {
     effect(() => {
       const query = { from: this.from(), to: this.to(), projectId: this.projectId() };

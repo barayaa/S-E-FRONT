@@ -44,6 +44,10 @@ export class EntriesListComponent {
   readonly to = signal(defaultRange().to);
   readonly page = signal(0);
 
+  /** Chiffres de la période, tous journaux confondus. */
+  readonly total = signal(0);
+  readonly drafts = signal(0);
+
   constructor() {
     this.api.journals().subscribe({
       next: (journals) => this.journals.set(journals),
@@ -60,6 +64,27 @@ export class EntriesListComponent {
       };
       untracked(() => this.load(filter));
     });
+
+    effect(() => {
+      const range = { from: this.from(), to: this.to() };
+      untracked(() => this.loadCounts(range.from, range.to));
+    });
+  }
+
+  private loadCounts(from: string, to: string): void {
+    this.api.entries({ from, to, page: 0 }).subscribe({
+      next: (page) => this.total.set(page.page.totalElements),
+      error: () => this.total.set(0),
+    });
+    this.api.entries({ from, to, status: 'DRAFT', page: 0 }).subscribe({
+      next: (page) => this.drafts.set(page.page.totalElements),
+      error: () => this.drafts.set(0),
+    });
+  }
+
+  showDrafts(): void {
+    this.page.set(0);
+    this.status.set('DRAFT');
   }
 
   private load(filter: Parameters<AccountingApiService['entries']>[0]): void {

@@ -1,12 +1,14 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   signal,
   untracked,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { NzButtonModule } from 'ng-zorro-antd/button';
 import { ApiError } from '../../../core/models/api-response';
 import { TenantWorkspaceContext } from '../../../core/services/tenant-workspace-context';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
@@ -30,7 +32,7 @@ import { ExpensesApiService } from './expenses-api.service';
   selector: 'binov-expenses-list',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DisplayDatePipe, StatusBadgeComponent],
+  imports: [DisplayDatePipe, NzButtonModule, StatusBadgeComponent],
   templateUrl: './expenses-list.component.html',
   styleUrls: ['../workspace-common.scss', './accounting.scss'],
 })
@@ -56,6 +58,37 @@ export class ExpensesListComponent {
   readonly toDo = signal(true);
   readonly overdue = signal(false);
 
+  /** Toutes les dépenses visibles, sans filtre : base des chiffres clés. */
+  private readonly all = signal<readonly Expense[]>([]);
+  /** Celles qui attendent l'utilisateur. */
+  private readonly mine = signal<readonly Expense[]>([]);
+
+  readonly stats = computed(() => {
+    const items = this.all();
+    const done = new Set<ExpenseStatus>(['CLOSED', 'SETTLED', 'CANCELLED']);
+    const paid = new Set<ExpenseStatus>([
+      'PAID',
+      'DISBURSED',
+      'JUSTIFIED',
+      'CHECKED_JUSTIFICATION',
+      'CLOSED',
+      'SETTLED',
+    ]);
+    const value = (item: Expense) => item.amount ?? item.estimatedAmount ?? 0;
+    const open = items.filter((item) => !done.has(item.status) && item.status !== 'DRAFT');
+    const paidItems = items.filter((item) => paid.has(item.status));
+
+    return {
+      toDo: this.mine().length,
+      open: open.length,
+      openAmount: open.reduce((sum, item) => sum + value(item), 0),
+      paidAmount: paidItems.reduce((sum, item) => sum + value(item), 0),
+      paidCount: paidItems.length,
+      overdue: items.filter((item) => item.overdue).length,
+      currency: items[0]?.currency ?? 'XOF',
+    };
+  });
+
   constructor() {
     effect(() => {
       const filter = {
@@ -67,6 +100,21 @@ export class ExpensesListComponent {
       };
       untracked(() => this.load(filter));
     });
+
+    this.api.list({ projectId: '', kind: '', status: '', toDo: false, overdue: false }).subscribe({
+      next: (items) => this.all.set(items),
+      error: () => this.all.set([]),
+    });
+    this.api.list({ projectId: '', kind: '', status: '', toDo: true, overdue: false }).subscribe({
+      next: (items) => this.mine.set(items),
+      error: () => this.mine.set([]),
+    });
+  }
+
+  /** Clic sur une carte : applique le filtre correspondant. */
+  focus(target: 'toDo' | 'overdue' | 'all'): void {
+    this.toDo.set(target === 'toDo');
+    this.overdue.set(target === 'overdue');
   }
 
   private load(filter: Parameters<ExpensesApiService['list']>[0]): void {

@@ -1,3 +1,41 @@
+<div class="kpis">
+  <div
+    class="blue clickable-card"
+    role="button"
+    tabindex="0"
+    (click)="focus('toDo')"
+    (keydown.enter)="focus('toDo')"
+  >
+    <span>À traiter par moi</span>
+    <strong>{{ stats().toDo }}</strong>
+    <em>{{ stats().toDo ? 'Cliquez pour les afficher' : 'Rien en attente' }}</em>
+  </div>
+  <div class="violet">
+    <span>En cours de circuit</span>
+    <strong>{{ stats().open }}</strong>
+    <em>{{ amount(stats().openAmount) || '0' }} {{ stats().currency }} engagés</em>
+  </div>
+  <div class="green">
+    <span>Payé</span>
+    <strong
+      >{{ amount(stats().paidAmount) || '0' }}<small>{{ stats().currency }}</small></strong
+    >
+    <em>{{ stats().paidCount }} dépense{{ stats().paidCount > 1 ? 's' : '' }}</em>
+  </div>
+  <div
+    class="clickable-card"
+    [class.red]="stats().overdue"
+    role="button"
+    tabindex="0"
+    (click)="focus('overdue')"
+    (keydown.enter)="focus('overdue')"
+  >
+    <span>Justifications en retard</span>
+    <strong>{{ stats().overdue }}</strong>
+    <em>{{ stats().overdue ? 'À relancer' : 'Aucun retard' }}</em>
+  </div>
+</div>
+
 <section class="surface filters" aria-label="Filtres des dépenses">
   <label class="toggle">
     <input type="checkbox" [checked]="toDo()" (change)="toDo.set(!toDo())" />
@@ -7,6 +45,7 @@
     <input type="checkbox" [checked]="overdue()" (change)="overdue.set(!overdue())" />
     Justifications en retard
   </label>
+  <span class="filters-sep" aria-hidden="true"></span>
   <label>
     Projet
     <select (change)="set('projectId', $event)">
@@ -94,7 +133,14 @@
         } @empty {
           <tr>
             <td colspan="7" class="empty">
-              {{ toDo() ? 'Rien n’attend votre action.' : 'Aucune dépense pour ces critères.' }}
+              @if (toDo()) {
+                Rien n’attend votre action.
+                <button nz-button nzType="link" type="button" (click)="focus('all')">
+                  Voir toutes les dépenses
+                </button>
+              } @else {
+                Aucune dépense pour ces critères.
+              }
             </td>
           </tr>
         }

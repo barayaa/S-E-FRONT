@@ -22,6 +22,43 @@
   <p class="notice-box is-error" role="alert">{{ error() }}</p>
 }
 
+@if (highlights(); as h) {
+  <div class="kpis">
+    <div class="blue">
+      <span>Trésorerie disponible</span>
+      <strong
+        >{{ amount(h.cash) || '0' }}<small>{{ h.currency }}</small></strong
+      >
+      <em>Banques et caisses (classe 5)</em>
+    </div>
+    <div class="violet">
+      <span>Fonds bailleurs à affecter</span>
+      <strong
+        >{{ amount(h.donorFunds) || '0' }}<small>{{ h.currency }}</small></strong
+      >
+      <em>Reçus, pas encore affectés aux projets</em>
+    </div>
+    <div class="amber">
+      <span>Charges</span>
+      <strong
+        >{{ amount(h.charges) || '0' }}<small>{{ h.currency }}</small></strong
+      >
+      <em>Dépenses comptabilisées (classe 6)</em>
+    </div>
+    <div [class.green]="h.balanced" [class.red]="!h.balanced">
+      <span>Équilibre</span>
+      <strong>{{ h.balanced ? 'Équilibrée' : 'Déséquilibrée' }}</strong>
+      <em>
+        {{
+          h.balanced
+            ? 'Total des débits = total des crédits'
+            : 'Écart de ' + amount(h.gap) + ' ' + h.currency
+        }}
+      </em>
+    </div>
+  </div>
+}
+
 @if (loading()) {
   <p class="empty">Calcul de la balance…</p>
 } @else {

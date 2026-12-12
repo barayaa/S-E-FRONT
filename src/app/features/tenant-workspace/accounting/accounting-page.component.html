@@ -22,6 +22,11 @@
     }
   </nav>
 
+  <div class="view-intro">
+    <h2>{{ current().label }}</h2>
+    <p>{{ current().hint }}</p>
+  </div>
+
   @switch (view()) {
     @case ('depenses') {
       <binov-expenses-list />

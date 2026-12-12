@@ -47,17 +47,69 @@ const VIEWS: readonly {
   readonly code: View;
   readonly label: string;
   readonly permission: string | null;
+  /** Ce que l'onglet permet, en une phrase, affiché sous les onglets. */
+  readonly hint: string;
 }[] = [
-  { code: 'depenses', label: 'Dépenses', permission: null },
-  { code: 'ecritures', label: 'Écritures', permission: 'finance:read' },
-  { code: 'balance', label: 'Balance', permission: 'finance:read' },
-  { code: 'grand-livre', label: 'Grand livre', permission: 'finance:read' },
-  { code: 'comptes', label: 'Plan de comptes', permission: 'finance:read' },
-  { code: 'tresorerie', label: 'Trésorerie', permission: 'finance:read' },
-  { code: 'bailleurs', label: 'Bailleurs', permission: 'finance:read' },
-  { code: 'periodes', label: 'Périodes', permission: 'finance:read' },
-  { code: 'cloture', label: 'Clôture et états', permission: 'finance:read' },
-  { code: 'parametres', label: 'Paramètres et fournisseurs', permission: 'finance:read' },
+  {
+    code: 'depenses',
+    label: 'Dépenses',
+    permission: null,
+    hint: 'Chaque demande suit son circuit : validation du coordinateur, achat, paiement, puis justification.',
+  },
+  {
+    code: 'ecritures',
+    label: 'Écritures',
+    permission: 'finance:read',
+    hint: 'Journal comptable en partie double. Les dépenses, virements et fonds reçus y passent automatiquement.',
+  },
+  {
+    code: 'balance',
+    label: 'Balance',
+    permission: 'finance:read',
+    hint: 'Soldes de chaque compte sur la période : le total des débits doit égaler celui des crédits.',
+  },
+  {
+    code: 'grand-livre',
+    label: 'Grand livre',
+    permission: 'finance:read',
+    hint: 'Tous les mouvements d’un compte, ligne par ligne, avec le solde après chaque opération.',
+  },
+  {
+    code: 'comptes',
+    label: 'Plan de comptes',
+    permission: 'finance:read',
+    hint: 'Comptes du référentiel SYCEBNL utilisés par l’organisation.',
+  },
+  {
+    code: 'tresorerie',
+    label: 'Trésorerie',
+    permission: 'finance:read',
+    hint: 'Banques et caisses : soldes, virements internes, arrêtés de caisse et rapprochements bancaires.',
+  },
+  {
+    code: 'bailleurs',
+    label: 'Bailleurs',
+    permission: 'finance:read',
+    hint: 'Conventions de financement, tranches attendues et fonds réellement reçus.',
+  },
+  {
+    code: 'periodes',
+    label: 'Périodes',
+    permission: 'finance:read',
+    hint: 'Mois comptables : un mois clôturé n’accepte plus d’écriture.',
+  },
+  {
+    code: 'cloture',
+    label: 'Clôture et états',
+    permission: 'finance:read',
+    hint: 'Clôture de l’exercice et états financiers (bilan, compte de résultat).',
+  },
+  {
+    code: 'parametres',
+    label: 'Paramètres et fournisseurs',
+    permission: 'finance:read',
+    hint: 'Règles appliquées aux dépenses et fournisseurs proposés sur les bons de commande.',
+  },
 ];
 
 /**
@@ -109,6 +161,8 @@ export class AccountingPageComponent {
   private readonly query = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,
   });
+
+  readonly current = computed(() => VIEWS.find((item) => item.code === this.view()) ?? VIEWS[0]!);
 
   readonly view = computed<View>(() => {
     const value = this.query().get('vue');

@@ -1,3 +1,27 @@
+<div class="kpis">
+  <div class="blue">
+    <span>Écritures sur la période</span>
+    <strong>{{ total() }}</strong>
+    <em
+      >du {{ from() | displayDate: context.dateFormat() }} au
+      {{ to() | displayDate: context.dateFormat() }}</em
+    >
+  </div>
+  <div
+    class="clickable-card"
+    [class.amber]="drafts()"
+    [class.green]="!drafts()"
+    role="button"
+    tabindex="0"
+    (click)="showDrafts()"
+    (keydown.enter)="showDrafts()"
+  >
+    <span>Brouillons à valider</span>
+    <strong>{{ drafts() }}</strong>
+    <em>{{ drafts() ? 'Ils ne comptent pas encore dans la balance' : 'Tout est validé' }}</em>
+  </div>
+</div>
+
 <section class="surface filters" aria-label="Filtres des écritures">
   <label>
     Journal
@@ -11,9 +35,9 @@
   <label>
     État
     <select (change)="setFilter('status', $event)">
-      <option value="">Tous</option>
-      <option value="DRAFT">Brouillons</option>
-      <option value="POSTED">Validées</option>
+      <option value="" [selected]="status() === ''">Tous</option>
+      <option value="DRAFT" [selected]="status() === 'DRAFT'">Brouillons</option>
+      <option value="POSTED" [selected]="status() === 'POSTED'">Validées</option>
     </select>
   </label>
   <label>
