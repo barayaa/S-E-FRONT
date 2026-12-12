@@ -28,6 +28,10 @@ import type { Activity, BudgetLine, CalendarItem } from '../projects/details/pro
 import { ProjectDetailsService } from '../projects/details/project-details.service';
 import { PROJECT_STATUSES, type ProjectStatus } from '../projects/project.model';
 import { ProjectStore } from '../projects/project.store';
+import type { BudgetLineExecution } from '../accounting/expenses-api.model';
+import { ExpensesApiService } from '../accounting/expenses-api.service';
+import type { UniqueStats } from '../beneficiaries/beneficiary-api.model';
+import { BeneficiaryApiService } from '../beneficiaries/beneficiary-api.service';
 
 type Band = 'reached' | 'watch' | 'critical' | 'none';
 
@@ -51,6 +55,9 @@ interface SynthesisData {
   readonly budget: readonly BudgetLine[] | null;
   readonly calendar: readonly CalendarItem[] | null;
   readonly dashboard: DashboardSectionView | null;
+  /** Exécution calculée depuis les dépenses (engagé, payé) : la source juste du budget. */
+  readonly execution: readonly BudgetLineExecution[] | null;
+  readonly beneficiaryStats: UniqueStats | null;
   readonly recommendations: readonly Recommendation[] | null;
   readonly notices: readonly string[];
 }
@@ -62,6 +69,8 @@ const EMPTY: SynthesisData = {
   budget: null,
   calendar: null,
   dashboard: null,
+  execution: null,
+  beneficiaryStats: null,
   recommendations: null,
   notices: [],
 };
@@ -97,6 +106,8 @@ export class ProjectSynthesisComponent {
   private readonly dashboardApi = inject(DashboardApiClient);
   private readonly evaluationApi = inject(EvaluationApiService);
   private readonly session = inject(AuthSessionService);
+  private readonly expensesApi = inject(ExpensesApiService);
+  private readonly beneficiaryApi = inject(BeneficiaryApiService);
 
   readonly projectStatuses = PROJECT_STATUSES;
   readonly logframeStatuses = STATUS_LABELS;
@@ -109,7 +120,10 @@ export class ProjectSynthesisComponent {
 
   readonly canFramework = computed(() => this.context.can('module.M02.read'));
   readonly canIndicators = computed(() => this.context.can('module.M03.read'));
-  readonly canBudget = computed(() => this.context.can('budget.read'));
+  readonly canBudget = computed(
+    () => this.context.can('budget.read') || this.session.has('finance:read'),
+  );
+  readonly canBeneficiaryStats = computed(() => this.session.has('beneficiary:stats_unique'));
   readonly canDashboard = computed(() => this.session.has('dashboard:project:read'));
   readonly canRecommendations = computed(() => this.session.has('recommendation:read'));
 
@@ -186,6 +200,9 @@ export class ProjectSynthesisComponent {
   // Budget ----------------------------------------------------------------------------------
 
   readonly budget = computed(() => {
+    const execution = this.data().execution;
+    if (execution) return this.fromExecution(execution);
+
     const lines = this.data().budget ?? [];
     const currency = this.project()?.currency ?? lines[0]?.currency ?? 'XOF';
     const sum = (pick: (line: BudgetLine) => number | null) =>
@@ -212,9 +229,43 @@ export class ProjectSynthesisComponent {
     };
   });
 
+  /** Prévu, engagé et payé tels que les dépenses les ont produits. */
+  private fromExecution(execution: readonly BudgetLineExecution[]) {
+    const currency = this.project()?.currency ?? execution[0]?.currency ?? 'XOF';
+    const same = execution.filter((line) => line.currency === currency);
+    const sum = (pick: (line: BudgetLineExecution) => number) =>
+      same.reduce((total, line) => total + pick(line), 0);
+
+    const planned = sum((line) => line.budget);
+    const committed = sum((line) => line.committed);
+    const actual = sum((line) => line.paid);
+
+    return {
+      lines: execution.length,
+      currency,
+      otherCurrencies: [
+        ...new Set(execution.map((line) => line.currency).filter((code) => code !== currency)),
+      ],
+      planned,
+      committed,
+      actual,
+      committedRate: planned > 0 ? (committed / planned) * 100 : 0,
+      actualRate: planned > 0 ? (actual / planned) * 100 : 0,
+    };
+  }
+
   // Bénéficiaires et points d'attention -----------------------------------------------------
 
   readonly beneficiaries = computed(() => {
+    const stats = this.data().beneficiaryStats;
+    if (stats) {
+      return {
+        unique: stats.uniqueBeneficiaries,
+        direct: stats.directBeneficiaries,
+        indirect: stats.indirectBeneficiaries,
+      };
+    }
+
     const details = this.data().dashboard?.details['beneficiaries'] as
       | Record<string, unknown>
       | undefined;
@@ -371,6 +422,16 @@ export class ProjectSynthesisComponent {
       budget: safe(this.canBudget(), 'Budget', this.details.getBudgetLines(projectId)),
       calendar: safe(true, 'Échéances', this.details.getCalendar(projectId)),
       dashboard: safe(this.canDashboard(), 'Tableau de bord', this.dashboardApi.project(projectId)),
+      execution: safe(
+        this.canBudget(),
+        'Exécution budgétaire',
+        this.expensesApi.budgetExecution(projectId),
+      ),
+      beneficiaryStats: safe(
+        this.canBeneficiaryStats(),
+        'Bénéficiaires',
+        this.beneficiaryApi.stats(projectId),
+      ),
       recommendations: safe(
         this.canRecommendations(),
         'Recommandations',
@@ -386,7 +447,13 @@ export class ProjectSynthesisComponent {
           map((performances) =>
             indicators.map((indicator) => {
               const performance = performances[indicator.id] ?? null;
-              return { indicator, performance, band: band(performance?.achievementRate ?? null) };
+              // Sans mesure validée, l'indicateur n'est « pas mesuré », même avec un taux de 0 %.
+              const measured = (performance?.validatedCount ?? 0) > 0;
+              return {
+                indicator,
+                performance,
+                band: measured ? band(performance?.achievementRate ?? null) : ('none' as Band),
+              };
             }),
           ),
         ),

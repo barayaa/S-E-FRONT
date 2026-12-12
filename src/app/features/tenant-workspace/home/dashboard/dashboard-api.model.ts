@@ -114,6 +114,8 @@ export interface ApiIndicatorDetails {
   readonly target: number | null;
   readonly realised: number | null;
   readonly achievementRate: number | null;
+  /** Mesures validées retenues ; 0 : indicateur pas encore mesuré. */
+  readonly validatedCount?: number | null;
 }
 export interface ApiBudgetDetails {
   readonly planned: number | null;

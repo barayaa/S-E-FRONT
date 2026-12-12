@@ -146,7 +146,9 @@ export function mapApiDashboard(
     rate: apiNumber(item.achievementRate),
     realised: apiNumber(item.realised),
     target: apiNumber(item.target),
-    hasData: apiNumber(item.realised) !== null,
+    // Un indicateur sans mesure validée n'est pas « mesuré », même si son réalisé vaut 0.
+    hasData:
+      item.validatedCount != null ? item.validatedCount > 0 : apiNumber(item.realised) !== null,
   }));
   const rawBudget = details.budget;
   const budget: BudgetView | null =
