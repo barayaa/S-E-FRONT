@@ -213,6 +213,7 @@
                       @for (member of team(); track member.userId) {
                         <option [value]="member.userId">
                           {{ member.firstName }} {{ member.lastName }}
+                          {{ member.roleLabel ? '· ' + member.roleLabel : '' }}
                         </option>
                       }
                     </select>
@@ -363,6 +364,7 @@
                     @for (member of availableMembers(); track member.userId) {
                       <option [value]="member.userId">
                         {{ member.firstName }} {{ member.lastName }}
+                        {{ member.roleLabel ? '· ' + member.roleLabel : '' }}
                       </option>
                     }
                   </select>
