@@ -95,6 +95,8 @@ export class BeneficiaryFormComponent implements OnInit {
   readonly strongMatch = computed(() => this.candidates().some((item) => item.score >= 0.8));
   readonly canCheck = computed(() => this.session.has('beneficiary:duplicate_check'));
   readonly canEnroll = computed(() => this.session.has('beneficiary_project:update'));
+  /** La vulnérabilité est une donnée sensible : seuls les rôles habilités la lisent et la saisissent. */
+  readonly canSensitive = computed(() => this.session.has('beneficiary:read_sensitive'));
 
   /** Villages du référentiel, libellés « Village · Commune ». */
   readonly villages = computed(() =>

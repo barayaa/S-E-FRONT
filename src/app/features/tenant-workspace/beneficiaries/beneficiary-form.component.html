@@ -96,23 +96,30 @@
     <legend>
       Vulnérabilité <small>— donnée sensible, visible des seuls rôles habilités</small>
     </legend>
-    <label>
-      Catégorie
-      <select formControlName="vulnerabilityCategory">
-        <option value="">Non renseignée</option>
-        @for (code of vulnerabilityCodes; track code) {
-          <option [value]="code">{{ vulnerabilities[code] }}</option>
-        }
-      </select>
-    </label>
-    @if (
-      form.controls.vulnerabilityCategory.value &&
-      form.controls.vulnerabilityCategory.value !== 'NONE'
-    ) {
+    @if (!canSensitive()) {
+      <p class="hint">
+        Votre profil ne saisit pas cette donnée. Le suivi-évaluation (SE) ou le superviseur la
+        complétera sur la fiche si la personne est vulnérable.
+      </p>
+    } @else {
       <label>
-        Précisions
-        <textarea nz-input rows="2" formControlName="vulnerabilityNotes"></textarea>
+        Catégorie
+        <select formControlName="vulnerabilityCategory">
+          <option value="">Non renseignée</option>
+          @for (code of vulnerabilityCodes; track code) {
+            <option [value]="code">{{ vulnerabilities[code] }}</option>
+          }
+        </select>
       </label>
+      @if (
+        form.controls.vulnerabilityCategory.value &&
+        form.controls.vulnerabilityCategory.value !== 'NONE'
+      ) {
+        <label>
+          Précisions
+          <textarea nz-input rows="2" formControlName="vulnerabilityNotes"></textarea>
+        </label>
+      }
     }
   </fieldset>
 
