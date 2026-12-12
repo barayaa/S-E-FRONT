@@ -35,6 +35,8 @@ import {
   type Tile,
 } from './reporting-api.model';
 import { ReportingApiService } from './reporting-api.service';
+import type { BudgetLineExecution } from '../accounting/expenses-api.model';
+import { ExpensesApiService } from '../accounting/expenses-api.service';
 
 type IndicatorSort = 'weakest' | 'strongest' | 'code';
 
@@ -57,6 +59,30 @@ export class AnalysisComponent {
 
   private readonly api = inject(ReportingApiService);
   private readonly session = inject(AuthSessionService);
+  private readonly expenses = inject(ExpensesApiService);
+
+  /** Exécution par ligne budgétaire, quand le périmètre est un seul projet. */
+  readonly execution = signal<readonly BudgetLineExecution[]>([]);
+  readonly canExecution = computed(
+    () => this.session.has('finance:read') || this.session.has('dashboard:budget:read'),
+  );
+  readonly executionTotals = computed(() => {
+    const lines = this.execution();
+    const sum = (pick: (line: BudgetLineExecution) => number) =>
+      lines.reduce((total, line) => total + (pick(line) || 0), 0);
+    const budget = sum((line) => line.budget);
+    const paid = sum((line) => line.paid);
+    return {
+      budget,
+      committed: sum((line) => line.committed),
+      paid,
+      pending: sum((line) => line.pending),
+      available: sum((line) => line.available),
+      rate: budget ? Math.round((paid / budget) * 1000) / 10 : 0,
+      currency: lines[0]?.currency ?? 'XOF',
+    };
+  });
+  readonly formatAmount = formatAmount;
 
   readonly dimensions = DIMENSIONS;
   readonly dimensionCodes = DIMENSION_CODES;
@@ -110,13 +136,20 @@ export class AnalysisComponent {
 
     if (has('BUDGET_PLANNED')) {
       const planned = value('BUDGET_PLANNED');
-      const spent = value('BUDGET_SPENT');
+      const allocated = value('BUDGET_ALLOCATED');
+      const spent = value('BUDGET_SPENT') ?? 0;
+      const committed = value('BUDGET_COMMITTED') ?? 0;
+      // Le taux se lit sur ce qui est réparti en lignes ; le budget global du projet est rappelé.
+      const base = allocated || planned;
+      const rest = allocated && planned && planned > allocated ? planned - allocated : 0;
       tiles.push({
-        label: 'Budget consommé',
+        label: 'Budget payé',
         value: formatAmount(spent),
-        caption: `sur ${formatAmount(planned)} prévus`,
+        caption:
+          `engagé ${formatAmount(committed)} · sur ${formatAmount(base)} budgétés` +
+          (rest ? ` (${formatAmount(rest)} du projet non encore répartis)` : ''),
         tone: 'violet',
-        rate: rate(spent, planned),
+        rate: rate(spent, base),
       });
     }
 
@@ -279,6 +312,15 @@ export class AnalysisComponent {
     });
 
     this.loadBreakdown(filter);
+
+    // Exécution par ligne : lisible pour un seul projet à la fois.
+    this.execution.set([]);
+    if (this.canExecution() && filter.projectIds.length === 1) {
+      this.expenses
+        .budgetExecution(filter.projectIds[0]!)
+        .pipe(catchError(() => of([] as BudgetLineExecution[])))
+        .subscribe((lines) => this.execution.set(lines));
+    }
 
     // Tendance et indicateurs sont des compléments : une permission absente ne bloque rien.
     if (this.canTrend()) {

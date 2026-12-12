@@ -128,6 +128,21 @@ export const VALUE_LABELS: Record<string, string> = {
   OUTCOME: 'Effet',
   OUTPUT: 'Extrant',
   ACTIVITY: 'Activité',
+  // Statuts des activités et projets tels que stockés.
+  PLANIFIEE: 'Planifiée',
+  EN_COURS: 'En cours',
+  EN_RETARD: 'En retard',
+  BLOQUEE: 'Bloquée',
+  SUSPENDUE: 'Suspendue',
+  TERMINEE: 'Terminée',
+  ANNULEE: 'Annulée',
+  PREPARATION: 'En préparation',
+  EN_PREPARATION: 'En préparation',
+  VALIDE: 'Validé',
+  CLOTURE: 'Clôturé',
+  SUSPENDU: 'Suspendu',
+  ANNULE: 'Annulé',
+  NON_RENSEIGNE: 'Non renseigné',
 };
 
 export interface AnalysisFilter {

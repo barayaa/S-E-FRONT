@@ -75,6 +75,56 @@
   }
 </div>
 
+<!-- Exécution budgétaire par ligne ---------------------------------------------------------- -->
+@if (execution().length) {
+  <section class="surface panel">
+    <header class="panel-head">
+      <div>
+        <h2>Exécution budgétaire par ligne</h2>
+        <p class="muted">
+          Payé {{ formatAmount(executionTotals().paid) }} sur
+          {{ formatAmount(executionTotals().budget) }} budgétés ({{ executionTotals().rate }} %) ·
+          engagé {{ formatAmount(executionTotals().committed) }} · en attente de validation
+          {{ formatAmount(executionTotals().pending) }}
+        </p>
+      </div>
+    </header>
+    <table class="exec-table">
+      <thead>
+        <tr>
+          <th>Ligne</th>
+          <th class="num">Budget</th>
+          <th class="num">Engagé</th>
+          <th class="num">Payé</th>
+          <th class="num">Disponible</th>
+          <th class="rate-col">Consommation</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (line of execution(); track line.budgetLineId) {
+          <tr>
+            <td>
+              <span class="code">{{ line.code }}</span> {{ line.label }}
+            </td>
+            <td class="num">{{ formatAmount(line.budget) }}</td>
+            <td class="num">{{ formatAmount(line.committed) }}</td>
+            <td class="num">{{ formatAmount(line.paid) }}</td>
+            <td class="num" [class.late]="line.available < 0">
+              {{ formatAmount(line.available) }}
+            </td>
+            <td class="rate-col">
+              <span class="rate-bar" [class.over]="line.rate > 100">
+                <i [style.width.%]="line.rate > 100 ? 100 : line.rate"></i>
+              </span>
+              <small>{{ formatNumber(line.rate) }} %</small>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+}
+
 <!-- Indicateurs ------------------------------------------------------------------------------- -->
 @if (canIndicators()) {
   <section class="surface panel">
