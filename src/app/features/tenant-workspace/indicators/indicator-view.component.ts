@@ -1,3 +1,4 @@
+import { DateBoundsDirective } from '../../../shared/directives/date-bounds.directive';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -40,6 +41,7 @@ type Tab = 'measures' | 'targets' | 'disaggregations' | 'history';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DateBoundsDirective,
     ReactiveFormsModule,
     RouterLink,
     NzButtonModule,

@@ -1,3 +1,4 @@
+import { DateBoundsDirective } from '../../../shared/directives/date-bounds.directive';
 import { localToday } from '../../../shared/utils/local-date';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -45,6 +46,7 @@ function today(): string {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DateBoundsDirective,
     ReactiveFormsModule,
     NzButtonModule,
     NzInputModule,

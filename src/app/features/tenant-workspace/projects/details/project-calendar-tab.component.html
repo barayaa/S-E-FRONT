@@ -54,12 +54,24 @@
       </label>
       <label>
         Date
-        <input nz-input type="date" formControlName="startDate" />
+        <input
+          nz-input
+          type="date"
+          binovDate
+          [binovDatePeriod]="project()"
+          formControlName="startDate"
+        />
       </label>
       @if (!form.controls.milestone.value) {
         <label>
           Fin de période
-          <input nz-input type="date" formControlName="endDate" />
+          <input
+            nz-input
+            type="date"
+            binovDate
+            [binovDatePeriod]="project()"
+            formControlName="endDate"
+          />
         </label>
       }
       <label class="checkbox">

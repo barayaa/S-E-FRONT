@@ -1,3 +1,4 @@
+import { DateBoundsDirective } from '../../../shared/directives/date-bounds.directive';
 import { localToday } from '../../../shared/utils/local-date';
 import {
   ChangeDetectionStrategy,
@@ -51,6 +52,7 @@ type Panel = 'edit' | 'status' | 'enroll' | 'intervention' | { exit: Enrollment 
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DateBoundsDirective,
     RouterLink,
     ReactiveFormsModule,
     NzButtonModule,

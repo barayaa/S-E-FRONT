@@ -130,7 +130,7 @@
         <form class="filters" [formGroup]="countForm" (ngSubmit)="declareCount(account)">
           <label>
             Date du comptage
-            <input type="date" formControlName="countedAt" />
+            <input type="date" binovDate="past" formControlName="countedAt" />
           </label>
           <label>
             Montant compté
@@ -214,7 +214,7 @@
         <form class="filters" [formGroup]="statementForm" (ngSubmit)="prepare(account)">
           <label>
             Date du relevé
-            <input type="date" formControlName="statementDate" />
+            <input type="date" binovDate="past" formControlName="statementDate" />
           </label>
           <label>
             Solde du relevé
@@ -373,7 +373,7 @@
       </label>
       <label>
         Date
-        <input type="date" formControlName="transferDate" />
+        <input type="date" binovDate="past" formControlName="transferDate" />
       </label>
       <label class="grow">
         Libellé

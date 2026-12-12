@@ -1,3 +1,4 @@
+import { DateBoundsDirective } from '../../../../shared/directives/date-bounds.directive';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -35,6 +36,7 @@ interface ActivityGroup {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DateBoundsDirective,
     ReactiveFormsModule,
     NzButtonModule,
     NzInputModule,

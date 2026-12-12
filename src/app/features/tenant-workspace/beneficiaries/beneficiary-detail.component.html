@@ -184,7 +184,12 @@
                     <div class="pair">
                       <label>
                         Date de sortie
-                        <input nz-input type="date" formControlName="exitDate" />
+                        <input
+                          nz-input
+                          type="date"
+                          binovDate="observed"
+                          formControlName="exitDate"
+                        />
                       </label>
                       <label>
                         Motif
@@ -298,7 +303,7 @@
             </label>
             <label>
               Date <em>*</em>
-              <input nz-input type="date" formControlName="occurredAt" />
+              <input nz-input type="date" binovDate="observed" formControlName="occurredAt" />
             </label>
           </div>
           <div class="pair">

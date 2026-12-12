@@ -1,3 +1,4 @@
+import { DateBoundsDirective } from '../../../shared/directives/date-bounds.directive';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -59,6 +60,7 @@ interface ProjectData {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DateBoundsDirective,
     DatePipe,
     DecimalPipe,
     RouterLink,

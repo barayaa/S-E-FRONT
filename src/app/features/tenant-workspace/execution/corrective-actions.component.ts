@@ -1,3 +1,4 @@
+import { DateBoundsDirective } from '../../../shared/directives/date-bounds.directive';
 import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -61,6 +62,7 @@ const PRIORITY_RANK: Record<CorrectivePriority, number> = {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    DateBoundsDirective,
     DatePipe,
     ReactiveFormsModule,
     NzButtonModule,

@@ -53,11 +53,23 @@
 
       <label>
         Début prévu
-        <input nz-input type="date" formControlName="startDate" />
+        <input
+          nz-input
+          type="date"
+          binovDate
+          [binovDatePeriod]="project()"
+          formControlName="startDate"
+        />
       </label>
       <label>
         Fin prévue
-        <input nz-input type="date" formControlName="endDate" />
+        <input
+          nz-input
+          type="date"
+          binovDate
+          [binovDatePeriod]="project()"
+          formControlName="endDate"
+        />
       </label>
       <label>
         Quantité prévue

@@ -169,8 +169,10 @@
                 </p>
               }
             }
-            <label>Du * <input nz-input type="date" formControlName="periodStart" /></label>
-            <label>Au * <input nz-input type="date" formControlName="periodEnd" /></label>
+            <label
+              >Du * <input nz-input type="date" binovDate="observed" formControlName="periodStart"
+            /></label>
+            <label>Au * <input nz-input type="date" binovDate formControlName="periodEnd" /></label>
             <label
               >Zone <input nz-input formControlName="zoneLabel" placeholder="Ex. Niamey"
             /></label>
@@ -303,8 +305,10 @@
                 }
               </select>
             </label>
-            <label>Du * <input nz-input type="date" formControlName="periodStart" /></label>
-            <label>Au * <input nz-input type="date" formControlName="periodEnd" /></label>
+            <label
+              >Du * <input nz-input type="date" binovDate formControlName="periodStart"
+            /></label>
+            <label>Au * <input nz-input type="date" binovDate formControlName="periodEnd" /></label>
             <label
               >Valeur cible * <input nz-input type="number" formControlName="targetValue"
             /></label>

@@ -1,3 +1,4 @@
+import { DateBoundsDirective } from '../../../../shared/directives/date-bounds.directive';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -26,7 +27,13 @@ import { ProjectDetailsService } from './project-details.service';
   selector: 'binov-project-calendar-tab',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, NzButtonModule, NzInputModule, DisplayDatePipe],
+  imports: [
+    DateBoundsDirective,
+    ReactiveFormsModule,
+    NzButtonModule,
+    NzInputModule,
+    DisplayDatePipe,
+  ],
   templateUrl: './project-calendar-tab.component.html',
   styleUrl: './project-tab.scss',
 })

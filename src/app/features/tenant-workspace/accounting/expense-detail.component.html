@@ -327,7 +327,7 @@
               <form [formGroup]="delivery" class="page-stack">
                 <label>
                   Reçu le
-                  <input nz-input type="date" formControlName="receivedAt" />
+                  <input nz-input type="date" binovDate="observed" formControlName="receivedAt" />
                 </label>
                 <label>
                   Observation
@@ -353,7 +353,7 @@
                 </label>
                 <label>
                   Date
-                  <input nz-input type="date" formControlName="invoiceDate" />
+                  <input nz-input type="date" binovDate="past" formControlName="invoiceDate" />
                 </label>
                 <label>
                   Montant
@@ -483,7 +483,7 @@
             </label>
             <label>
               Date
-              <input nz-input type="date" formControlName="paidAt" />
+              <input nz-input type="date" binovDate="observed" formControlName="paidAt" />
             </label>
             <label>
               Payé depuis
