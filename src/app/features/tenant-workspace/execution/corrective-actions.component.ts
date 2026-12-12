@@ -1,3 +1,5 @@
+import { TablePagerComponent } from '../../../shared/table/table-pager.component';
+import { paginate } from '../../../shared/table/paginate';
 import { DateBoundsDirective } from '../../../shared/directives/date-bounds.directive';
 import { DatePipe } from '@angular/common';
 import {
@@ -62,6 +64,7 @@ const PRIORITY_RANK: Record<CorrectivePriority, number> = {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TablePagerComponent,
     DateBoundsDirective,
     DatePipe,
     ReactiveFormsModule,
@@ -74,6 +77,7 @@ const PRIORITY_RANK: Record<CorrectivePriority, number> = {
   styleUrl: './corrective-actions.scss',
 })
 export class CorrectiveActionsComponent {
+  readonly actionPager = paginate(() => this.rows());
   readonly projectId = input.required<string>();
   /** Limite la liste à une activité ; la création y est alors rattachée d'office. */
   readonly activityId = input<string | null>(null);

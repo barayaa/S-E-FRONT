@@ -109,13 +109,7 @@
     </div>
     <div class="table-footer">
       <span role="status" aria-live="polite">{{ filtered().length }} utilisateur(s)</span
-      ><nz-pagination
-        [nzPageIndex]="page()"
-        (nzPageIndexChange)="page.set($event)"
-        [nzTotal]="filtered().length"
-        [nzPageSize]="pageSize"
-        nzSize="small"
-      />
+      ><binov-table-pager [pager]="pager" />
     </div>
   }
 </section>

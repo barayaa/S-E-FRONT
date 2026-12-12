@@ -1,3 +1,5 @@
+import { TablePagerComponent } from '../../../shared/table/table-pager.component';
+import { paginate } from '../../../shared/table/paginate';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -59,6 +61,7 @@ const STATUS_FILTERS: readonly { readonly code: StatusFilter; readonly label: st
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TablePagerComponent,
     RouterLink,
     ReactiveFormsModule,
     NzButtonModule,
@@ -71,6 +74,7 @@ const STATUS_FILTERS: readonly { readonly code: StatusFilter; readonly label: st
   styleUrl: './risks-page.scss',
 })
 export class RisksPageComponent {
+  readonly riskPager = paginate(() => this.rows());
   readonly context = inject(TenantWorkspaceContext);
   private readonly api = inject(RiskApiService);
   private readonly details = inject(ProjectDetailsService);

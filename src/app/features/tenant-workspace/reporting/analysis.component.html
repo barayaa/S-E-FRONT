@@ -125,7 +125,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (row of sortedIndicators(); track row.id) {
+            @for (row of indicatorPager.items(); track row.id) {
               <tr>
                 <td>
                   <strong>{{ row.code }}</strong>
@@ -146,6 +146,7 @@
             }
           </tbody>
         </table>
+        <binov-table-pager [pager]="indicatorPager" />
       </div>
     } @else {
       <p class="muted">Aucun indicateur dans le périmètre choisi.</p>

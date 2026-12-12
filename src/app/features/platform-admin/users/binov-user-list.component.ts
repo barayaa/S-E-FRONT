@@ -1,3 +1,5 @@
+import { paginate } from '../../../shared/table/paginate';
+import { TablePagerComponent } from '../../../shared/table/table-pager.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,7 +14,6 @@ import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { startWith } from 'rxjs';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
-import { NzPaginationModule } from 'ng-zorro-antd/pagination';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
@@ -33,11 +34,11 @@ import { normalizeText } from './binov-user.rules';
   selector: 'binov-user-list',
   standalone: true,
   imports: [
+    TablePagerComponent,
     ReactiveFormsModule,
     RouterLink,
     NzButtonModule,
     NzInputModule,
-    NzPaginationModule,
     PageHeaderComponent,
     StatusBadgeComponent,
     EmptyStateComponent,
@@ -79,9 +80,8 @@ export class BinovUserListComponent {
             ).includes(search)),
       );
   });
-  readonly rows = computed(() =>
-    this.filtered().slice((this.page() - 1) * this.pageSize, this.page() * this.pageSize),
-  );
+  readonly pager = paginate(() => this.filtered());
+  readonly rows = this.pager.items;
   constructor() {
     this.filters.valueChanges
       .pipe(takeUntilDestroyed(inject(DestroyRef)))

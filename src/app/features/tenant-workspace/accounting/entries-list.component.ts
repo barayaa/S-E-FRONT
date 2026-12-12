@@ -1,6 +1,9 @@
+import { TablePagerComponent } from '../../../shared/table/table-pager.component';
+import { type PagerState, pageSize, rememberPageSize } from '../../../shared/table/paginate';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   signal,
@@ -21,7 +24,7 @@ import { amount, defaultRange } from './accounting-format';
   selector: 'binov-entries-list',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NzButtonModule, DisplayDatePipe, StatusBadgeComponent],
+  imports: [NzButtonModule, DisplayDatePipe, StatusBadgeComponent, TablePagerComponent],
   templateUrl: './entries-list.component.html',
   styleUrls: ['../workspace-common.scss', './accounting.scss'],
 })
@@ -35,6 +38,7 @@ export class EntriesListComponent {
   readonly journals = signal<readonly Journal[]>([]);
   readonly entries = signal<readonly Entry[]>([]);
   readonly totalPages = signal(0);
+  readonly totalElements = signal(0);
   readonly loading = signal(false);
   readonly error = signal('');
 
@@ -43,6 +47,18 @@ export class EntriesListComponent {
   readonly from = signal(defaultRange().from);
   readonly to = signal(defaultRange().to);
   readonly page = signal(0);
+
+  /** Pied de tableau commun ; le serveur compte les pages à partir de 0. */
+  readonly pager: PagerState = {
+    page: computed(() => this.page() + 1),
+    size: pageSize,
+    total: this.totalElements,
+    setPage: (value) => this.page.set(value - 1),
+    setSize: (value) => {
+      rememberPageSize(value);
+      this.page.set(0);
+    },
+  };
 
   /** Chiffres de la période, tous journaux confondus. */
   readonly total = signal(0);
@@ -61,6 +77,7 @@ export class EntriesListComponent {
         from: this.from(),
         to: this.to(),
         page: this.page(),
+        size: pageSize(),
       };
       untracked(() => this.load(filter));
     });
@@ -94,6 +111,7 @@ export class EntriesListComponent {
       next: (page) => {
         this.entries.set(page.content);
         this.totalPages.set(page.page.totalPages);
+        this.totalElements.set(page.page.totalElements);
         this.loading.set(false);
       },
       error: (error: unknown) => {

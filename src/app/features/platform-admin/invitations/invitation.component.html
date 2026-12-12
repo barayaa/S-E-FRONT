@@ -117,13 +117,7 @@
       </table>
     </div>
     <div class="directory-footer">
-      <span>{{ filtered().length }} résultat(s)</span
-      ><nz-pagination
-        [nzPageIndex]="shownPage()"
-        (nzPageIndexChange)="page.set($event)"
-        [nzTotal]="filtered().length"
-        [nzPageSize]="12"
-      />
+      <span>{{ filtered().length }} résultat(s)</span><binov-table-pager [pager]="pager" />
     </div>
   </section>
 } @else if (creating()) {

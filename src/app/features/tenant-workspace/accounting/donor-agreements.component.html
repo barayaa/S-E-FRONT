@@ -122,7 +122,7 @@
       </tr>
     </thead>
     <tbody>
-      @for (agreement of agreements(); track agreement.id) {
+      @for (agreement of agreementPager.items(); track agreement.id) {
         <tr
           class="clickable"
           [class.is-selected]="agreement.id === selectedId()"
@@ -146,6 +146,7 @@
       }
     </tbody>
   </table>
+  <binov-table-pager [pager]="agreementPager" />
 </section>
 
 @if (selected(); as agreement) {

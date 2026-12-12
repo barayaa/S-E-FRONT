@@ -258,7 +258,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (org of organizations(); track org.code) {
+            @for (org of organizationPager.items(); track org.code) {
               <tr>
                 <td>
                   <a class="org-link" [routerLink]="['/platform-admin/organisations', org.id]"
@@ -282,6 +282,7 @@
             }
           </tbody>
         </table>
+        <binov-table-pager [pager]="organizationPager" />
       </div>
       <div class="table-foot">
         <span

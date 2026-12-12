@@ -207,7 +207,7 @@
 
         @if (rows().length) {
           <ul class="submissions">
-            @for (item of rows(); track item.id) {
+            @for (item of rowPager.items(); track item.id) {
               <li>
                 <a [routerLink]="['/tenant-workspace/modules/M04/collectes', item.id]">
                   <span class="dot" [attr.data-status]="item.status"></span>
@@ -230,6 +230,7 @@
               </li>
             }
           </ul>
+          <binov-table-pager [pager]="rowPager" />
         } @else {
           <div class="empty-hint">
             <strong>Rien à afficher</strong>

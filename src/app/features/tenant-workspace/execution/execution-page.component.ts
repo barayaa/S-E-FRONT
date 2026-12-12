@@ -1,3 +1,5 @@
+import { paginate } from '../../../shared/table/paginate';
+import { TablePagerComponent } from '../../../shared/table/table-pager.component';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -39,6 +41,7 @@ const FILTERS: readonly { readonly code: Filter; readonly label: string }[] = [
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TablePagerComponent,
     DatePipe,
     RouterLink,
     ReactiveFormsModule,
@@ -53,6 +56,7 @@ const FILTERS: readonly { readonly code: Filter; readonly label: string }[] = [
   styleUrl: './execution-page.scss',
 })
 export class ExecutionPageComponent {
+  readonly rowPager = paginate(() => this.rows());
   readonly context = inject(TenantWorkspaceContext);
   readonly store = inject(ProjectStore);
   private readonly api = inject(ExecutionApiService);

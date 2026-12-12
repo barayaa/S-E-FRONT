@@ -159,7 +159,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (count of counts(); track count.id) {
+          @for (count of countPager.items(); track count.id) {
             <tr>
               <td>{{ count.countedAt | displayDate: context.dateFormat() }}</td>
               <td class="num">{{ amount(count.theoreticalBalance) }}</td>
@@ -199,6 +199,7 @@
           }
         </tbody>
       </table>
+      <binov-table-pager [pager]="countPager" />
     </section>
   } @else {
     <!-- Détail d'une banque : rapprochements ------------------------------------------------ -->
@@ -293,7 +294,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (item of reconciliations(); track item.id) {
+          @for (item of reconciliationPager.items(); track item.id) {
             <tr>
               <td>{{ item.statementDate | displayDate: context.dateFormat() }}</td>
               <td class="num">{{ amount(item.statementBalance) }}</td>
@@ -333,6 +334,7 @@
           }
         </tbody>
       </table>
+      <binov-table-pager [pager]="reconciliationPager" />
     </section>
   }
 }
@@ -396,7 +398,7 @@
       </tr>
     </thead>
     <tbody>
-      @for (transfer of transfers(); track transfer.id) {
+      @for (transfer of transferPager.items(); track transfer.id) {
         <tr>
           <td>{{ transfer.transferDate | displayDate: context.dateFormat() }}</td>
           <td>{{ transfer.fromLabel }}</td>
@@ -440,4 +442,5 @@
       }
     </tbody>
   </table>
+  <binov-table-pager [pager]="transferPager" />
 </section>

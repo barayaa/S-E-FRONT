@@ -1,3 +1,5 @@
+import { paginate } from '../../../../shared/table/paginate';
+import { TablePagerComponent } from '../../../../shared/table/table-pager.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -32,11 +34,19 @@ const LABELS: Record<PartnerKind, { plural: string; singular: string; article: s
   selector: 'binov-funding-partners',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, NzButtonModule, NzInputModule, PageHeaderComponent],
+  imports: [
+    TablePagerComponent,
+    ReactiveFormsModule,
+    RouterLink,
+    NzButtonModule,
+    NzInputModule,
+    PageHeaderComponent,
+  ],
   templateUrl: './funding-partners.component.html',
   styleUrls: ['../details/project-tab.scss', './funding-partners.component.scss'],
 })
 export class FundingPartnersComponent {
+  readonly partnerPager = paginate(() => this.visible());
   private readonly store = inject(ProjectStore);
   private readonly service = inject(FundingPartnersService);
 

@@ -1,8 +1,9 @@
+import { TablePagerComponent } from '../../../shared/table/table-pager.component';
+import { pageSize, serverPager } from '../../../shared/table/paginate';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { NzInputModule } from 'ng-zorro-antd/input';
-import { NzPaginationModule } from 'ng-zorro-antd/pagination';
 import { ApiError } from '../../../core/models/api-response';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
@@ -14,8 +15,6 @@ import {
 } from './audit/audit.service';
 import { TenantAdministrationStore } from './tenant-administration.store';
 
-const PAGE_SIZE = 20;
-
 /** Journal d'audit : opérations enregistrées par le backend, filtrables et paginées. */
 @Component({
   selector: 'binov-tenant-audit',
@@ -25,7 +24,7 @@ const PAGE_SIZE = 20;
     DisplayDatePipe,
     ReactiveFormsModule,
     NzInputModule,
-    NzPaginationModule,
+    TablePagerComponent,
     PageHeaderComponent,
   ],
   templateUrl: './tenant-audit.component.html',
@@ -36,11 +35,11 @@ export class TenantAuditComponent {
   private readonly audit = inject(AuditService);
 
   readonly entityTypes = Object.entries(AUDIT_ENTITY_TYPES);
-  readonly pageSize = PAGE_SIZE;
 
   readonly events = signal<readonly AuditEvent[]>([]);
   readonly total = signal(0);
   readonly page = signal(1);
+  readonly pager = serverPager(this.page, this.total, () => this.load());
   readonly loading = signal(false);
   readonly error = signal('');
 
@@ -66,7 +65,7 @@ export class TenantAuditComponent {
     this.error.set('');
 
     this.audit
-      .getPage({ ...this.filters.getRawValue(), page: this.page() - 1, size: PAGE_SIZE })
+      .getPage({ ...this.filters.getRawValue(), page: this.page() - 1, size: pageSize() })
       .subscribe({
         next: (page) => {
           this.events.set(page.content);

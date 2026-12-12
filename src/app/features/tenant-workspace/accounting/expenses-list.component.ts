@@ -1,3 +1,5 @@
+import { paginate } from '../../../shared/table/paginate';
+import { TablePagerComponent } from '../../../shared/table/table-pager.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -32,11 +34,12 @@ import { ExpensesApiService } from './expenses-api.service';
   selector: 'binov-expenses-list',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DisplayDatePipe, NzButtonModule, StatusBadgeComponent],
+  imports: [TablePagerComponent, DisplayDatePipe, NzButtonModule, StatusBadgeComponent],
   templateUrl: './expenses-list.component.html',
   styleUrls: ['../workspace-common.scss', './accounting.scss'],
 })
 export class ExpensesListComponent {
+  readonly expensePager = paginate(() => this.expenses());
   readonly context = inject(TenantWorkspaceContext);
   private readonly api = inject(ExpensesApiService);
   private readonly router = inject(Router);

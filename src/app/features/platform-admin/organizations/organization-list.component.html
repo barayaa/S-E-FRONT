@@ -220,13 +220,7 @@
         {{ filtered().length }} résultat{{ filtered().length > 1 ? 's' : '' }} · les plus récentes
         en premier
       </p>
-      <nz-pagination
-        [nzPageIndex]="shownPage()"
-        (nzPageIndexChange)="page.set($event)"
-        [nzTotal]="filtered().length"
-        [nzPageSize]="pageSize"
-        [nzSize]="'small'"
-      />
+      <binov-table-pager [pager]="pager" />
     </div>
   }
 </section>

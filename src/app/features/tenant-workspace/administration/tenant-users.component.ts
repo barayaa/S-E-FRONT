@@ -1,3 +1,5 @@
+import { TablePagerComponent } from '../../../shared/table/table-pager.component';
+import { pageSize, serverPager } from '../../../shared/table/paginate';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,7 +16,6 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged, type Observable } from 'rxjs';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
-import { NzPaginationModule } from 'ng-zorro-antd/pagination';
 import { ApiError } from '../../../core/models/api-response';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
@@ -33,8 +34,6 @@ import type {
 } from './users/user-admin.model';
 import { UserAdminService } from './users/user-admin.service';
 
-const PAGE_SIZE = 20;
-
 /**
  * Utilisateurs de l'organisation : liste, fiche, création et modification.
  * Le mode (liste, création, modification, fiche) vient des données de la route.
@@ -49,7 +48,7 @@ const PAGE_SIZE = 20;
     ReactiveFormsModule,
     NzButtonModule,
     NzInputModule,
-    NzPaginationModule,
+    TablePagerComponent,
     PageHeaderComponent,
     StatusBadgeComponent,
     EmptyStateComponent,
@@ -83,7 +82,7 @@ export class TenantUsersComponent {
   readonly rows = signal<readonly UserListItem[]>([]);
   readonly total = signal(0);
   readonly page = signal(1);
-  readonly pageSize = PAGE_SIZE;
+  readonly pager = serverPager(this.page, this.total, () => this.loadPage());
 
   // Fiche ----------------------------------------------------------------------
 
@@ -162,7 +161,7 @@ export class TenantUsersComponent {
         q: this.search.value,
         status: this.statusFilter.value,
         page: this.page() - 1,
-        size: PAGE_SIZE,
+        size: pageSize(),
       })
       .subscribe({
         next: (page) => {

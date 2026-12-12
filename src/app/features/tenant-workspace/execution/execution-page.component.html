@@ -153,7 +153,7 @@
                 </tr>
               </thead>
               <tbody>
-                @for (item of rows(); track item.activityId) {
+                @for (item of rowPager.items(); track item.activityId) {
                   <tr [attr.data-band]="band(item)">
                     <td>
                       <a class="activity-link" [routerLink]="['activites', item.activityId]">
@@ -199,6 +199,7 @@
                 }
               </tbody>
             </table>
+            <binov-table-pager [pager]="rowPager" />
           </div>
         } @else {
           <p class="empty-hint">

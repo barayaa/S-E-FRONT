@@ -174,7 +174,7 @@
           </div>
         } @else if (rows().length) {
           <ul class="people">
-            @for (person of rows(); track person.id) {
+            @for (person of personPager.items(); track person.id) {
               <li>
                 <a [routerLink]="['/tenant-workspace/modules/M08', person.id]">
                   <span class="avatar" [attr.data-gender]="person.gender">
@@ -205,6 +205,7 @@
               </li>
             }
           </ul>
+          <binov-table-pager [pager]="personPager" />
         } @else {
           <div class="empty-hint">
             <strong>Aucun bénéficiaire</strong>
@@ -248,7 +249,7 @@
 
         @if (interventionRows().length) {
           <ul class="interventions">
-            @for (item of interventionRows(); track item.id) {
+            @for (item of interventionPager.items(); track item.id) {
               <li [attr.data-status]="item.status">
                 <div class="when">
                   <strong
@@ -334,6 +335,7 @@
               </li>
             }
           </ul>
+          <binov-table-pager [pager]="interventionPager" />
         } @else {
           <div class="empty-hint">
             <strong>Aucune intervention ici</strong>

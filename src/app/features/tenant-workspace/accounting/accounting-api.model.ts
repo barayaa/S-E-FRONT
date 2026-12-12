@@ -116,6 +116,7 @@ export interface EntryFilter {
   readonly status?: EntryStatus | '';
   readonly projectId?: string;
   readonly page?: number;
+  readonly size?: number;
 }
 
 export interface LedgerMovement {

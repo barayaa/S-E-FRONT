@@ -1,3 +1,5 @@
+import { paginate } from '../../../shared/table/paginate';
+import { TablePagerComponent } from '../../../shared/table/table-pager.component';
 import { DateBoundsDirective } from '../../../shared/directives/date-bounds.directive';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -41,6 +43,7 @@ type Tab = 'measures' | 'targets' | 'disaggregations' | 'history';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TablePagerComponent,
     DateBoundsDirective,
     ReactiveFormsModule,
     RouterLink,
@@ -54,6 +57,8 @@ type Tab = 'measures' | 'targets' | 'disaggregations' | 'history';
   styleUrls: ['./indicators.scss', './indicator-view.scss'],
 })
 export class IndicatorViewComponent {
+  readonly targetPager = paginate(() => this.activeTargets());
+  readonly measurePager = paginate(() => this.realisations());
   readonly context = inject(TenantWorkspaceContext);
   readonly admin = inject(TenantAdministrationStore);
   private readonly api = inject(IndicatorApiService);

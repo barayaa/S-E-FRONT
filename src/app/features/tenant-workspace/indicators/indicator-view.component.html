@@ -257,7 +257,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (measure of realisations(); track measure.id) {
+            @for (measure of measurePager.items(); track measure.id) {
               <tr>
                 <td>
                   {{ measure.periodStart | displayDate: context.dateFormat() }} →
@@ -310,6 +310,7 @@
             }
           </tbody>
         </table>
+        <binov-table-pager [pager]="measurePager" />
       </section>
     }
 
@@ -352,7 +353,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (target of activeTargets(); track target.id) {
+            @for (target of targetPager.items(); track target.id) {
               <tr>
                 <td>{{ label(labels.periods, target.periodType) }}</td>
                 <td>{{ target.periodStart | displayDate: context.dateFormat() }}</td>
@@ -373,6 +374,7 @@
             }
           </tbody>
         </table>
+        <binov-table-pager [pager]="targetPager" />
       </section>
     }
 

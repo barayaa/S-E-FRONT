@@ -1,3 +1,5 @@
+import { paginate } from '../../../shared/table/paginate';
+import { TablePagerComponent } from '../../../shared/table/table-pager.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,7 +14,6 @@ import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { startWith } from 'rxjs';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
-import { NzPaginationModule } from 'ng-zorro-antd/pagination';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
@@ -34,11 +35,11 @@ import { PlatformSettingsStore } from './platform-settings.store';
   selector: 'binov-central-audit',
   standalone: true,
   imports: [
+    TablePagerComponent,
     ReactiveFormsModule,
     RouterLink,
     NzButtonModule,
     NzInputModule,
-    NzPaginationModule,
     PageHeaderComponent,
     StatusBadgeComponent,
     EmptyStateComponent,
@@ -96,9 +97,8 @@ export class CentralAuditComponent {
       );
     return this.newestFirst() ? rows : [...rows].reverse();
   });
-  readonly rows = computed(() =>
-    this.filtered().slice((this.page() - 1) * this.pageSize(), this.page() * this.pageSize()),
-  );
+  readonly pager = paginate(() => this.filtered());
+  readonly rows = this.pager.items;
   readonly selected = computed<AuditEntry | null>(
     () => this.store.entries().find((entry) => entry.id === this.selectedId()) ?? null,
   );

@@ -293,12 +293,7 @@
       </div>
       @if (filtered().length > 12) {
         <div class="pagination">
-          <nz-pagination
-            [nzPageIndex]="shownPage()"
-            [nzTotal]="filtered().length"
-            [nzPageSize]="12"
-            (nzPageIndexChange)="page.set($event)"
-          />
+          <binov-table-pager [pager]="pager" />
         </div>
       }
     }

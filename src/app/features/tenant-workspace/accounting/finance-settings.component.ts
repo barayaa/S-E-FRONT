@@ -1,3 +1,5 @@
+import { paginate } from '../../../shared/table/paginate';
+import { TablePagerComponent } from '../../../shared/table/table-pager.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -19,7 +21,7 @@ import { ExpensesApiService } from './expenses-api.service';
   selector: 'binov-finance-settings',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, NzButtonModule, NzInputModule],
+  imports: [TablePagerComponent, ReactiveFormsModule, NzButtonModule, NzInputModule],
   templateUrl: './finance-settings.component.html',
   styleUrls: [
     '../workspace-common.scss',
@@ -29,6 +31,7 @@ import { ExpensesApiService } from './expenses-api.service';
   ],
 })
 export class FinanceSettingsComponent {
+  readonly supplierPager = paginate(() => this.filteredSuppliers());
   private readonly api = inject(ExpensesApiService);
   private readonly session = inject(AuthSessionService);
 

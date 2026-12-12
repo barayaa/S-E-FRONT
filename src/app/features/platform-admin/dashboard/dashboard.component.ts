@@ -1,3 +1,5 @@
+import { paginate } from '../../../shared/table/paginate';
+import { TablePagerComponent } from '../../../shared/table/table-pager.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -16,6 +18,7 @@ import { DatePipe } from '@angular/common';
   selector: 'binov-dashboard',
   standalone: true,
   imports: [
+    TablePagerComponent,
     DatePipe,
     RouterLink,
     NzButtonModule,
@@ -30,6 +33,7 @@ import { DatePipe } from '@angular/common';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardComponent {
+  readonly organizationPager = paginate(() => this.organizations());
   readonly store = inject(OrganizationStore);
   readonly catalog = inject(CatalogStore);
   readonly licenses = this.store.licenseStore;

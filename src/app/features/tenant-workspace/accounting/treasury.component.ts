@@ -1,3 +1,5 @@
+import { paginate } from '../../../shared/table/paginate';
+import { TablePagerComponent } from '../../../shared/table/table-pager.component';
 import { DateBoundsDirective } from '../../../shared/directives/date-bounds.directive';
 import { localToday } from '../../../shared/utils/local-date';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -46,6 +48,7 @@ function today(): string {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TablePagerComponent,
     DateBoundsDirective,
     ReactiveFormsModule,
     NzButtonModule,
@@ -57,6 +60,9 @@ function today(): string {
   styleUrls: ['../workspace-common.scss', './accounting.scss', './expenses.scss'],
 })
 export class TreasuryComponent {
+  readonly transferPager = paginate(() => this.transfers());
+  readonly reconciliationPager = paginate(() => this.reconciliations());
+  readonly countPager = paginate(() => this.counts());
   readonly context = inject(TenantWorkspaceContext);
   private readonly api = inject(FinanceOpsApiService);
   private readonly session = inject(AuthSessionService);

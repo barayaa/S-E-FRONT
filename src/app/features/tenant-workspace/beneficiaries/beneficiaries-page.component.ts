@@ -1,3 +1,5 @@
+import { TablePagerComponent } from '../../../shared/table/table-pager.component';
+import { paginate } from '../../../shared/table/paginate';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -49,6 +51,7 @@ type InterventionFilter = InterventionStatus | 'all';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TablePagerComponent,
     RouterLink,
     ReactiveFormsModule,
     NzButtonModule,
@@ -62,6 +65,8 @@ type InterventionFilter = InterventionStatus | 'all';
   styleUrl: './beneficiaries-page.scss',
 })
 export class BeneficiariesPageComponent {
+  readonly interventionPager = paginate(() => this.interventionRows());
+  readonly personPager = paginate(() => this.rows());
   readonly context = inject(TenantWorkspaceContext);
   private readonly api = inject(BeneficiaryApiService);
   private readonly admin = inject(TenantAdministrationStore);

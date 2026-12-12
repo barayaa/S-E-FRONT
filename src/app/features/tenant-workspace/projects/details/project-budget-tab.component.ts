@@ -1,3 +1,5 @@
+import { paginate } from '../../../../shared/table/paginate';
+import { TablePagerComponent } from '../../../../shared/table/table-pager.component';
 import { catchError, of } from 'rxjs';
 import { ExpensesApiService } from '../../accounting/expenses-api.service';
 import type { BudgetLineExecution } from '../../accounting/expenses-api.model';
@@ -43,11 +45,12 @@ interface LineFigures {
   selector: 'binov-project-budget-tab',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, NzButtonModule, NzInputModule],
+  imports: [TablePagerComponent, ReactiveFormsModule, NzButtonModule, NzInputModule],
   templateUrl: './project-budget-tab.component.html',
   styleUrls: ['./project-tab.scss', './project-budget-tab.scss'],
 })
 export class ProjectBudgetTabComponent {
+  readonly linePager = paginate(() => this.lines());
   readonly project = input.required<PortfolioRecord>();
 
   readonly store = inject(ProjectStore);

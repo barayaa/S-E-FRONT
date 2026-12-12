@@ -120,7 +120,7 @@
     <p class="empty-hint">Chargement des actions correctives…</p>
   } @else if (rows().length) {
     <ul class="cards">
-      @for (action of rows(); track action.id) {
+      @for (action of actionPager.items(); track action.id) {
         <li>
           <button
             type="button"
@@ -163,6 +163,7 @@
         </li>
       }
     </ul>
+    <binov-table-pager [pager]="actionPager" />
   } @else {
     <p class="empty-hint">
       {{

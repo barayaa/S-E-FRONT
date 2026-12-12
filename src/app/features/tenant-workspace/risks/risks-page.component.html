@@ -183,7 +183,7 @@
 
         @if (rows().length) {
           <ul class="risk-list">
-            @for (risk of rows(); track risk.id) {
+            @for (risk of riskPager.items(); track risk.id) {
               <li>
                 <a class="risk-row" [routerLink]="[risk.id]" [attr.data-status]="risk.status">
                   <span class="score" [attr.data-severity]="risk.severity">
@@ -218,6 +218,7 @@
               </li>
             }
           </ul>
+          <binov-table-pager [pager]="riskPager" />
         } @else if (loading()) {
           <p class="empty-hint">Chargement du registre…</p>
         } @else if (filtering() && risks().length) {

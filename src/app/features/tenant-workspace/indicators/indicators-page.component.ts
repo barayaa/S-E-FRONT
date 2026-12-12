@@ -1,3 +1,5 @@
+import { paginate } from '../../../shared/table/paginate';
+import { TablePagerComponent } from '../../../shared/table/table-pager.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -53,6 +55,7 @@ interface Row {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TablePagerComponent,
     RouterLink,
     ReactiveFormsModule,
     NzButtonModule,
@@ -64,6 +67,7 @@ interface Row {
   styleUrl: './indicators-page.scss',
 })
 export class IndicatorsPageComponent {
+  readonly rowPager = paginate(() => this.rows());
   readonly context = inject(TenantWorkspaceContext);
   readonly admin = inject(TenantAdministrationStore);
   private readonly api = inject(IndicatorApiService);

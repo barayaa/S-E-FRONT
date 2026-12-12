@@ -1,3 +1,4 @@
+import { PAGE_SIZES, pageSize, rememberPageSize } from '../../../shared/table/paginate';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -50,8 +51,6 @@ type PortfolioView = 'cards' | 'table';
 /** Préférence d'affichage : simple choix d'interface, aucune donnée sensible. */
 const VIEW_KEY = 'binov.portfolio.view';
 
-const PAGE_SIZES = [5, 10, 15, 20, 50];
-
 /** Portefeuille de projets de l'organisation. */
 @Component({
   selector: 'binov-portfolio-list',
@@ -87,10 +86,10 @@ export class PortfolioListComponent {
   private readonly term = toSignal(this.search.valueChanges, { initialValue: '' });
   private readonly statusFilter = toSignal(this.status.valueChanges, { initialValue: '' });
 
-  readonly pageSizes = PAGE_SIZES;
+  readonly pageSizes = [...PAGE_SIZES];
   readonly view = signal<PortfolioView>(readView());
   readonly page = signal(1);
-  readonly pageSize = signal(10);
+  readonly pageSize = pageSize;
 
   readonly quickCreate = signal(false);
   readonly canCreate = computed(() => this.store.admin.can('module.M01.create'));
@@ -166,7 +165,7 @@ export class PortfolioListComponent {
   }
 
   changePageSize(size: number): void {
-    this.pageSize.set(size);
+    rememberPageSize(size);
     this.page.set(1);
   }
 

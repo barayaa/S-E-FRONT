@@ -1,3 +1,5 @@
+import { TablePagerComponent } from '../../../shared/table/table-pager.component';
+import { paginate } from '../../../shared/table/paginate';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -39,6 +41,7 @@ type View = 'evaluations' | 'recommendations';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TablePagerComponent,
     RouterLink,
     ReactiveFormsModule,
     NzButtonModule,
@@ -51,6 +54,7 @@ type View = 'evaluations' | 'recommendations';
   styleUrls: ['../workspace-common.scss', './evaluations-page.scss'],
 })
 export class EvaluationsPageComponent {
+  readonly evaluationPager = paginate(() => this.sorted());
   readonly context = inject(TenantWorkspaceContext);
   private readonly api = inject(EvaluationApiService);
   private readonly details = inject(ProjectDetailsService);

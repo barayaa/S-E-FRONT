@@ -1,3 +1,5 @@
+import { paginate } from '../../../shared/table/paginate';
+import { TablePagerComponent } from '../../../shared/table/table-pager.component';
 import { localToday } from '../../../shared/utils/local-date';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -22,11 +24,19 @@ const CURRENT_YEAR = new Date().getFullYear();
   selector: 'binov-closing',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, NzButtonModule, NzInputModule, DisplayDatePipe],
+  imports: [
+    TablePagerComponent,
+    ReactiveFormsModule,
+    NzButtonModule,
+    NzInputModule,
+    DisplayDatePipe,
+  ],
   templateUrl: './closing.component.html',
   styleUrls: ['../workspace-common.scss', './accounting.scss', './expenses.scss'],
 })
 export class ClosingComponent {
+  readonly yearPager = paginate(() => this.fiscalYears());
+  readonly assetPager = paginate(() => this.assets());
   readonly context = inject(TenantWorkspaceContext);
   private readonly api = inject(FinanceOpsApiService);
   private readonly session = inject(AuthSessionService);

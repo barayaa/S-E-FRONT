@@ -250,7 +250,7 @@
       </tr>
     </thead>
     <tbody>
-      @for (item of filteredSuppliers(); track item.id) {
+      @for (item of supplierPager.items(); track item.id) {
         <tr [class.inactive]="!item.active">
           <td>
             <strong>{{ item.name }}</strong>
@@ -290,4 +290,5 @@
       }
     </tbody>
   </table>
+  <binov-table-pager [pager]="supplierPager" />
 </section>

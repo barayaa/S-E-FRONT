@@ -68,7 +68,7 @@ export class AccountingApiService {
         status: filter.status || undefined,
         projectId: filter.projectId || undefined,
         page: filter.page ?? 0,
-        size: 50,
+        size: filter.size ?? 50,
       })
       .pipe(map((page) => ({ ...page, content: page.content.map(toEntry) })));
   }

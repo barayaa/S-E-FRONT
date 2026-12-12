@@ -1,3 +1,5 @@
+import { paginate } from '../../../shared/table/paginate';
+import { TablePagerComponent } from '../../../shared/table/table-pager.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -13,7 +15,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
-import { NzPaginationModule } from 'ng-zorro-antd/pagination';
 import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
 import {
   structureDescendantIds,
@@ -54,12 +55,12 @@ const normalize = (value: string) =>
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    TablePagerComponent,
     CurrencyPipe,
     DecimalPipe,
     ReactiveFormsModule,
     NzButtonModule,
     NzInputModule,
-    NzPaginationModule,
     DisplayDatePipe,
   ],
   templateUrl: './finance-lines.component.html',
@@ -143,9 +144,8 @@ export class FinanceLinesComponent {
   readonly shownPage = computed(() =>
     Math.min(this.page(), Math.max(1, Math.ceil(this.filtered().length / 12))),
   );
-  readonly rows = computed(() =>
-    this.filtered().slice((this.shownPage() - 1) * 12, this.shownPage() * 12),
-  );
+  readonly pager = paginate(() => this.filtered());
+  readonly rows = this.pager.items;
   readonly totals = computed(() => {
     const groups = new Map<string, LineFigures[]>();
     for (const item of this.filtered())

@@ -1,3 +1,5 @@
+import { paginate } from '../../../shared/table/paginate';
+import { TablePagerComponent } from '../../../shared/table/table-pager.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { ApiError } from '../../../core/models/api-response';
@@ -17,11 +19,12 @@ import { periodLabel } from './accounting-format';
   selector: 'binov-periods',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NzButtonModule, DisplayDatePipe, StatusBadgeComponent],
+  imports: [TablePagerComponent, NzButtonModule, DisplayDatePipe, StatusBadgeComponent],
   templateUrl: './periods.component.html',
   styleUrls: ['../workspace-common.scss', './accounting.scss'],
 })
 export class PeriodsComponent {
+  readonly periodPager = paginate(() => this.periods());
   readonly context = inject(TenantWorkspaceContext);
   private readonly api = inject(AccountingApiService);
   private readonly session = inject(AuthSessionService);

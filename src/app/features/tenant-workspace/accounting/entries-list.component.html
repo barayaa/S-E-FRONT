@@ -99,15 +99,6 @@
         }
       </tbody>
     </table>
+    <binov-table-pager [pager]="pager" />
   }
 </section>
-
-@if (totalPages() > 1) {
-  <div class="row-actions">
-    <button nz-button [disabled]="page() === 0" (click)="page.set(page() - 1)">Précédent</button>
-    <span class="muted">Page {{ page() + 1 }} sur {{ totalPages() }}</span>
-    <button nz-button [disabled]="page() + 1 >= totalPages()" (click)="page.set(page() + 1)">
-      Suivant
-    </button>
-  </div>
-}

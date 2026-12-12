@@ -89,7 +89,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (line of lines(); track line.id) {
+        @for (line of linePager.items(); track line.id) {
           <tr>
             <td>{{ line.code || '—' }}</td>
             <td>{{ line.label }}</td>
@@ -109,6 +109,7 @@
         }
       </tbody>
     </table>
+    <binov-table-pager [pager]="linePager" />
   } @else {
     <p class="empty">Aucune ligne budgétaire pour ce projet.</p>
   }

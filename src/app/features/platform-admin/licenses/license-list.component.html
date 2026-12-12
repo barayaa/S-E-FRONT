@@ -147,13 +147,7 @@
     <div class="table-footer">
       <span role="status" aria-live="polite"
         >{{ filtered().length }} licence(s) · dernières modifications en premier</span
-      ><nz-pagination
-        [nzPageIndex]="page()"
-        (nzPageIndexChange)="page.set($event)"
-        [nzTotal]="filtered().length"
-        [nzPageSize]="pageSize"
-        nzSize="small"
-      />
+      ><binov-table-pager [pager]="pager" />
     </div>
   }
 </section>

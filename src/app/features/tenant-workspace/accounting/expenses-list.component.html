@@ -96,7 +96,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (expense of expenses(); track expense.id) {
+        @for (expense of expensePager.items(); track expense.id) {
           <tr
             class="clickable"
             tabindex="0"
@@ -146,5 +146,6 @@
         }
       </tbody>
     </table>
+    <binov-table-pager [pager]="expensePager" />
   }
 </section>

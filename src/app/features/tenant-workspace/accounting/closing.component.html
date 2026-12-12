@@ -95,7 +95,7 @@
       </tr>
     </thead>
     <tbody>
-      @for (asset of assets(); track asset.id) {
+      @for (asset of assetPager.items(); track asset.id) {
         <tr>
           <td>
             {{ asset.label }}
@@ -114,6 +114,7 @@
       }
     </tbody>
   </table>
+  <binov-table-pager [pager]="assetPager" />
   <p class="muted table-hint">
     Dotation linéaire au prorata des mois : débit 681, crédit 28x, au 31 décembre, une fois par an.
   </p>
@@ -259,7 +260,7 @@
       </tr>
     </thead>
     <tbody>
-      @for (item of fiscalYears(); track item.year) {
+      @for (item of yearPager.items(); track item.year) {
         <tr>
           <td>{{ item.year }}</td>
           <td>{{ item.closedAt | displayDate: context.dateFormat() : context.timezone() }}</td>
@@ -271,4 +272,5 @@
       }
     </tbody>
   </table>
+  <binov-table-pager [pager]="yearPager" />
 </section>

@@ -18,7 +18,7 @@
       </tr>
     </thead>
     <tbody>
-      @for (period of periods(); track period.id) {
+      @for (period of periodPager.items(); track period.id) {
         <tr>
           <td>{{ label(period.year, period.month) }}</td>
           <td>
@@ -59,4 +59,5 @@
       }
     </tbody>
   </table>
+  <binov-table-pager [pager]="periodPager" />
 </section>

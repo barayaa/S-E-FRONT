@@ -170,13 +170,7 @@
       }
     </div>
     <div class="directory-footer">
-      <span>{{ filtered().length }} opération(s)</span
-      ><nz-pagination
-        [nzTotal]="filtered().length"
-        [nzPageSize]="12"
-        [nzPageIndex]="shownPage()"
-        (nzPageIndexChange)="page.set($event)"
-      />
+      <span>{{ filtered().length }} opération(s)</span><binov-table-pager [pager]="pager" />
     </div>
   }
 </section>

@@ -92,7 +92,7 @@
     } @else if (view() === 'evaluations') {
       @if (sorted().length) {
         <div class="eval-grid">
-          @for (evaluation of sorted(); track evaluation.id) {
+          @for (evaluation of evaluationPager.items(); track evaluation.id) {
             <a
               class="surface eval-card"
               [attr.data-status]="evaluation.status"
@@ -130,6 +130,7 @@
             </a>
           }
         </div>
+        <binov-table-pager [pager]="evaluationPager" />
       } @else {
         <section class="surface empty-hint">
           <strong>Aucune évaluation</strong>

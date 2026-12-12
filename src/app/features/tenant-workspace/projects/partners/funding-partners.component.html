@@ -127,7 +127,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (item of visible(); track item.id) {
+        @for (item of partnerPager.items(); track item.id) {
           <tr [class.archived]="!item.active">
             <td>
               <strong>{{ item.name }}</strong>
@@ -180,5 +180,6 @@
         }
       </tbody>
     </table>
+    <binov-table-pager [pager]="partnerPager" />
   }
 </section>

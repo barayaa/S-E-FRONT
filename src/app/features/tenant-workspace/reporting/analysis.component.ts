@@ -1,3 +1,5 @@
+import { paginate } from '../../../shared/table/paginate';
+import { TablePagerComponent } from '../../../shared/table/table-pager.component';
 import { localToday } from '../../../shared/utils/local-date';
 import {
   ChangeDetectionStrategy,
@@ -45,11 +47,12 @@ type IndicatorSort = 'weakest' | 'strongest' | 'code';
   selector: 'binov-analysis',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NzButtonModule, TrendChartComponent],
+  imports: [TablePagerComponent, NzButtonModule, TrendChartComponent],
   templateUrl: './analysis.component.html',
   styleUrls: ['../workspace-common.scss', './analysis.scss'],
 })
 export class AnalysisComponent {
+  readonly indicatorPager = paginate(() => this.sortedIndicators());
   readonly filter = input.required<AnalysisFilter>();
 
   private readonly api = inject(ReportingApiService);

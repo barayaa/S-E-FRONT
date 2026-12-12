@@ -96,13 +96,5 @@
     </table>
   </div>
 
-  <div class="pager">
-    <span>{{ total() }} événement(s)</span>
-    <nz-pagination
-      [nzTotal]="total()"
-      [nzPageSize]="pageSize"
-      [nzPageIndex]="page()"
-      (nzPageIndexChange)="goToPage($event)"
-    />
-  </div>
+  <binov-table-pager [pager]="pager" />
 </section>
