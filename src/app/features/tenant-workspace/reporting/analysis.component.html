@@ -18,7 +18,7 @@
       }
       <small>
         @if (tile.rate !== null) {
-          {{ tile.rate }} % ·
+          {{ formatNumber(tile.rate, 1) }} % ·
         }
         {{ tile.caption }}
       </small>
@@ -83,8 +83,11 @@
         <h2>Exécution budgétaire par ligne</h2>
         <p class="muted">
           Payé {{ formatAmount(executionTotals().paid) }} sur
-          {{ formatAmount(executionTotals().budget) }} budgétés ({{ executionTotals().rate }} %) ·
-          engagé {{ formatAmount(executionTotals().committed) }} · en attente de validation
+          {{ formatAmount(executionTotals().budget) }} budgétés ({{
+            formatNumber(executionTotals().rate, 1)
+          }}
+          %) · engagé non payé {{ formatAmount(executionTotals().committed) }} · en attente de
+          validation
           {{ formatAmount(executionTotals().pending) }}
         </p>
       </div>
@@ -94,7 +97,7 @@
         <tr>
           <th>Ligne</th>
           <th class="num">Budget</th>
-          <th class="num">Engagé</th>
+          <th class="num">Engagé non payé</th>
           <th class="num">Payé</th>
           <th class="num">Disponible</th>
           <th class="rate-col">Consommation</th>
@@ -106,17 +109,17 @@
             <td>
               <span class="code">{{ line.code }}</span> {{ line.label }}
             </td>
-            <td class="num">{{ formatAmount(line.budget) }}</td>
-            <td class="num">{{ formatAmount(line.committed) }}</td>
-            <td class="num">{{ formatAmount(line.paid) }}</td>
+            <td class="num">{{ formatNumber(line.budget) }}</td>
+            <td class="num">{{ formatNumber(line.committed) }}</td>
+            <td class="num">{{ formatNumber(line.paid) }}</td>
             <td class="num" [class.late]="line.available < 0">
-              {{ formatAmount(line.available) }}
+              {{ formatNumber(line.available) }}
             </td>
             <td class="rate-col">
               <span class="rate-bar" [class.over]="line.rate > 100">
                 <i [style.width.%]="line.rate > 100 ? 100 : line.rate"></i>
               </span>
-              <small>{{ formatNumber(line.rate) }} %</small>
+              <small>{{ formatNumber(line.rate, 1) }} %</small>
             </td>
           </tr>
         }

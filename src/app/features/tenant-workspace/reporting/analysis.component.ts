@@ -109,7 +109,7 @@ export class AnalysisComponent {
       apiNumber(overview.metrics.find((item) => item.metric === metric)?.value ?? null);
     const has = (metric: string) => overview.metrics.some((item) => item.metric === metric);
     const rate = (part: number | null, total: number | null) =>
-      part !== null && total ? Math.round((part / total) * 100) : null;
+      part !== null && total ? Math.round((part / total) * 1000) / 10 : null;
 
     const tiles: Tile[] = [
       {
@@ -138,7 +138,9 @@ export class AnalysisComponent {
       const planned = value('BUDGET_PLANNED');
       const allocated = value('BUDGET_ALLOCATED');
       const spent = value('BUDGET_SPENT') ?? 0;
-      const committed = value('BUDGET_COMMITTED') ?? 0;
+      // Le serveur compte l'engagé paiements compris ; on affiche le reste à payer, comme le
+      // tableau par ligne.
+      const committed = Math.max(0, (value('BUDGET_COMMITTED') ?? 0) - spent);
       // Le taux se lit sur ce qui est réparti en lignes ; le budget global du projet est rappelé.
       const base = allocated || planned;
       const rest = allocated && planned && planned > allocated ? planned - allocated : 0;
@@ -146,7 +148,7 @@ export class AnalysisComponent {
         label: 'Budget payé',
         value: formatAmount(spent),
         caption:
-          `engagé ${formatAmount(committed)} · sur ${formatAmount(base)} budgétés` +
+          `engagé non payé ${formatAmount(committed)} · sur ${formatAmount(base)} budgétés` +
           (rest ? ` (${formatAmount(rest)} du projet non encore répartis)` : ''),
         tone: 'violet',
         rate: rate(spent, base),
