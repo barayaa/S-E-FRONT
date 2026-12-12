@@ -159,6 +159,9 @@ function toIndicatorBody(input: IndicatorInput) {
     meansOfVerification: clean(input.meansOfVerification),
     managerId: input.managerId || null,
     status: input.status,
+    dataSource: input.dataSource,
+    sourceActivityId: input.sourceActivityId || null,
+    sourceInterventionType: input.sourceInterventionType || null,
   };
 }
 

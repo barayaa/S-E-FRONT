@@ -124,18 +124,78 @@
     </header>
 
     <div class="grid">
-      <label class="span-2">
-        Méthode de calcul
-        <select formControlName="calculationMethod">
-          @for (item of options(methods); track item.key) {
+      <label class="span-full">
+        Comment la valeur est obtenue
+        <select formControlName="dataSource">
+          @for (item of options(dataSources); track item.key) {
             <option [value]="item.key">{{ item.value }}</option>
           }
         </select>
-        <small
-          >Somme : on additionne (T1 200 + T2 300 = 500) · Dernière mesure : pour un taux ou un
-          rendement.</small
-        >
+        <small>
+          Si le système connaît déjà le chiffre, choisissez un calcul automatique : l’indicateur se
+          met à jour seul et ne peut pas contredire les données du projet. La saisie de mesures est
+          réservée à ce que le système ne compte pas (rendement, taux d’adoption…).
+        </small>
       </label>
+
+      @if (dataSource() === 'BENEFICIARIES') {
+        <label class="span-2">
+          Activité concernée
+          <select formControlName="sourceActivityId">
+            <option value="">Toutes les activités du projet</option>
+            @for (activity of activities(); track activity.id) {
+              <option [value]="activity.id">{{ activity.name }}</option>
+            }
+          </select>
+          <small>Seules les interventions rattachées à cette activité comptent.</small>
+        </label>
+        <label class="span-2">
+          Type d’intervention
+          <select formControlName="sourceInterventionType">
+            <option value="">Tous les types</option>
+            @for (type of interventionTypes; track type) {
+              <option [value]="type">{{ type }}</option>
+            }
+          </select>
+          <small
+            >Ex. « Semences et intrants » : chaque personne servie et validée compte une
+            fois.</small
+          >
+        </label>
+      }
+
+      @if (dataSource() === 'ACTIVITY_PROGRESS') {
+        <label class="span-full">
+          Activité suivie *
+          <select formControlName="sourceActivityId">
+            <option value="">Choisir…</option>
+            @for (activity of activities(); track activity.id) {
+              <option [value]="activity.id">
+                {{ activity.name }}{{ activity.unit ? ' (' + activity.unit + ')' : '' }}
+              </option>
+            }
+          </select>
+          <small>
+            La valeur est la somme des déclarations d’avancement validées de cette activité, dans
+            son unité.
+          </small>
+        </label>
+      }
+
+      @if (!automatic()) {
+        <label class="span-2">
+          Méthode de calcul
+          <select formControlName="calculationMethod">
+            @for (item of options(methods); track item.key) {
+              <option [value]="item.key">{{ item.value }}</option>
+            }
+          </select>
+          <small
+            >Somme : on additionne (T1 200 + T2 300 = 500) · Dernière mesure : pour un taux ou un
+            rendement.</small
+          >
+        </label>
+      }
       <label>
         Fréquence de mesure
         <select formControlName="frequency">

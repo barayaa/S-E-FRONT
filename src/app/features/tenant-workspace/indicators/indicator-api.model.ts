@@ -106,7 +106,22 @@ export interface IndicatorDetail extends IndicatorSummary {
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly version: number;
+  /** D'où vient la valeur : saisie, registre des bénéficiaires ou avancement d'une activité. */
+  readonly dataSource: DataSource;
+  readonly sourceActivityId: string | null;
+  readonly sourceActivityName: string | null;
+  readonly sourceInterventionType: string | null;
+  /** Calculé par le système : aucune mesure à saisir. */
+  readonly automatic: boolean;
 }
+
+export type DataSource = 'MANUAL' | 'BENEFICIARIES' | 'ACTIVITY_PROGRESS';
+
+export const DATA_SOURCES: Readonly<Record<DataSource, string>> = {
+  MANUAL: 'Saisie de mesures (enquête, observation)',
+  BENEFICIARIES: 'Calcul automatique : bénéficiaires servis (registre)',
+  ACTIVITY_PROGRESS: 'Calcul automatique : avancement validé d’une activité',
+};
 
 export interface IndicatorInput {
   readonly code: string;
@@ -124,6 +139,9 @@ export interface IndicatorInput {
   readonly meansOfVerification: string;
   readonly managerId: string;
   readonly status: IndicatorStatus;
+  readonly dataSource: DataSource;
+  readonly sourceActivityId: string;
+  readonly sourceInterventionType: string;
 }
 
 export interface Target {

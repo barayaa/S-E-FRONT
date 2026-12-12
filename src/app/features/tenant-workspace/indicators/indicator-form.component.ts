@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { INTERVENTION_TYPES } from '../beneficiaries/beneficiary-api.model';
+import type { Activity } from '../projects/details/project-details.model';
+import { ProjectDetailsService } from '../projects/details/project-details.service';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -9,6 +20,8 @@ import { PageHeaderComponent } from '../../../shared/components/page-header/page
 import { TenantAdministrationStore } from '../administration/tenant-administration.store';
 import {
   CALCULATION_METHODS,
+  DATA_SOURCES,
+  type DataSource,
   FREQUENCIES,
   INDICATOR_LEVELS,
   INDICATOR_STATUSES,
@@ -32,12 +45,18 @@ export class IndicatorFormComponent {
   readonly admin = inject(TenantAdministrationStore);
   private readonly api = inject(IndicatorApiService);
   private readonly router = inject(Router);
+  private readonly details = inject(ProjectDetailsService);
 
   readonly types = INDICATOR_TYPES;
   readonly levels = INDICATOR_LEVELS;
   readonly frequencies = FREQUENCIES;
   readonly methods = CALCULATION_METHODS;
   readonly statuses = INDICATOR_STATUSES;
+  readonly dataSources = DATA_SOURCES;
+  readonly interventionTypes = INTERVENTION_TYPES;
+
+  /** Activités du projet actif : source possible d'un calcul automatique. */
+  readonly activities = signal<readonly Activity[]>([]);
 
   /** Options dans l'ordre où elles sont déclarées (le pipe keyvalue les trierait par code). */
   options(record: Readonly<Record<string, string>>): { key: string; value: string }[] {
@@ -75,10 +94,44 @@ export class IndicatorFormComponent {
     meansOfVerification: new FormControl('', { nonNullable: true }),
     managerId: new FormControl('', { nonNullable: true }),
     status: new FormControl<IndicatorStatus>('ACTIVE', { nonNullable: true }),
+    dataSource: new FormControl<DataSource>('MANUAL', { nonNullable: true }),
+    sourceActivityId: new FormControl('', { nonNullable: true }),
+    sourceInterventionType: new FormControl('', { nonNullable: true }),
   });
+
+  readonly dataSource = toSignal(this.form.controls.dataSource.valueChanges, {
+    initialValue: this.form.controls.dataSource.value,
+  });
+  readonly automatic = computed(() => this.dataSource() !== 'MANUAL');
+
+  private readonly sourceActivityId = toSignal(this.form.controls.sourceActivityId.valueChanges, {
+    initialValue: '',
+  });
+
+  /** Activité choisie : son unité devient celle de l'indicateur, pour un cumul cohérent. */
+  readonly sourceActivity = computed(
+    () => this.activities().find((item) => item.id === this.sourceActivityId()) ?? null,
+  );
 
   constructor() {
     if (this.id) this.load(this.id);
+
+    effect(() => {
+      const projectId = this.context.activeProject()?.id;
+      if (!projectId) return;
+      this.details.getActivities(projectId).subscribe({
+        next: (items) => this.activities.set(items.filter((item) => item.status !== 'ANNULEE')),
+        error: () => this.activities.set([]),
+      });
+    });
+
+    // Un avancement se compte dans l'unité de l'activité : on la reprend.
+    effect(() => {
+      const activity = this.sourceActivity();
+      if (this.dataSource() === 'ACTIVITY_PROGRESS' && activity?.unit) {
+        this.form.controls.unit.setValue(activity.unit);
+      }
+    });
   }
 
   private load(id: string): void {
@@ -100,6 +153,9 @@ export class IndicatorFormComponent {
           meansOfVerification: indicator.meansOfVerification ?? '',
           managerId: indicator.managerId ?? '',
           status: indicator.status,
+          dataSource: indicator.dataSource ?? 'MANUAL',
+          sourceActivityId: indicator.sourceActivityId ?? '',
+          sourceInterventionType: indicator.sourceInterventionType ?? '',
         });
       },
       error: (error: unknown) => this.error.set(ApiError.from(error).message),

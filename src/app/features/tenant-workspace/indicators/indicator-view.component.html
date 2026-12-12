@@ -129,6 +129,32 @@
   @switch (tab()) {
     @case ('measures') {
       <section class="panel">
+        @if (indicator(); as item) {
+          @if (item.automatic) {
+            <p class="form-help automatic">
+              <strong>Calcul automatique.</strong>
+              @if (item.dataSource === 'BENEFICIARIES') {
+                La valeur est le nombre de personnes distinctes ayant reçu une intervention
+                <strong>validée</strong>
+                @if (item.sourceInterventionType) {
+                  de type « {{ item.sourceInterventionType }} »
+                }
+                @if (item.sourceActivityName) {
+                  dans l’activité « {{ item.sourceActivityName }} »
+                }
+                (registre des bénéficiaires).
+              } @else {
+                La valeur est la somme des avancements <strong>validés</strong> de l’activité «
+                {{ item.sourceActivityName }} ».
+              }
+              Rien à saisir ici : elle se met à jour dès qu’une donnée est validée.
+              @if (realisations().length) {
+                Les mesures saisies avant ce réglage restent visibles ci-dessous pour l’historique,
+                mais ne comptent plus.
+              }
+            </p>
+          }
+        }
         @if (canMeasure()) {
           <form class="inline-form" [formGroup]="measureForm" (ngSubmit)="saveMeasure()">
             <strong class="form-title">{{

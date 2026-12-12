@@ -88,7 +88,9 @@ export class IndicatorViewComponent {
   // Droits -------------------------------------------------------------------------
 
   readonly canEdit = computed(() => this.admin.can('module.M03.update'));
-  readonly canMeasure = computed(() => this.admin.can('indicator.measure'));
+  /** Pas de saisie pour un indicateur calculé : sa valeur vient des données du projet. */
+  readonly automatic = computed(() => this.indicator()?.automatic ?? false);
+  readonly canMeasure = computed(() => this.admin.can('indicator.measure') && !this.automatic());
   readonly canValidate = computed(() => this.admin.can('module.M03.validate'));
   readonly canTarget = computed(() => this.admin.can('indicator.targets'));
   readonly canDisaggregate = computed(() => this.admin.can('indicator.disaggregations'));
