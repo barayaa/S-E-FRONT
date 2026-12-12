@@ -167,12 +167,14 @@ export interface Expense {
     readonly invoiceDate: string;
     readonly amount: number;
     readonly gapPercent: number;
+    readonly documentId?: string | null;
   } | null;
   readonly payment: {
     readonly method: string;
     readonly journalCode: string;
     readonly amount: number;
     readonly paidAt: string;
+    readonly proofDocumentId?: string | null;
   } | null;
   readonly justificationRecord: {
     readonly linesJson: string;

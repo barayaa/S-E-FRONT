@@ -13,6 +13,7 @@ import { PageHeaderComponent } from '../../../shared/components/page-header/page
 import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
 import { TenantAdministrationStore } from '../administration/tenant-administration.store';
 import { EvidenceFieldComponent } from '../documents/evidence-field.component';
+import { EvidenceListComponent } from '../documents/evidence-list.component';
 import type { Account, Entry } from './accounting-api.model';
 import { AccountingApiService } from './accounting-api.service';
 import { amount } from './accounting-format';
@@ -70,6 +71,7 @@ type Line = FormGroup<{
     PageHeaderComponent,
     DisplayDatePipe,
     EvidenceFieldComponent,
+    EvidenceListComponent,
   ],
   templateUrl: './expense-detail.component.html',
   styleUrls: ['../workspace-common.scss', './accounting.scss', './expenses.scss'],
@@ -152,8 +154,31 @@ export class ExpenseDetailComponent {
   readonly justificationLines = computed(() => {
     const raw = this.expense()?.justificationRecord?.linesJson;
     return raw
-      ? (JSON.parse(raw) as { label: string; amount: number; accountNumber: string | null }[])
+      ? (JSON.parse(raw) as {
+          label: string;
+          amount: number;
+          accountNumber: string | null;
+          documentId?: string | null;
+        }[])
       : [];
+  });
+
+  /** Reçus et factures joints à la justification, dans l'ordre des pièces. */
+  readonly justificationDocuments = computed(() =>
+    this.justificationLines()
+      .map((line) => line.documentId)
+      .filter((id): id is string => !!id),
+  );
+
+  /** Facture, bon de livraison et preuve de paiement joints en cours de circuit. */
+  readonly stepDocuments = computed(() => {
+    const expense = this.expense();
+    if (!expense) return [];
+    return [
+      ...(expense.delivery?.documentIds ?? []),
+      expense.invoice?.documentId,
+      expense.payment?.proofDocumentId,
+    ].filter((id): id is string => !!id);
   });
 
   // Formulaires des étapes ------------------------------------------------------------------

@@ -79,7 +79,13 @@
               <dd>{{ current.justification }}</dd>
             }
             <dt>Devis</dt>
-            <dd>{{ current.quoteDocumentIds.length }} pièce(s)</dd>
+            <dd>
+              @if (current.quoteDocumentIds.length) {
+                <binov-evidence-list [ids]="current.quoteDocumentIds" />
+              } @else {
+                Aucun
+              }
+            </dd>
             @if (current.validatedAt) {
               <dt>Validée le</dt>
               <dd>
@@ -164,7 +170,14 @@
                     {{ line.label }} : {{ amount(line.amount) }}<br />
                   }
                   Reliquat rendu : {{ amount(record.returnedAmount) }}
+                  @if (justificationDocuments().length) {
+                    <binov-evidence-list [ids]="justificationDocuments()" />
+                  }
                 </dd>
+              }
+              @if (stepDocuments().length) {
+                <dt>Autres documents</dt>
+                <dd><binov-evidence-list [ids]="stepDocuments()" /></dd>
               }
             </dl>
           </section>
