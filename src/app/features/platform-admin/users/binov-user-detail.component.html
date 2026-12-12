@@ -63,7 +63,7 @@
           </p>
         }
         @if (panel() !== 'none') {
-          <form class="editor" (ngSubmit)="confirm()" novalidate>
+          <form class="editor" (submit)="$event.preventDefault(); confirm()" novalidate>
             <h3>
               {{
                 panel() === 'roles'

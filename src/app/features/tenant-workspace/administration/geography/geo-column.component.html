@@ -78,7 +78,7 @@
       @for (item of visible(); track item.id) {
         <li [class.selected]="item.id === selectedId()" [class.inactive]="!item.active">
           @if (editingId() === item.id) {
-            <form class="rename" (ngSubmit)="saveRename(item)">
+            <form class="rename" (submit)="$event.preventDefault(); saveRename(item)">
               <input
                 nz-input
                 nzSize="small"

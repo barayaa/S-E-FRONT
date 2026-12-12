@@ -283,7 +283,7 @@
       <button type="button" class="close" aria-label="Fermer" (click)="closePanel()">×</button>
     </header>
 
-    <form class="drawer-body risk-form" (ngSubmit)="confirm()">
+    <form class="drawer-body risk-form" (submit)="$event.preventDefault(); confirm()">
       @if (error()) {
         <p class="notice-box is-error" role="alert">{{ error() }}</p>
       }
