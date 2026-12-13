@@ -50,15 +50,6 @@ export class FinanceSettingsComponent {
       Validators.required,
       Validators.min(1),
     ]),
-    quotesRequiredAbove: new FormControl<number | null>(null, [
-      Validators.required,
-      Validators.min(1),
-    ]),
-    quotesRequiredCount: new FormControl<number | null>(null, [
-      Validators.required,
-      Validators.min(1),
-      Validators.max(10),
-    ]),
     invoiceGapTolerancePercent: new FormControl<number | null>(null, [
       Validators.required,
       Validators.min(0),
@@ -117,17 +108,14 @@ export class FinanceSettingsComponent {
   readonly summary = computed(() => {
     const value = this.values();
     const ceiling = value.pettyExpenseCeiling;
-    const above = value.quotesRequiredAbove;
-    const count = value.quotesRequiredCount;
     const gap = value.invoiceGapTolerancePercent;
-    if (!ceiling || !above || !count) return null;
+    if (!ceiling) return null;
 
     const lines = [
       `Jusqu’à ${amount(ceiling)} FCFA : petite dépense, payée en espèces et justifiée sous ${
         value.pettyJustificationDays ?? '…'
       } jours.`,
-      `De ${amount(ceiling + 1)} à ${amount(above)} FCFA : bon de commande obligatoire.`,
-      `Au-delà de ${amount(above)} FCFA : ${count} devis à comparer avant de commander.`,
+      `Au-delà de ${amount(ceiling)} FCFA : bon de commande obligatoire, avec au moins un devis.`,
     ];
     if (gap !== null && gap !== undefined) {
       lines.push(
@@ -137,19 +125,6 @@ export class FinanceSettingsComponent {
       );
     }
     return lines;
-  });
-
-  /** Deux règles qui se contredisent : on refuse d'enregistrer. */
-  readonly incoherence = computed(() => {
-    const value = this.values();
-    if (
-      value.pettyExpenseCeiling &&
-      value.quotesRequiredAbove &&
-      value.pettyExpenseCeiling >= value.quotesRequiredAbove
-    ) {
-      return 'Le plafond d’une petite dépense doit rester inférieur au seuil de mise en concurrence : sinon une dépense pourrait être payée en espèces sans les devis exigés.';
-    }
-    return '';
   });
 
   constructor() {
@@ -182,13 +157,11 @@ export class FinanceSettingsComponent {
 
   saveSettings(): void {
     this.settings.markAllAsTouched();
-    if (this.settings.invalid || this.incoherence()) return;
+    if (this.settings.invalid) return;
     const value = this.settings.getRawValue();
     this.run(
       this.api.updateSettings({
         pettyExpenseCeiling: value.pettyExpenseCeiling ?? undefined,
-        quotesRequiredAbove: value.quotesRequiredAbove ?? undefined,
-        quotesRequiredCount: value.quotesRequiredCount ?? undefined,
         invoiceGapTolerancePercent: value.invoiceGapTolerancePercent ?? undefined,
         pettyJustificationDays: value.pettyJustificationDays ?? undefined,
         advanceJustificationDays: value.advanceJustificationDays ?? undefined,

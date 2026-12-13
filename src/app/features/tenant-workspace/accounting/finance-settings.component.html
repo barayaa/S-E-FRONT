@@ -29,7 +29,7 @@
           nz-button
           nzType="primary"
           type="submit"
-          [disabled]="!settings.dirty || !!incoherence()"
+          [disabled]="!settings.dirty"
           [nzLoading]="busy()"
         >
           Enregistrer
@@ -76,37 +76,10 @@
       </div>
     </section>
 
-    <!-- 2. Mise en concurrence -->
+    <!-- 2. Contrôle de l'achat -->
     <section class="rule">
       <header>
         <span class="step">2</span>
-        <div>
-          <h4>Mise en concurrence</h4>
-          <p>Au-delà d’un montant, plusieurs devis sont comparés avant de commander.</p>
-        </div>
-      </header>
-      <div class="fields">
-        <label>
-          Devis exigés
-          <span class="affix">
-            <input nz-input type="number" min="1" max="10" formControlName="quotesRequiredCount" />
-            <span>devis</span>
-          </span>
-        </label>
-        <label>
-          Au-delà de
-          <span class="affix">
-            <input nz-input type="number" min="1" formControlName="quotesRequiredAbove" />
-            <span>FCFA</span>
-          </span>
-        </label>
-      </div>
-    </section>
-
-    <!-- 3. Contrôle de l'achat -->
-    <section class="rule">
-      <header>
-        <span class="step">3</span>
         <div>
           <h4>Contrôle de l’achat</h4>
           <p>Ce qui est vérifié entre la commande, la facture et le paiement.</p>
@@ -136,10 +109,10 @@
       </div>
     </section>
 
-    <!-- 4. Avances -->
+    <!-- 3. Avances -->
     <section class="rule">
       <header>
-        <span class="step">4</span>
+        <span class="step">3</span>
         <div>
           <h4>Avances</h4>
           <p>Argent remis à un agent avant la dépense, à justifier ensuite.</p>
@@ -173,10 +146,6 @@
         }
       </ul>
     </div>
-  }
-
-  @if (incoherence(); as message) {
-    <p class="notice-box is-error" role="alert">{{ message }}</p>
   }
 </form>
 

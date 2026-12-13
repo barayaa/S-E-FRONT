@@ -121,16 +121,6 @@ export class ExpenseFormComponent {
         `Au-delà de ${amount(settings.pettyExpenseCeiling)}, une petite dépense est refusée : passez par un bon de commande.`,
       );
     }
-    if (
-      settings &&
-      this.kind() === 'PURCHASE_ORDER' &&
-      value > settings.quotesRequiredAbove &&
-      this.quotes().length < settings.quotesRequiredCount
-    ) {
-      messages.push(
-        `Au-delà de ${amount(settings.quotesRequiredAbove)}, ${settings.quotesRequiredCount} devis seront exigés au contrôle financier.`,
-      );
-    }
     if (line && value > line.available) {
       messages.push(
         `Le montant dépasse le disponible de la ligne ${line.code} (${amount(line.available)} ${line.currency}).`,
