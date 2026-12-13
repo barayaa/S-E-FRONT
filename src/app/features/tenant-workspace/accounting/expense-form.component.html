@@ -24,12 +24,12 @@
     <p class="muted">
       @switch (kind()) {
         @case ('PURCHASE_ORDER') {
-          Achats, prestations, travaux : devis, bon de commande signé, service fait et facture avant
-          paiement.
+          Achats, prestations, travaux : le coordinateur approuve, le bon de commande est émis au
+          nom du fournisseur, puis le comptable paie sur facture.
         }
         @case ('PETTY') {
-          Frais courants sous le plafond ({{ amount(settings()?.pettyExpenseCeiling) }}) : pièces à
-          déposer sous {{ settings()?.pettyJustificationDays }} jour(s) après le décaissement.
+          Frais courants sous le plafond ({{ amount(settings()?.pettyExpenseCeiling) }}) : le
+          coordinateur approuve, puis le comptable paie contre la pièce.
         }
         @case ('ADVANCE') {
           Mission de terrain : l’argent est avancé, puis justifié sous
@@ -108,6 +108,18 @@
           </dd>
         </div>
       </dl>
+    }
+
+    @if (kind() === 'PURCHASE_ORDER') {
+      <label class="wide">
+        Fournisseur
+        <select [formControl]="form.controls.supplierId">
+          <option value="">Choisir</option>
+          @for (supplier of suppliers(); track supplier.id) {
+            <option [value]="supplier.id">{{ supplier.name }}</option>
+          }
+        </select>
+      </label>
     }
 
     @if (kind() === 'PURCHASE_ORDER' && projectId()) {

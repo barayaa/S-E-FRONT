@@ -18,6 +18,7 @@ import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
 import { amount } from './accounting-format';
 import {
   EXPENSE_KINDS,
+  CURRENT_STATUSES,
   EXPENSE_STATUSES,
   expenseTone,
   type Expense,
@@ -46,7 +47,9 @@ export class ExpensesListComponent {
 
   readonly amount = amount;
   readonly kinds = Object.entries(EXPENSE_KINDS) as [ExpenseKind, string][];
-  readonly statuses = Object.entries(EXPENSE_STATUSES) as [ExpenseStatus, string][];
+  readonly statuses = CURRENT_STATUSES.map(
+    (code) => [code, EXPENSE_STATUSES[code]] as [ExpenseStatus, string],
+  );
   readonly kindLabels = EXPENSE_KINDS;
   readonly statusLabels = EXPENSE_STATUSES;
   readonly tone = expenseTone;

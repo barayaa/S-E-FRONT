@@ -38,7 +38,7 @@ export const EXPENSE_STATUSES: Readonly<Record<ExpenseStatus, string>> = {
   CHECKED: 'Contrôlée',
   COMMITTED: 'Engagée (bon signé)',
   ENDORSED: 'Visée',
-  VALIDATED: 'Validée',
+  VALIDATED: 'Approuvée',
   DELIVERED: 'Service fait',
   LIQUIDATED: 'Facturée',
   PAYMENT_ORDERED: 'Paiement ordonné',
@@ -51,33 +51,27 @@ export const EXPENSE_STATUSES: Readonly<Record<ExpenseStatus, string>> = {
   CANCELLED: 'Annulée',
 };
 
-/** Étapes des trois circuits, dans l'ordre, pour la frise de la fiche. */
+/** États des circuits actuels, pour les filtres (les autres ne restent que dans l'historique). */
+export const CURRENT_STATUSES: readonly ExpenseStatus[] = [
+  'DRAFT',
+  'SUBMITTED',
+  'VALIDATED',
+  'PAID',
+  'DISBURSED',
+  'JUSTIFIED',
+  'CLOSED',
+  'SETTLED',
+  'CANCELLED',
+];
+
+/**
+ * Étapes des trois circuits, dans l'ordre, pour la frise de la fiche. Achat et petite
+ * dépense : demande, approbation, paiement ; l'avance ajoute la justification.
+ */
 export const EXPENSE_STEPS: Readonly<Record<ExpenseKind, readonly ExpenseStatus[]>> = {
-  PURCHASE_ORDER: [
-    'DRAFT',
-    'SUBMITTED',
-    'IMPUTED',
-    'CHECKED',
-    'COMMITTED',
-    'ENDORSED',
-    'VALIDATED',
-    'DELIVERED',
-    'LIQUIDATED',
-    'PAYMENT_ORDERED',
-    'PAID',
-  ],
-  PETTY: ['DRAFT', 'SUBMITTED', 'IMPUTED', 'VALIDATED', 'DISBURSED', 'JUSTIFIED', 'CLOSED'],
-  ADVANCE: [
-    'DRAFT',
-    'SUBMITTED',
-    'IMPUTED',
-    'CHECKED',
-    'VALIDATED',
-    'DISBURSED',
-    'JUSTIFIED',
-    'CHECKED_JUSTIFICATION',
-    'SETTLED',
-  ],
+  PURCHASE_ORDER: ['DRAFT', 'SUBMITTED', 'VALIDATED', 'PAID'],
+  PETTY: ['DRAFT', 'SUBMITTED', 'VALIDATED', 'CLOSED'],
+  ADVANCE: ['DRAFT', 'SUBMITTED', 'VALIDATED', 'DISBURSED', 'JUSTIFIED', 'SETTLED'],
 };
 
 /** Actions renvoyées par le serveur, avec leur libellé de bouton. */
@@ -85,15 +79,7 @@ export type ExpenseAction =
   | 'update'
   | 'submit'
   | 'cancel'
-  | 'impute'
-  | 'check'
-  | 'purchase-order'
-  | 'sign-po'
-  | 'endorse'
   | 'validate'
-  | 'delivery'
-  | 'invoice'
-  | 'order-payment'
   | 'pay'
   | 'disburse'
   | 'justify'
@@ -105,21 +91,37 @@ export const ACTION_LABELS: Readonly<Record<ExpenseAction, string>> = {
   update: 'Modifier la demande',
   submit: 'Soumettre',
   cancel: 'Annuler la demande',
-  impute: 'Imputer',
-  check: 'Contrôle financier',
-  'purchase-order': 'Préparer le bon de commande',
-  'sign-po': 'Signer le bon de commande',
-  endorse: 'Viser',
-  validate: 'Valider la dépense',
-  delivery: 'Constater le service fait',
-  invoice: 'Enregistrer la facture',
-  'order-payment': 'Ordonner le paiement',
+  validate: 'Approuver',
   pay: 'Payer',
-  disburse: 'Décaisser',
+  disburse: 'Payer',
   justify: 'Déposer les pièces',
   'check-justification': 'Contrôler les pièces',
   settle: 'Solder l’avance',
   reject: 'Rejeter',
+};
+
+/** Libellé des événements de la trace (l'action, plus parlante que l'état d'arrivée). */
+export const EVENT_LABELS: Readonly<Record<string, string>> = {
+  CREATED: 'Demande créée',
+  UPDATED: 'Demande modifiée',
+  SUBMITTED: 'Soumise',
+  CANCELLED: 'Annulée',
+  VALIDATED: 'Approuvée',
+  PAID: 'Payée',
+  DISBURSED: 'Avance décaissée',
+  JUSTIFIED: 'Pièces déposées',
+  JUSTIFICATION_CHECKED: 'Pièces contrôlées',
+  JUSTIFICATION_REJECTED: 'Pièces à reprendre',
+  SETTLED: 'Avance soldée',
+  REJECTED: 'Rejetée',
+  IMPUTED: 'Imputée',
+  CHECKED: 'Contrôlée',
+  PURCHASE_ORDER_PREPARED: 'Bon de commande préparé',
+  PURCHASE_ORDER_SIGNED: 'Bon de commande signé',
+  ENDORSED: 'Visée',
+  DELIVERED: 'Service fait',
+  LIQUIDATED: 'Facturée',
+  PAYMENT_ORDERED: 'Paiement ordonné',
 };
 
 export interface PurchaseOrder {
@@ -206,6 +208,7 @@ export interface ExpenseInput {
   readonly justification: string;
   readonly estimatedAmount: number;
   readonly quoteDocumentIds: readonly string[];
+  readonly supplierId?: string | null;
 }
 
 /** Exécution d'une ligne budgétaire, dans sa devise. */

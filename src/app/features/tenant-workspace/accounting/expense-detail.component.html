@@ -239,7 +239,7 @@
                 [nzDanger]="code === 'reject' || code === 'cancel'"
                 (click)="choose(code)"
               >
-                {{ labels[code] }}
+                {{ actionLabel(code) }}
               </button>
             }
           </div>
@@ -252,124 +252,6 @@
 
         @if (action(); as code) {
           @switch (code) {
-            @case ('impute') {
-              <form [formGroup]="impute" class="page-stack">
-                <label>
-                  Compte de charge
-                  <select formControlName="accountNumber">
-                    <option value="">Choisir</option>
-                    @for (account of chargeAccounts(); track account.id) {
-                      <option [value]="account.number">
-                        {{ account.number }} · {{ account.label }}
-                      </option>
-                    }
-                  </select>
-                </label>
-                <label>
-                  Fournisseur (facultatif)
-                  <select formControlName="supplierId">
-                    <option value="">—</option>
-                    @for (supplier of suppliers(); track supplier.id) {
-                      <option [value]="supplier.id">{{ supplier.name }}</option>
-                    }
-                  </select>
-                </label>
-                <label>
-                  Montant retenu (facultatif)
-                  <input nz-input type="number" min="1" formControlName="amount" />
-                </label>
-              </form>
-            }
-            @case ('check') {
-              <label class="toggle-line">
-                <input type="checkbox" [formControl]="eligible" />
-                Dépense éligible chez le bailleur, disponible et devis vérifiés
-              </label>
-            }
-            @case ('purchase-order') {
-              <form [formGroup]="order" class="page-stack">
-                <label>
-                  Fournisseur retenu
-                  <select formControlName="supplierId">
-                    <option value="">Choisir</option>
-                    @for (supplier of suppliers(); track supplier.id) {
-                      @if (supplier.active) {
-                        <option [value]="supplier.id">{{ supplier.name }}</option>
-                      }
-                    }
-                  </select>
-                </label>
-                <table class="ledger-table" formArrayName="lines">
-                  <thead>
-                    <tr>
-                      <th>Désignation</th>
-                      <th class="num">Qté</th>
-                      <th class="num">Prix unitaire</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (line of order.controls.lines.controls; track $index; let index = $index) {
-                      <tr [formGroupName]="index">
-                        <td><input nz-input formControlName="label" /></td>
-                        <td><input nz-input type="number" min="0" formControlName="quantity" /></td>
-                        <td><input nz-input type="number" min="0" formControlName="amount" /></td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-                <button nz-button type="button" (click)="addOrderLine()">Ajouter une ligne</button>
-                <p class="muted">
-                  Total du bon : {{ amount(orderTotal()) }} {{ current.currency }}
-                </p>
-              </form>
-            }
-            @case ('delivery') {
-              <form [formGroup]="delivery" class="page-stack">
-                <label>
-                  Reçu le
-                  <input nz-input type="date" binovDate="observed" formControlName="receivedAt" />
-                </label>
-                <label>
-                  Observation
-                  <input
-                    nz-input
-                    formControlName="note"
-                    placeholder="Ex. 200 sacs reçus en bon état"
-                  />
-                </label>
-              </form>
-              <binov-evidence-field
-                label="Bon de livraison ou PV de réception"
-                relatedType="EXPENSE_DELIVERY"
-                [projectId]="current.projectId"
-                [(ids)]="documents"
-              />
-            }
-            @case ('invoice') {
-              <form [formGroup]="invoice" class="page-stack">
-                <label>
-                  Numéro de facture
-                  <input nz-input formControlName="supplierInvoiceNumber" />
-                </label>
-                <label>
-                  Date
-                  <input nz-input type="date" binovDate="past" formControlName="invoiceDate" />
-                </label>
-                <label>
-                  Montant
-                  <input nz-input type="number" min="1" formControlName="amount" />
-                </label>
-              </form>
-              <binov-evidence-field
-                label="Facture"
-                relatedType="EXPENSE_INVOICE"
-                [projectId]="current.projectId"
-                [(ids)]="documents"
-              />
-              <p class="muted">
-                Un écart de plus de la tolérance avec le bon de commande est refusé.
-              </p>
-            }
             @case ('pay') {
               <ng-container *ngTemplateOutlet="paymentForm" />
             }
@@ -466,13 +348,44 @@
               [nzLoading]="busy()"
               (click)="send()"
             >
-              {{ labels[code] }}
+              {{ actionLabel(code) }}
             </button>
           </div>
         }
 
         <ng-template #paymentForm>
           <form [formGroup]="payment" class="page-stack">
+            @if (current.kind !== 'ADVANCE') {
+              <label>
+                Compte de charge
+                <select formControlName="accountNumber">
+                  <option value="">Choisir</option>
+                  @for (account of chargeAccounts(); track account.id) {
+                    <option [value]="account.number">
+                      {{ account.number }} · {{ account.label }}
+                    </option>
+                  }
+                </select>
+              </label>
+            }
+            @if (current.kind === 'PURCHASE_ORDER') {
+              <label>
+                N° de facture du fournisseur
+                <input
+                  nz-input
+                  formControlName="supplierInvoiceNumber"
+                  placeholder="Ex. FAC-0457"
+                />
+              </label>
+              <label>
+                Date de la facture
+                <input nz-input type="date" binovDate="past" formControlName="invoiceDate" />
+              </label>
+              <label>
+                Montant de la facture
+                <input nz-input type="number" min="1" formControlName="invoiceAmount" />
+              </label>
+            }
             <label>
               Moyen
               <select formControlName="method">
@@ -503,13 +416,26 @@
               </select>
             </label>
           </form>
+          @if (current.kind === 'PURCHASE_ORDER') {
+            <binov-evidence-field
+              label="Facture du fournisseur"
+              relatedType="EXPENSE_INVOICE"
+              [projectId]="current.projectId"
+              [(ids)]="invoiceDocuments"
+            />
+          }
           <binov-evidence-field
             label="Preuve (avis de virement, reçu signé)"
             relatedType="EXPENSE_PAYMENT"
             [projectId]="current.projectId"
             [(ids)]="documents"
           />
-          <p class="muted">Le compte choisi doit avoir le solde suffisant.</p>
+          <p class="muted">
+            Le compte choisi doit avoir le solde suffisant.
+            @if (current.kind === 'PURCHASE_ORDER') {
+              Une facture qui s’écarte trop du bon de commande est refusée.
+            }
+          </p>
         </ng-template>
       </section>
     </div>

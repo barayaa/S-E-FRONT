@@ -25,6 +25,7 @@ import {
   type Expense,
   type ExpenseKind,
   type FinanceSettings,
+  type Supplier,
 } from './expenses-api.model';
 import { ExpensesApiService } from './expenses-api.service';
 
@@ -71,6 +72,7 @@ export class ExpenseFormComponent {
   readonly lines = signal<readonly BudgetLineExecution[]>([]);
   readonly settings = signal<FinanceSettings | null>(null);
   readonly quotes = signal<string[]>([]);
+  readonly suppliers = signal<readonly Supplier[]>([]);
   readonly saving = signal(false);
   readonly error = signal('');
 
@@ -90,6 +92,8 @@ export class ExpenseFormComponent {
       validators: [Validators.maxLength(5000)],
     }),
     estimatedAmount: new FormControl<number | null>(null, [Validators.required, Validators.min(1)]),
+    /** Achat : le bon de commande est émis à son nom dès l'approbation. */
+    supplierId: new FormControl('', { nonNullable: true }),
   });
 
   /**
@@ -130,6 +134,10 @@ export class ExpenseFormComponent {
   });
 
   constructor() {
+    this.api.suppliers().subscribe({
+      next: (suppliers) => this.suppliers.set(suppliers.filter((item) => item.active)),
+      error: () => this.suppliers.set([]),
+    });
     this.api.settings().subscribe({
       next: (settings) => this.settings.set(settings),
       error: () => this.settings.set(null),
@@ -167,6 +175,7 @@ export class ExpenseFormComponent {
           object: expense.object,
           justification: expense.justification ?? '',
           estimatedAmount: expense.estimatedAmount,
+          supplierId: expense.supplierId ?? '',
         });
         this.form.controls.kind.disable();
         this.form.controls.projectId.disable();
@@ -183,12 +192,17 @@ export class ExpenseFormComponent {
     }
 
     const value = this.form.getRawValue();
+    if (value.kind === 'PURCHASE_ORDER' && !value.supplierId) {
+      this.error.set('Choisissez le fournisseur : le bon de commande sera émis à son nom.');
+      return;
+    }
     const input = {
       budgetLineId: value.budgetLineId,
       object: value.object.trim(),
       justification: value.justification.trim(),
       estimatedAmount: value.estimatedAmount ?? 0,
       quoteDocumentIds: this.quotes(),
+      supplierId: value.kind === 'PURCHASE_ORDER' ? value.supplierId || null : null,
     };
     const existing = this.existing();
     const request$ = existing
