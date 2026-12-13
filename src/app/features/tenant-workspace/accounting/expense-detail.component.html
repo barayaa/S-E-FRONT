@@ -264,6 +264,7 @@
                   <thead>
                     <tr>
                       <th>Pièce</th>
+                      <th>Compte</th>
                       <th class="num">Montant</th>
                     </tr>
                   </thead>
@@ -280,6 +281,16 @@
                             formControlName="label"
                             placeholder="Ex. Hébergement 3 nuits"
                           />
+                        </td>
+                        <td>
+                          <select formControlName="accountNumber" aria-label="Compte de charge">
+                            <option value="">Choisir</option>
+                            @for (account of chargeAccounts(); track account.id) {
+                              <option [value]="account.number">
+                                {{ account.number }} · {{ account.label }}
+                              </option>
+                            }
+                          </select>
                         </td>
                         <td><input nz-input type="number" min="0" formControlName="amount" /></td>
                       </tr>

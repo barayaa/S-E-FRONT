@@ -396,8 +396,8 @@ export class ExpenseDetailComponent {
           accountNumber: line.accountNumber || null,
           documentId: documents[index] ?? null,
         }));
-        if (lines.some((line) => !line.label || !line.amount))
-          return this.incomplete('Chaque pièce a un libellé et un montant.');
+        if (lines.some((line) => !line.label || !line.amount || !line.accountNumber))
+          return this.incomplete('Chaque pièce a un libellé, un compte de charge et un montant.');
         return { lines, returnedAmount: this.justification.controls.returnedAmount.value ?? 0 };
       }
       default:
