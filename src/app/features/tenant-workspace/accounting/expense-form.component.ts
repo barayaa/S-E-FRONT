@@ -10,6 +10,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { map } from 'rxjs';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { ApiError } from '../../../core/models/api-response';
@@ -91,9 +92,16 @@ export class ExpenseFormComponent {
     estimatedAmount: new FormControl<number | null>(null, [Validators.required, Validators.min(1)]),
   });
 
-  private readonly values = toSignal(this.form.valueChanges, {
-    initialValue: this.form.getRawValue(),
-  });
+  /**
+   * Valeurs brutes : en modification, le circuit et le projet sont désactivés, et
+   * `valueChanges` les omettrait (champ Devis masqué, lignes budgétaires vidées).
+   */
+  private readonly values = toSignal(
+    this.form.valueChanges.pipe(map(() => this.form.getRawValue())),
+    {
+      initialValue: this.form.getRawValue(),
+    },
+  );
 
   readonly kind = computed(() => this.values().kind ?? 'PURCHASE_ORDER');
   readonly projectId = computed(() => this.values().projectId ?? '');
