@@ -61,6 +61,17 @@
         </select>
       </label>
       <label class="wide">
+        Activité du projet (facultatif)
+        <select formControlName="activityId">
+          <option value="">Aucune (fonctionnement)</option>
+          @for (activity of activities(); track activity.id) {
+            <option [value]="activity.id">
+              {{ activity.code ? activity.code + ' · ' : '' }}{{ activity.name }}
+            </option>
+          }
+        </select>
+      </label>
+      <label class="wide">
         Objet
         <input
           nz-input

@@ -149,6 +149,7 @@ export interface Expense {
   readonly status: ExpenseStatus;
   readonly requestedBy: string;
   readonly supplierId: string | null;
+  readonly activityId: string | null;
   readonly supplierName: string | null;
   readonly accountNumber: string | null;
   readonly quoteDocumentIds: readonly string[];
@@ -209,6 +210,7 @@ export interface ExpenseInput {
   readonly estimatedAmount: number;
   readonly quoteDocumentIds: readonly string[];
   readonly supplierId?: string | null;
+  readonly activityId?: string | null;
 }
 
 /** Exécution d'une ligne budgétaire, dans sa devise. */

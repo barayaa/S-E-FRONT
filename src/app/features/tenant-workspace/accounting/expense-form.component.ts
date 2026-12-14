@@ -16,6 +16,8 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { ApiError } from '../../../core/models/api-response';
 import { TenantWorkspaceContext } from '../../../core/services/tenant-workspace-context';
 import { ProjectStore } from '../projects/project.store';
+import type { Activity } from '../projects/details/project-details.model';
+import { ProjectDetailsService } from '../projects/details/project-details.service';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { EvidenceFieldComponent } from '../documents/evidence-field.component';
 import { amount } from './accounting-format';
@@ -54,6 +56,7 @@ const BASE = '/tenant-workspace/modules/M11';
 export class ExpenseFormComponent {
   readonly context = inject(TenantWorkspaceContext);
   private readonly api = inject(ExpensesApiService);
+  private readonly projects = inject(ProjectDetailsService);
   /** Charge le portefeuille : les listes de projets en dépendent, même en lien direct. */
   private readonly portfolio = inject(ProjectStore);
   private readonly route = inject(ActivatedRoute);
@@ -73,6 +76,8 @@ export class ExpenseFormComponent {
   readonly settings = signal<FinanceSettings | null>(null);
   readonly quotes = signal<string[]>([]);
   readonly suppliers = signal<readonly Supplier[]>([]);
+  /** Activités du projet : la dépense s'y rattache pour le suivi par activité. */
+  readonly activities = signal<readonly Activity[]>([]);
   readonly saving = signal(false);
   readonly error = signal('');
 
@@ -94,6 +99,7 @@ export class ExpenseFormComponent {
     estimatedAmount: new FormControl<number | null>(null, [Validators.required, Validators.min(1)]),
     /** Achat : le bon de commande est émis à son nom dès l'approbation. */
     supplierId: new FormControl('', { nonNullable: true }),
+    activityId: new FormControl('', { nonNullable: true }),
   });
 
   /**
@@ -155,8 +161,13 @@ export class ExpenseFormComponent {
   private loadLines(projectId: string): void {
     if (!projectId) {
       this.lines.set([]);
+      this.activities.set([]);
       return;
     }
+    this.projects.getActivities(projectId).subscribe({
+      next: (activities) => this.activities.set(activities),
+      error: () => this.activities.set([]),
+    });
     this.api.budgetExecution(projectId).subscribe({
       next: (lines) => this.lines.set(lines),
       error: (error: unknown) => this.error.set(ApiError.from(error).message),
@@ -176,6 +187,7 @@ export class ExpenseFormComponent {
           justification: expense.justification ?? '',
           estimatedAmount: expense.estimatedAmount,
           supplierId: expense.supplierId ?? '',
+          activityId: expense.activityId ?? '',
         });
         this.form.controls.kind.disable();
         this.form.controls.projectId.disable();
@@ -203,6 +215,7 @@ export class ExpenseFormComponent {
       estimatedAmount: value.estimatedAmount ?? 0,
       quoteDocumentIds: this.quotes(),
       supplierId: value.kind === 'PURCHASE_ORDER' ? value.supplierId || null : null,
+      activityId: value.activityId || null,
     };
     const existing = this.existing();
     const request$ = existing
