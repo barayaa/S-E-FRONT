@@ -68,6 +68,12 @@ export class FundingPartnersComponent {
   readonly typeOptions = computed(() => Object.entries(PARTNER_TYPES[this.kind()]));
 
   readonly query = signal('');
+  readonly view = signal<'cards' | 'table'>(
+    (localStorage.getItem('binov.partners.view') as 'cards' | 'table' | null) ?? 'cards',
+  );
+  private readonly rememberView = effect(() =>
+    localStorage.setItem('binov.partners.view', this.view()),
+  );
 
   readonly visible = computed(() => {
     const term = this.query().trim().toLowerCase();
