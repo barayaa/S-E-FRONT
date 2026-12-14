@@ -110,6 +110,33 @@ export class DonorAgreementsComponent {
     to: new FormControl(today(), { nonNullable: true }),
   });
 
+  /** Total reçu sur les tranches de la convention. */
+  receivedTotal(agreement: {
+    readonly tranches: readonly { readonly receivedAmount: number | null }[];
+  }): number {
+    return agreement.tranches.reduce((sum, tranche) => sum + (tranche.receivedAmount ?? 0), 0);
+  }
+
+  /** Part de la convention déjà reçue, en pourcentage entier. */
+  receivedRate(agreement: {
+    readonly amount: number;
+    readonly tranches: readonly { readonly receivedAmount: number | null }[];
+  }): number {
+    return agreement.amount > 0
+      ? Math.min(100, Math.round((this.receivedTotal(agreement) / agreement.amount) * 100))
+      : 0;
+  }
+
+  /** Dépenses justifiées rapportées aux fonds reçus, à une décimale. */
+  justifiedRate(statement: {
+    readonly received: number;
+    readonly justifiedExpenses: number;
+  }): number {
+    return statement.received > 0
+      ? Math.min(100, Math.round((statement.justifiedExpenses / statement.received) * 1000) / 10)
+      : 0;
+  }
+
   constructor() {
     if (this.canCreate()) {
       this.api.donors().subscribe({

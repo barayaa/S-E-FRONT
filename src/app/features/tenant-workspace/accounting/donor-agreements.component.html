@@ -150,10 +150,22 @@
 </section>
 
 @if (selected(); as agreement) {
-  <section class="surface no-print">
-    <h3>Tranches · {{ agreement.reference }}</h3>
+  <section class="surface surface--flush no-print">
+    <div class="section-head">
+      <div>
+        <h3>Tranches · {{ agreement.reference }}</h3>
+        <p>
+          {{ agreement.donorName }} · {{ amount(receivedTotal(agreement)) }} reçus sur
+          {{ amount(agreement.amount) }} {{ agreement.currency }}
+        </p>
+      </div>
+      <div class="meter" [attr.aria-label]="'Fonds reçus : ' + receivedRate(agreement) + ' %'">
+        <span class="meter-bar"><span [style.width.%]="receivedRate(agreement)"></span></span>
+        <strong>{{ receivedRate(agreement) }} %</strong>
+      </div>
+    </div>
     @if (agreement.eligibilityRules) {
-      <p class="muted">Éligibilité : {{ agreement.eligibilityRules }}</p>
+      <p class="muted table-hint">Éligibilité : {{ agreement.eligibilityRules }}</p>
     }
     <table class="ledger-table">
       <thead>
@@ -227,33 +239,62 @@
   </section>
 
   @if (funds(); as statement) {
-    <section class="surface no-print">
-      <h3>Situation des fonds au {{ statement.asOf | displayDate: context.dateFormat() }}</h3>
-      <div class="kpi-row">
+    <section class="surface no-print funds">
+      <div class="section-head">
         <div>
+          <h3>Situation des fonds</h3>
+          <p>
+            Au {{ statement.asOf | displayDate: context.dateFormat() }} · {{ statement.currency }}
+          </p>
+        </div>
+        @if (statement.consistent) {
+          <binov-status-badge label="Cohérent" tone="success" />
+        } @else {
+          <binov-status-badge label="Écart à corriger" tone="danger" />
+        }
+      </div>
+
+      <div class="funds-grid">
+        <div class="funds-tile">
           <span>Reçu du bailleur</span>
           <strong>{{ amount(statement.received) }}</strong>
+          <em>Tranches encaissées</em>
         </div>
-        <div>
+        <div class="funds-tile">
           <span>Dépenses justifiées</span>
           <strong>{{ amount(statement.justifiedExpenses) }}</strong>
+          <em>{{ justifiedRate(statement) }} % des fonds reçus</em>
         </div>
-        <div>
+        <div class="funds-tile is-accent">
           <span>Solde à justifier</span>
           <strong>{{ amount(statement.balance) }}</strong>
+          <em>Reçu − dépenses justifiées</em>
         </div>
-        <div>
-          <span>Trésorerie du projet (banque + caisse)</span>
+        <div class="funds-tile">
+          <span>Trésorerie du projet</span>
           <strong>{{ amount(statement.treasury) }}</strong>
+          <em>Banque {{ amount(statement.bank) }} · Caisse {{ amount(statement.cash) }}</em>
         </div>
       </div>
+
+      <div class="funds-progress">
+        <div class="funds-progress-label">
+          <span>Taux de justification</span>
+          <strong>{{ justifiedRate(statement) }} %</strong>
+        </div>
+        <span class="meter-bar is-large">
+          <span [style.width.%]="justifiedRate(statement)"></span>
+        </span>
+      </div>
+
       @if (statement.consistent) {
-        <p class="balance-ok">Cohérent : le solde à justifier est bien en banque et en caisse.</p>
+        <p class="funds-note is-ok">
+          Le solde à justifier se retrouve exactement en banque et en caisse.
+        </p>
       } @else {
-        <p class="balance-gap">
-          Incohérence de {{ amount(statement.balance - statement.treasury) }}
-          {{ statement.currency }} : une opération manque ou est mal imputée (projet, bailleur). À
-          corriger avant tout rapport.
+        <p class="funds-note is-gap">
+          Écart de {{ amount(statement.balance - statement.treasury) }} {{ statement.currency }} :
+          une opération manque ou est mal imputée (projet, bailleur). À corriger avant tout rapport.
         </p>
       }
     </section>

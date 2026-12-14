@@ -271,3 +271,171 @@
   height: 38px;
   border-radius: 8px;
 }
+
+// En-tête de section : titre (et sous-titre) à gauche, actions ou état à droite.
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 16px;
+
+  h3 {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 650;
+    color: var(--binov-text);
+  }
+
+  p {
+    margin: 3px 0 0;
+    font-size: 12.5px;
+    color: var(--binov-text-secondary);
+  }
+}
+
+// Cartes « flush » : le tableau va jusqu'aux bords, jamais le texte ni les boutons.
+.surface--flush {
+  > .section-head {
+    margin: 0;
+    padding: 18px 22px 14px;
+  }
+
+  > .table-hint,
+  > p.muted {
+    margin: 0;
+    padding: 12px 22px 16px;
+  }
+
+  > .section-head + .table-hint,
+  > .section-head + p.muted {
+    padding-top: 0;
+  }
+
+  > form.filters {
+    padding: 0 22px 16px;
+  }
+}
+
+// Jauge horizontale (fonds reçus, taux de justification).
+.meter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 200px;
+
+  strong {
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--binov-text);
+  }
+}
+
+.meter-bar {
+  position: relative;
+  flex: 1;
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e8eef7;
+
+  > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #1f5fd6, #3b82f6);
+    transition: width 0.3s ease;
+  }
+
+  &.is-large {
+    height: 10px;
+  }
+}
+
+// Situation des fonds d'une convention.
+.funds {
+  .funds-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+  }
+
+  .funds-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px 18px;
+    border: 1px solid var(--binov-border);
+    border-radius: 12px;
+    background: #f8fafd;
+
+    span {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--binov-text-secondary);
+    }
+
+    strong {
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      color: var(--binov-text);
+    }
+
+    em {
+      font-size: 12px;
+      font-style: normal;
+      color: var(--binov-text-secondary);
+    }
+
+    &.is-accent {
+      border-color: #c9d8f3;
+      background: #eef4ff;
+
+      strong {
+        color: #1f5fd6;
+      }
+    }
+  }
+
+  .funds-progress {
+    display: grid;
+    gap: 8px;
+    margin-top: 18px;
+  }
+
+  .funds-progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    color: var(--binov-text-secondary);
+
+    strong {
+      font-variant-numeric: tabular-nums;
+      color: var(--binov-text);
+    }
+  }
+
+  .funds-note {
+    margin: 16px 0 0;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+
+    &.is-ok {
+      background: #ecfdf3;
+      color: #166534;
+    }
+
+    &.is-gap {
+      background: #fef2f2;
+      color: #b91c1c;
+    }
+  }
+}
