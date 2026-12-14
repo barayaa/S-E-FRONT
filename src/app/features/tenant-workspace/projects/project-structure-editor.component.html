@@ -93,6 +93,12 @@
                 >Reste à allouer aux sous-éléments : {{ money(row.rest) }}</span
               >
             }
+            @if (parentOf(row.node); as parent) {
+              <span class="envelope" [class.over]="rest(parent) < 0">
+                Enveloppe de {{ parent.code }} : {{ money(parent.budget) }} · reste
+                {{ money(rest(parent)) }}
+              </span>
+            }
             @if (row.node.level === 'axis') {
               <button type="button" class="link" (click)="add('component', row.node.id)">
                 Ajouter une composante

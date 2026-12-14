@@ -100,6 +100,16 @@
         <input nz-input type="date" formControlName="baselineDate" />
         <small>La date de cette valeur, en général le démarrage du projet.</small>
       </label>
+      @if (!id && projectPeriod(); as period) {
+        <label class="span-2 target-field">
+          Cible finale à atteindre
+          <input nz-input type="number" [formControl]="finalTarget" placeholder="Ex. 500" />
+          <small>
+            Ce qu’on doit avoir atteint à la fin du projet ({{ period.start }} → {{ period.end }}).
+            Les cibles par année se répartissent ensuite dans l’onglet « Cibles ».
+          </small>
+        </label>
+      }
       <label class="span-2">
         Sens d’évolution souhaité
         <select formControlName="direction">

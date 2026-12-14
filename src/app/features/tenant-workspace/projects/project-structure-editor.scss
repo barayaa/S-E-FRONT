@@ -176,3 +176,14 @@
     grid-template-columns: 1fr;
   }
 }
+.envelope {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #eef4ff;
+  color: #1e40af;
+
+  &.over {
+    background: #fee2e2;
+    color: #b91c1c;
+  }
+}

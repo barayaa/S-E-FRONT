@@ -37,7 +37,17 @@
         Sous-composante
         <select class="field-select" formControlName="subcomponentId">
           @for (subcomponent of subcomponents(); track subcomponent.id) {
-            <option [value]="subcomponent.id">{{ subcomponent.title }}</option>
+            <option [value]="subcomponent.id">
+              {{ subcomponent.title
+              }}{{
+                subcomponent.budget
+                  ? ' — ' +
+                    (subcomponent.budget | number: '1.0-0' : 'fr') +
+                    ' ' +
+                    project().currency
+                  : ''
+              }}
+            </option>
           }
         </select>
       </label>
@@ -83,11 +93,38 @@
       <label class="span-2">
         Budget prévu ({{ project().currency }})
         <input nz-input type="number" min="0" formControlName="plannedBudget" />
-        @if (availableBudget() !== null) {
-          <small>
-            Disponible sur la sous-composante :
-            {{ availableBudget() | currency: project().currency : 'code' : '1.0-0' : 'fr' }}
-          </small>
+        @if (envelope(); as env) {
+          <span class="envelope-card" [class.over]="env.overBy > 0">
+            <span class="env-title">{{ env.code }} · {{ env.title }}</span>
+            <span class="env-figures">
+              <span
+                >Alloué <b>{{ env.budget | number: '1.0-0' : 'fr' }}</b></span
+              >
+              <span
+                >Déjà réparti <b>{{ env.used | number: '1.0-0' : 'fr' }}</b></span
+              >
+              <span
+                >Disponible <b>{{ env.available | number: '1.0-0' : 'fr' }}</b></span
+              >
+            </span>
+            <span class="env-bar"
+              ><span class="used" [style.width.%]="env.usedPct"></span
+              ><span class="this" [style.width.%]="env.thisPct"></span
+            ></span>
+            @if (env.overBy > 0) {
+              <span class="env-warn"
+                >Dépasse l’enveloppe de {{ env.overBy | number: '1.0-0' : 'fr' }}
+                {{ project().currency }}.</span
+              >
+            }
+            @if (env.component) {
+              <span class="env-parent"
+                >Composante {{ env.component.code }} :
+                {{ env.component.budget | number: '1.0-0' : 'fr' }} {{ project().currency }} au
+                total</span
+              >
+            }
+          </span>
         }
       </label>
       <label>

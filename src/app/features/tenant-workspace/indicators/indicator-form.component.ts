@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { catchError, map, of, switchMap } from 'rxjs';
 import { INTERVENTION_TYPES } from '../beneficiaries/beneficiary-api.model';
 import type { Activity } from '../projects/details/project-details.model';
 import { ProjectDetailsService } from '../projects/details/project-details.service';
@@ -162,13 +163,44 @@ export class IndicatorFormComponent {
     });
   }
 
+  /** Cible finale saisie à la création ; hors du formulaire pour ne pas l'envoyer avec la fiche. */
+  readonly finalTarget = new FormControl<number | null>(null);
+
+  readonly projectPeriod = computed(() => {
+    const project = this.context.activeProject();
+    return project?.startDate && project.endDate
+      ? { start: project.startDate, end: project.endDate }
+      : null;
+  });
+
   save(): void {
     this.form.markAllAsTouched();
     const projectId = this.context.activeProject()?.id;
     if (this.form.invalid || this.saving() || (!this.id && !projectId)) return;
 
     const input: IndicatorInput = this.form.getRawValue();
-    const request$ = this.id ? this.api.update(this.id, input) : this.api.create(projectId!, input);
+    const target = this.finalTarget.value;
+    const period = this.projectPeriod();
+    const request$ = this.id
+      ? this.api.update(this.id, input)
+      : this.api.create(projectId!, input).pipe(
+          // La fiche est créée d'abord ; un échec de la cible ne l'annule pas.
+          switchMap((indicator) =>
+            target == null || !period
+              ? of(indicator)
+              : this.api
+                  .createTarget(indicator.id, {
+                    periodType: 'PROJECT',
+                    periodStart: period.start,
+                    periodEnd: period.end,
+                    targetValue: target,
+                  })
+                  .pipe(
+                    map(() => indicator),
+                    catchError(() => of(indicator)),
+                  ),
+          ),
+        );
 
     this.saving.set(true);
     this.error.set('');

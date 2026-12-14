@@ -48,6 +48,11 @@ export class ProjectStructureEditorComponent {
   money(value: number): string {
     return `${new Intl.NumberFormat('fr', { maximumFractionDigits: 2 }).format(value)} ${this.currency()}`;
   }
+  /** Parent budgété d'un élément : son enveloppe, pour ne pas se perdre en saisissant. */
+  parentOf(node: StructureNode): StructureNode | null {
+    const parent = node.parentId ? this.nodes().find((item) => item.id === node.parentId) : null;
+    return parent && parent.budget > 0 ? parent : null;
+  }
   rest(node: StructureNode): number {
     return node.budget - structureAllocated(this.nodes(), node.id);
   }

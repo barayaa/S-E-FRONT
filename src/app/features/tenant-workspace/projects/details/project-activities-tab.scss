@@ -150,3 +150,61 @@
   font-size: 11px;
   color: #64748b;
 }
+
+.envelope-card {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid #dbe7fb;
+  border-radius: 10px;
+  background: #f5f9ff;
+  font-size: 12px;
+  font-weight: 400;
+  color: #334155;
+
+  &.over {
+    border-color: #fecaca;
+    background: #fef2f2;
+  }
+
+  .env-title {
+    font-weight: 700;
+    color: #0f1f38;
+  }
+
+  .env-figures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+
+    b {
+      color: #0f1f38;
+    }
+  }
+
+  .env-bar {
+    display: flex;
+    height: 7px;
+    border-radius: 99px;
+    background: #e2e8f0;
+    overflow: hidden;
+
+    .used {
+      background: #94a3b8;
+    }
+
+    .this {
+      background: #1f5fd6;
+    }
+  }
+
+  .env-warn {
+    font-weight: 600;
+    color: #b91c1c;
+  }
+
+  .env-parent {
+    color: #64748b;
+  }
+}

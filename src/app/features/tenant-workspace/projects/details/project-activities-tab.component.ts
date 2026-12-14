@@ -73,7 +73,11 @@ export class ProjectActivitiesTabComponent {
       .filter((node) => node.level === 'subcomponent')
       .map((node) => {
         const parent = structure.find((item) => item.id === node.parentId);
-        return { id: node.id, title: `${parent?.code ?? ''} ${node.code} · ${node.title}`.trim() };
+        return {
+          id: node.id,
+          title: `${parent?.code ?? ''} ${node.code} · ${node.title}`.trim(),
+          budget: node.budget ?? 0,
+        };
       });
   });
 
@@ -126,12 +130,42 @@ export class ProjectActivitiesTabComponent {
     return node.budget - allocated;
   });
 
+  /** Enveloppe de la sous-composante choisie, et part de l'activité en cours de saisie. */
+  readonly plannedValue = signal<number | null>(null);
+
+  readonly envelope = computed(() => {
+    const structure = this.project().structure;
+    const node = structure.find((item) => item.id === this.selectedSubcomponentId());
+    if (!node?.budget) return null;
+    const editingId = this.editing()?.id;
+    const used = this.activities()
+      .filter((item) => item.subcomponentId === node.id && item.id !== editingId)
+      .reduce((sum, item) => sum + (item.plannedBudgetAmount ?? 0), 0);
+    const mine = Math.max(0, this.plannedValue() ?? 0);
+    const parent = structure.find((item) => item.id === node.parentId);
+    const pct = (value: number) => Math.max(0, Math.min(100, (value / node.budget) * 100));
+    return {
+      code: node.code,
+      title: node.title,
+      budget: node.budget,
+      used,
+      available: node.budget - used,
+      usedPct: pct(used),
+      thisPct: Math.max(0, Math.min(100 - pct(used), pct(mine))),
+      overBy: Math.max(0, used + mine - node.budget),
+      component: parent?.budget ? { code: parent.code, budget: parent.budget } : null,
+    };
+  });
+
   constructor() {
     effect(() => {
       const projectId = this.project().id;
       untracked(() => this.load(projectId));
     });
 
+    this.form.controls.plannedBudget.valueChanges.subscribe((value) =>
+      this.plannedValue.set(value),
+    );
     this.form.controls.subcomponentId.valueChanges.subscribe((id) =>
       this.selectedSubcomponentId.set(id),
     );

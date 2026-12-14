@@ -161,11 +161,16 @@
               correcting() ? 'Corriger la mesure rejetée' : 'Nouvelle mesure'
             }}</strong>
             <p class="form-help">
-              Une mesure, c’est ce qui a été <strong>réellement obtenu</strong> sur une période
-              écoulée (ex. 180 producteurs servis du 01/01 au 31/03). Elle est validée par un autre
-              responsable avant de compter. L’objectif à atteindre se saisit dans l’onglet « Cibles
-              ».
+              Ce qui a été <strong>réellement obtenu</strong> sur une période (ex. 180 producteurs
+              servis du 01/01 au 31/03). Un autre responsable la valide avant qu’elle compte.
             </p>
+            <p class="step wide"><span>1</span> Période observée</p>
+            <label
+              >Du * <input nz-input type="date" binovDate="observed" formControlName="periodStart"
+            /></label>
+            <label>Au * <input nz-input type="date" binovDate formControlName="periodEnd" /></label>
+
+            <p class="step wide"><span>2</span> Ce qui a été obtenu</p>
             @switch (measureType()) {
               @case ('QUALITATIVE') {
                 <label class="wide">
@@ -174,65 +179,100 @@
                 </label>
               }
               @case ('QUANTITATIVE') {
-                <label>Valeur * <input nz-input type="number" formControlName="value" /></label>
+                <label
+                  >Nombre obtenu ({{ item.unit }}) *
+                  <input nz-input type="number" formControlName="value"
+                /></label>
               }
               @default {
-                <label>
-                  Numérateur
-                  <input nz-input type="number" formControlName="numerator" />
-                </label>
-                <label>
-                  Dénominateur
-                  <input nz-input type="number" min="0" formControlName="denominator" />
-                </label>
-                <label>
-                  ou valeur{{ measureType() === 'PERCENTAGE' ? ' (%)' : '' }}
-                  <input nz-input type="number" formControlName="value" />
-                </label>
-                <p class="hint wide">
-                  Avec un numérateur et un dénominateur, le serveur calcule la valeur
-                  {{ measureType() === 'PERCENTAGE' ? '(× 100)' : '' }} et garde la fraction.
+                <div class="ratio-mode wide" role="group" aria-label="Mode de saisie">
+                  <button
+                    type="button"
+                    [class.on]="ratioMode() === 'count'"
+                    (click)="setRatioMode('count')"
+                  >
+                    Je compte (ex. 45 sur 120)
+                  </button>
+                  <button
+                    type="button"
+                    [class.on]="ratioMode() === 'direct'"
+                    (click)="setRatioMode('direct')"
+                  >
+                    Je connais déjà le {{ measureType() === 'PERCENTAGE' ? 'pourcentage' : 'taux' }}
+                  </button>
+                </div>
+                @if (ratioMode() === 'count') {
+                  <label>
+                    Nombre atteint ({{ item.unit }}) *
+                    <input nz-input type="number" min="0" formControlName="numerator" />
+                  </label>
+                  <label>
+                    Sur un total de *
+                    <input nz-input type="number" min="0" formControlName="denominator" />
+                  </label>
+                  <p class="ratio-preview">
+                    @if (ratioPreview(); as preview) {
+                      = <strong>{{ preview }}</strong>
+                    } @else {
+                      Le résultat se calcule ici.
+                    }
+                  </p>
+                } @else {
+                  <label>
+                    {{
+                      measureType() === 'PERCENTAGE' ? 'Pourcentage obtenu (%)' : 'Taux obtenu'
+                    }}
+                    *
+                    <input nz-input type="number" formControlName="value" />
+                  </label>
+                }
+              }
+            }
+
+            <details class="more-details wide">
+              <summary>
+                3 · Précisions (facultatif) : zone, source, ventilation, justification
+              </summary>
+              <div class="details-grid">
+                <label
+                  >Zone <input nz-input formControlName="zoneLabel" placeholder="Ex. Niamey"
+                /></label>
+                <label
+                  >Source
+                  <input nz-input formControlName="source" placeholder="Ex. registre, enquête"
+                /></label>
+                @if (disaggregations().length) {
+                  <label>
+                    Ventilation
+                    <select formControlName="disaggregationId">
+                      <option value="">Aucune (mesure globale)</option>
+                      @for (option of disaggregations(); track option.id) {
+                        <option [value]="option.id">{{ option.dimension }}</option>
+                      }
+                    </select>
+                  </label>
+                  @if (selectedDisaggregation(); as dimension) {
+                    <label>
+                      {{ dimension.dimension }}
+                      <select formControlName="disaggregationValue">
+                        @for (value of values(dimension); track value) {
+                          <option [value]="value">{{ value }}</option>
+                        }
+                      </select>
+                    </label>
+                  }
+                }
+                <label class="wide"
+                  >Justification <input nz-input formControlName="justification"
+                /></label>
+              </div>
+              @if (measureForm.controls.disaggregationId.value) {
+                <p class="hint">
+                  Une mesure ventilée détaille une mesure globale : elle n’entre pas dans le total
+                  de l’indicateur. Saisissez aussi la mesure globale de la période.
                 </p>
               }
-            }
-            <label
-              >Du * <input nz-input type="date" binovDate="observed" formControlName="periodStart"
-            /></label>
-            <label>Au * <input nz-input type="date" binovDate formControlName="periodEnd" /></label>
-            <label
-              >Zone <input nz-input formControlName="zoneLabel" placeholder="Ex. Niamey"
-            /></label>
-            <label>Source <input nz-input formControlName="source" /></label>
-            @if (disaggregations().length) {
-              <label>
-                Désagrégation
-                <select formControlName="disaggregationId">
-                  <option value="">Aucune</option>
-                  @for (option of disaggregations(); track option.id) {
-                    <option [value]="option.id">{{ option.dimension }}</option>
-                  }
-                </select>
-              </label>
-              @if (selectedDisaggregation(); as dimension) {
-                <label>
-                  {{ dimension.dimension }}
-                  <select formControlName="disaggregationValue">
-                    @for (value of values(dimension); track value) {
-                      <option [value]="value">{{ value }}</option>
-                    }
-                  </select>
-                </label>
-              }
-            }
-            @if (measureForm.controls.disaggregationId.value) {
-              <p class="hint wide">
-                Une mesure ventilée détaille une mesure globale : elle n’entre pas dans le total de
-                l’indicateur. Saisissez aussi la mesure globale de la période.
-              </p>
-            }
-            <label class="wide"
-              >Justification <input nz-input formControlName="justification"
-            /></label>
+            </details>
             <div class="row-actions">
               @if (correcting()) {
                 <button nz-button type="button" (click)="correcting.set(null); measureForm.reset()">

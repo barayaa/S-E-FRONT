@@ -168,6 +168,26 @@ export class IndicatorViewComponent {
     disaggregationValue: new FormControl('', { nonNullable: true }),
   });
 
+  // Saisie d'une mesure en pourcentage ou en taux ----------------------------------
+  readonly ratioMode = signal<'count' | 'direct'>('count');
+
+  setRatioMode(mode: 'count' | 'direct'): void {
+    this.ratioMode.set(mode);
+    // Un seul mode à la fois : on vide l'autre pour ne pas envoyer de valeurs contradictoires.
+    if (mode === 'count') this.measureForm.patchValue({ value: null });
+    else this.measureForm.patchValue({ numerator: null, denominator: null });
+  }
+
+  ratioPreview(): string | null {
+    const { numerator, denominator } = this.measureForm.getRawValue();
+    if (numerator == null || !denominator) return null;
+    const ratio = Number(numerator) / Number(denominator);
+    if (!Number.isFinite(ratio)) return null;
+    return this.measureType() === 'PERCENTAGE'
+      ? `${this.format(ratio * 100)} %`
+      : this.format(ratio);
+  }
+
   // Plan annuel --------------------------------------------------------------------
   // Une ligne par année du projet. On ne fait que lire et créer des cibles ANNUAL avec
   // l'API existante ; la cible du projet (période la plus large) reste la référence.
@@ -377,14 +397,18 @@ export class IndicatorViewComponent {
 
     const fraction = value.numerator !== null || value.denominator !== null;
     if ((type === 'RATIO' || type === 'PERCENTAGE') && fraction) {
-      if (value.numerator === null) return 'Indiquez le numérateur.';
+      if (value.numerator === null) return 'Indiquez le nombre atteint.';
       if (value.denominator === null || value.denominator <= 0) {
-        return 'Le dénominateur doit être supérieur à zéro.';
+        return 'Le total doit être supérieur à zéro.';
       }
       return '';
     }
 
-    if (value.value === null) return 'Indiquez la valeur mesurée.';
+    if (value.value === null) {
+      return (type === 'RATIO' || type === 'PERCENTAGE') && this.ratioMode() === 'count'
+        ? 'Indiquez le nombre atteint et le total.'
+        : 'Indiquez la valeur mesurée.';
+    }
     if (type === 'PERCENTAGE' && (value.value < 0 || value.value > 100)) {
       return 'Un pourcentage est compris entre 0 et 100.';
     }
