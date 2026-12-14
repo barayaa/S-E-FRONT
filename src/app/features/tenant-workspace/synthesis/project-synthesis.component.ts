@@ -1,3 +1,4 @@
+import { ExecutionSynthesisComponent } from '../home/project-synthesis.component';
 import { localToday } from '../../../shared/utils/local-date';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
@@ -87,6 +88,7 @@ const today = () => localToday();
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ExecutionSynthesisComponent,
     RouterLink,
     NzButtonModule,
     IconComponent,

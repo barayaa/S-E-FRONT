@@ -84,6 +84,10 @@
     }
 
     <!-- Chiffres clés ---------------------------------------------------------------------- -->
+    @if (context.activeProject(); as activeProject) {
+      <binov-execution-synthesis [projectId]="activeProject.id" />
+    }
+
     <section class="stat-strip" aria-label="Chiffres clés">
       @if (canIndicators()) {
         <div class="surface stat accent-blue">

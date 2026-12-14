@@ -31,6 +31,7 @@ import { KpiCardComponent, type KpiTone } from './charts/kpi-card.component';
 import { RiskHeatmapComponent } from './charts/risk-heatmap.component';
 import { StatusDonutComponent, type StatusSlice } from './charts/status-donut.component';
 import { TrendChartComponent } from './charts/trend-chart.component';
+import { ExecutionSynthesisComponent } from './project-synthesis.component';
 import { DashboardApiClient } from './dashboard/dashboard-api.client';
 import type { BudgetView, ProjectDashboard } from './dashboard/project-dashboard.model';
 import { IndicatorAchievementChartComponent } from './indicator-achievement-chart.component';
@@ -81,6 +82,7 @@ interface TabItem {
   selector: 'binov-tenant-workspace-home',
   standalone: true,
   imports: [
+    ExecutionSynthesisComponent,
     NgTemplateOutlet,
     DisplayDatePipe,
     RouterLink,

@@ -396,6 +396,10 @@
           }
         }
       </div>
+
+      @if (context.activeProject(); as activeProject) {
+        <binov-execution-synthesis [projectId]="activeProject.id" />
+      }
     }
   } @else {
     <section class="empty-state">
