@@ -232,47 +232,45 @@ export class HomeComponent {
 
     const { elapsed, physical, indicators, budget } = data.rates;
     const project = this.current();
+    const closed = project?.status === 'completed';
     const out: Card[] = [
-      {
-        icon: 'clock',
-        label: 'Temps écoulé',
-        value: percentText(elapsed),
-        unit: elapsed === null ? '' : '%',
-        caption: project ? deadlineCaption(project.endDate) : '',
-        tone: 'violet',
-        ring: elapsed,
-        marker: null,
-        link: null,
-      },
+      closed
+        ? {
+            icon: 'clock',
+            label: 'Projet clôturé',
+            value: 'Clôturé',
+            unit: '',
+            caption: 'Saisies figées · bilan disponible',
+            tone: 'violet',
+            ring: 100,
+            marker: null,
+            link: null,
+          }
+        : {
+            icon: 'clock',
+            label: 'Temps écoulé',
+            value: percentText(elapsed),
+            unit: elapsed === null ? '' : '%',
+            caption: project ? deadlineCaption(project.endDate) : '',
+            tone: 'violet',
+            ring: elapsed,
+            marker: null,
+            link: null,
+          },
     ];
 
     if (this.canExecution()) {
-      out.push(
-        {
-          icon: 'checklist',
-          label: 'Avancement physique',
-          value: percentText(physical),
-          unit: physical === null ? '' : '%',
-          caption: `${data.activities.completed}/${data.activities.total} activités terminées`,
-          tone: paceTone(physical, elapsed),
-          ring: physical,
-          marker: elapsed,
-          link: null,
-        },
-        {
-          icon: 'alert',
-          label: 'Activités en retard',
-          value: String(data.activities.overdue),
-          unit: '',
-          caption: data.activities.blocked
-            ? `dont ${data.activities.blocked} bloquée(s)`
-            : 'Aucune activité bloquée',
-          tone: data.activities.overdue ? 'danger' : 'success',
-          ring: null,
-          marker: null,
-          link: null,
-        },
-      );
+      out.push({
+        icon: 'checklist',
+        label: 'Avancement physique',
+        value: percentText(physical),
+        unit: physical === null ? '' : '%',
+        caption: `${data.activities.completed}/${data.activities.total} terminées · ${data.activities.overdue ? data.activities.overdue + ' en retard' : 'aucun retard'}`,
+        tone: data.activities.overdue ? 'danger' : paceTone(physical, elapsed),
+        ring: physical,
+        marker: elapsed,
+        link: null,
+      });
     }
 
     if (this.canIndicators()) {
@@ -298,26 +296,12 @@ export class HomeComponent {
         label: 'Exécution budgétaire',
         value: percentText(budget),
         unit: budget === null ? '' : '%',
-        caption: `${compactMoney(spent, currency)} sur ${compactMoney(planned, currency)}`,
+        caption: `${compactMoney(spent, currency)} sur ${compactMoney(planned, currency)}${available !== null ? ' · reste ' + compactMoney(available, currency) : ''}`,
         tone: (budget ?? 0) > 100 ? 'danger' : 'teal',
         ring: budget,
         marker: elapsed,
         link: null,
       });
-
-      if (available !== null) {
-        out.push({
-          icon: 'layers',
-          label: 'Budget disponible',
-          value: compactNumber(available),
-          unit: currency,
-          caption: 'Prévu moins engagé',
-          tone: available < 0 ? 'danger' : 'primary',
-          ring: null,
-          marker: null,
-          link: null,
-        });
-      }
     }
 
     if (data.beneficiaries) {

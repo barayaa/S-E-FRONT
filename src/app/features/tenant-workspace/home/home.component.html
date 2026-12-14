@@ -33,11 +33,15 @@
           <div>
             <dt>Restant</dt>
             <dd>
-              {{ daysLeft(project.endDate) >= 0 ? daysLeft(project.endDate) + ' jours' : 'Échu' }}
+              @if (project.status === 'completed') {
+                Projet clôturé
+              } @else {
+                {{ daysLeft(project.endDate) >= 0 ? daysLeft(project.endDate) + ' jours' : 'Échu' }}
+              }
             </dd>
           </div>
         </dl>
-        @if (pace(); as p) {
+        @if (project.status !== 'completed' && pace(); as p) {
           <span [class]="'pace ' + p.tone" title="Avancement physique comparé au temps écoulé"
             ><binov-icon [name]="p.gap >= 0 ? 'arrowUp' : 'alert'" />{{ p.label }}</span
           >
@@ -104,7 +108,7 @@
       >
         @switch (activeTab()) {
           @case ('summary') {
-            <section class="panel span-2">
+            <section class="panel">
               <header>
                 <span class="ph-icon blue"><binov-icon name="chart" /></span>
                 <div>
@@ -121,6 +125,29 @@
                 />
               }
             </section>
+            @if (canIndicators()) {
+              <section class="panel">
+                <header>
+                  <span class="ph-icon orange"><binov-icon name="target" /></span>
+                  <div>
+                    <h3>Cibles des indicateurs</h3>
+                    <p>Mesures validées face aux cibles</p>
+                  </div>
+                  <button type="button" class="more" (click)="tab.set('results')">Tout voir</button>
+                </header>
+                <div class="scroll">
+                  <binov-indicator-achievement-chart [indicators]="data.indicators" [limit]="6" />
+                </div>
+              </section>
+            } @else {
+              <section class="panel">
+                <header>
+                  <span class="ph-icon green"><binov-icon name="checklist" /></span>
+                  <div><h3>Statut des activités</h3></div>
+                </header>
+                <binov-status-donut [slices]="activitySlices()" caption="activités" />
+              </section>
+            }
             <section class="panel">
               <header>
                 <span class="ph-icon red"><binov-icon name="bell" /></span>
