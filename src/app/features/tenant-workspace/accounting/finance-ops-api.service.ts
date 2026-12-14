@@ -23,6 +23,8 @@ import type {
   TransferInput,
   TreasuryAccount,
   TreasuryAccountInput,
+  FundRequestInput,
+  TrancheDossier,
 } from './finance-ops-api.model';
 
 /**
@@ -164,6 +166,57 @@ export class FinanceOpsApiService {
       .pipe(map(toAgreement));
   }
 
+  setAgreementDocuments(
+    agreementId: string,
+    documentIds: readonly string[],
+  ): Observable<Agreement> {
+    return this.api
+      .put<Agreement>(`/donor-agreements/${agreementId}/documents`, { documentIds })
+      .pipe(map(toAgreement));
+  }
+
+  prepareTrancheRequest(
+    agreementId: string,
+    trancheId: string,
+    input: FundRequestInput,
+  ): Observable<Agreement> {
+    return this.api
+      .post<Agreement>(`/donor-agreements/${agreementId}/tranches/${trancheId}/request`, input)
+      .pipe(map(toAgreement));
+  }
+
+  sendTrancheRequest(
+    agreementId: string,
+    trancheId: string,
+    sentAt: string,
+  ): Observable<Agreement> {
+    return this.api
+      .post<Agreement>(`/donor-agreements/${agreementId}/tranches/${trancheId}/send`, { sentAt })
+      .pipe(map(toAgreement));
+  }
+
+  trancheDossier(agreementId: string, trancheId: string): Observable<TrancheDossier> {
+    return this.api
+      .get<TrancheDossier>(`/donor-agreements/${agreementId}/tranches/${trancheId}/dossier`)
+      .pipe(
+        map((dossier) => ({
+          ...dossier,
+          agreement: toAgreement(dossier.agreement),
+          tranche: toTranche(dossier.tranche),
+          report: toReport(dossier.report),
+          expensesTotal: num(dossier.expensesTotal),
+          expenses: dossier.expenses.map((item) => ({ ...item, amount: num(item.amount) })),
+          activities: dossier.activities.map((item) => ({
+            ...item,
+            plannedBudget: apiNumber(item.plannedBudget),
+            spent: num(item.spent),
+            plannedQuantity: apiNumber(item.plannedQuantity),
+            achievedQuantity: num(item.achievedQuantity),
+          })),
+        })),
+      );
+  }
+
   fundsStatement(agreementId: string): Observable<FundsStatement> {
     return this.api
       .get<FundsStatement>(`/donor-agreements/${agreementId}/funds-statement`)
@@ -173,17 +226,7 @@ export class FinanceOpsApiService {
   financialReport(agreementId: string, from: string, to: string): Observable<FinancialReport> {
     return this.api
       .get<FinancialReport>(`/donor-agreements/${agreementId}/financial-report`, { from, to })
-      .pipe(
-        map((report) => ({
-          ...report,
-          agreement: toAgreement(report.agreement),
-          lines: report.lines.map(toReportLine),
-          totalBudget: num(report.totalBudget),
-          totalSpentInPeriod: num(report.totalSpentInPeriod),
-          totalSpentToDate: num(report.totalSpentToDate),
-          funds: toFunds(report.funds),
-        })),
-      );
+      .pipe(map(toReport));
   }
 
   // Clôture ---------------------------------------------------------------------------------
@@ -285,6 +328,18 @@ function toAgreement(item: Agreement): Agreement {
     amount: num(item.amount),
     received: num(item.received),
     tranches: item.tranches.map(toTranche),
+  };
+}
+
+function toReport(report: FinancialReport): FinancialReport {
+  return {
+    ...report,
+    agreement: toAgreement(report.agreement),
+    lines: report.lines.map(toReportLine),
+    totalBudget: num(report.totalBudget),
+    totalSpentInPeriod: num(report.totalSpentInPeriod),
+    totalSpentToDate: num(report.totalSpentToDate),
+    funds: toFunds(report.funds),
   };
 }
 

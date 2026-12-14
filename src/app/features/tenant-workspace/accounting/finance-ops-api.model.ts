@@ -98,6 +98,16 @@ export interface Tranche {
   readonly receivedAmount: number | null;
   readonly receivedAt: string | null;
   readonly late: boolean;
+  /** Demande de la tranche : null (aucune), PREPARED (dossier monté), SENT (envoyée). */
+  readonly requestStatus: 'PREPARED' | 'SENT' | null;
+  readonly requestFrom: string | null;
+  readonly requestTo: string | null;
+  readonly requestNote: string | null;
+  readonly requestDocumentIds: readonly string[];
+  readonly requestedAt: string | null;
+  readonly requestedBy: string | null;
+  readonly sentAt: string | null;
+  readonly sentBy: string | null;
 }
 
 export interface Agreement {
@@ -113,6 +123,8 @@ export interface Agreement {
   readonly eligibilityRules: string | null;
   readonly received: number;
   readonly tranches: readonly Tranche[];
+  /** Convention signée, budget annexé, avenants. */
+  readonly documentIds: readonly string[];
 }
 
 export interface AgreementInput {
@@ -129,6 +141,51 @@ export interface AgreementInput {
     readonly expectedAmount: number;
     readonly expectedDate: string;
   }[];
+  readonly documentIds: readonly string[];
+}
+
+export interface FundRequestInput {
+  readonly from: string;
+  readonly to: string;
+  readonly note: string;
+  readonly documentIds: readonly string[];
+}
+
+export interface DossierExpense {
+  readonly id: string;
+  readonly reference: string;
+  readonly object: string;
+  readonly activityCode: string | null;
+  readonly activityName: string | null;
+  readonly budgetLineCode: string | null;
+  readonly accountNumber: string | null;
+  readonly supplierName: string | null;
+  readonly invoiceNumber: string | null;
+  readonly paidAt: string;
+  readonly amount: number;
+  readonly documentIds: readonly string[];
+}
+
+export interface DossierActivity {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+  readonly status: string;
+  readonly plannedBudget: number | null;
+  readonly spent: number;
+  readonly plannedQuantity: number | null;
+  readonly achievedQuantity: number;
+  readonly unit: string | null;
+}
+
+/** Dossier d'une demande de tranche : rapport, dépenses et pièces, activités. */
+export interface TrancheDossier {
+  readonly agreement: Agreement;
+  readonly tranche: Tranche;
+  readonly report: FinancialReport;
+  readonly expenses: readonly DossierExpense[];
+  readonly expensesTotal: number;
+  readonly activities: readonly DossierActivity[];
 }
 
 export interface FundsStatement {

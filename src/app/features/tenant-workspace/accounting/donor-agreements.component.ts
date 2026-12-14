@@ -11,13 +11,17 @@ import { AuthSessionService } from '../../../core/services/auth-session.service'
 import { TenantWorkspaceContext } from '../../../core/services/tenant-workspace-context';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
+import { EvidenceFieldComponent } from '../documents/evidence-field.component';
+import { EvidenceListComponent } from '../documents/evidence-list.component';
 import { amount } from './accounting-format';
 import type {
   Agreement,
+  DossierExpense,
   FinancialReport,
   FundsStatement,
   NamedItem,
   Tranche,
+  TrancheDossier,
   TreasuryAccount,
 } from './finance-ops-api.model';
 import { FinanceOpsApiService } from './finance-ops-api.service';
@@ -51,6 +55,8 @@ function trancheGroup() {
     NzInputModule,
     DisplayDatePipe,
     StatusBadgeComponent,
+    EvidenceFieldComponent,
+    EvidenceListComponent,
   ],
   templateUrl: './donor-agreements.component.html',
   styleUrls: [
@@ -80,6 +86,49 @@ export class DonorAgreementsComponent {
   readonly funds = signal<FundsStatement | null>(null);
   readonly report = signal<FinancialReport | null>(null);
   readonly receiving = signal<Tranche | null>(null);
+
+  /** Pièces jointes à la création de la convention. */
+  readonly createDocuments = signal<string[]>([]);
+  /** Pièces de la convention sélectionnée, en cours de modification (null : lecture). */
+  readonly editedDocuments = signal<string[] | null>(null);
+  /** Tranche dont on monte la demande. */
+  readonly requesting = signal<Tranche | null>(null);
+  readonly requestDocuments = signal<string[]>([]);
+  readonly dossier = signal<TrancheDossier | null>(null);
+
+  readonly requestForm = new FormGroup({
+    from: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    to: new FormControl(today(), { nonNullable: true, validators: [Validators.required] }),
+    note: new FormControl('', { nonNullable: true }),
+  });
+
+  /** Dépenses du dossier, par activité. */
+  readonly dossierGroups = computed(() => {
+    const groups: {
+      key: string;
+      label: string;
+      items: DossierExpense[];
+      total: number;
+    }[] = [];
+    for (const expense of this.dossier()?.expenses ?? []) {
+      const key = expense.activityCode ?? '';
+      let group = groups.find((item) => item.key === key);
+      if (!group) {
+        group = {
+          key,
+          label: expense.activityCode
+            ? `${expense.activityCode} · ${expense.activityName ?? ''}`
+            : 'Sans activité rattachée',
+          items: [],
+          total: 0,
+        };
+        groups.push(group);
+      }
+      group.items.push(expense);
+      group.total += expense.amount;
+    }
+    return groups;
+  });
 
   readonly busy = signal(false);
   readonly error = signal('');
@@ -195,6 +244,9 @@ export class DonorAgreementsComponent {
     this.funds.set(null);
     this.report.set(null);
     this.receiving.set(null);
+    this.requesting.set(null);
+    this.dossier.set(null);
+    this.editedDocuments.set(null);
     if (!this.selectedId() || !this.canReport()) return;
     this.reportForm.reset({ from: agreement.startDate, to: today() });
     this.loadFunds(agreement);
@@ -243,6 +295,7 @@ export class DonorAgreementsComponent {
         expectedAmount: tranche.expectedAmount ?? 0,
         expectedDate: tranche.expectedDate,
       })),
+      documentIds: this.createDocuments(),
     };
     this.busy.set(true);
     this.error.set('');
@@ -254,6 +307,7 @@ export class DonorAgreementsComponent {
         this.form.controls.tranches.clear();
         this.addTranche();
         this.form.reset({ currency: 'XOF', startDate: today(), endDate: today() });
+        this.createDocuments.set([]);
         this.load();
       },
       error: (error: unknown) => {
@@ -306,10 +360,144 @@ export class DonorAgreementsComponent {
       });
   }
 
+  // Pièces de la convention --------------------------------------------------------------
+
+  editDocuments(agreement: Agreement): void {
+    this.editedDocuments.set([...agreement.documentIds]);
+  }
+
+  saveDocuments(agreement: Agreement): void {
+    const documentIds = this.editedDocuments();
+    if (!documentIds) return;
+    this.busy.set(true);
+    this.error.set('');
+    this.api.setAgreementDocuments(agreement.id, documentIds).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.editedDocuments.set(null);
+        this.success.set('Pièces de la convention enregistrées.');
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.busy.set(false);
+        this.fail(error);
+      },
+    });
+  }
+
+  // Demande de tranche --------------------------------------------------------------------
+
+  /** Le financier monte la demande : tranche non reçue, pas encore envoyée, précédentes reçues. */
+  canPrepare(agreement: Agreement, tranche: Tranche): boolean {
+    if (!this.canCreate() || tranche.receivedAt || tranche.requestStatus === 'SENT') return false;
+    const index = agreement.tranches.findIndex((item) => item.id === tranche.id);
+    return agreement.tranches.slice(0, index).every((item) => item.receivedAt);
+  }
+
+  /** Une autre personne que celle qui a monté le dossier l'envoie au bailleur. */
+  canSend(tranche: Tranche): boolean {
+    return (
+      this.canReport() &&
+      tranche.requestStatus === 'PREPARED' &&
+      !tranche.receivedAt &&
+      tranche.requestedBy !== this.session.me()?.id
+    );
+  }
+
+  preparedByMe(tranche: Tranche): boolean {
+    return tranche.requestedBy === this.session.me()?.id;
+  }
+
+  startRequest(agreement: Agreement, tranche: Tranche): void {
+    const index = agreement.tranches.findIndex((item) => item.id === tranche.id);
+    const previous = index > 0 ? agreement.tranches[index - 1] : null;
+    this.receiving.set(null);
+    this.requesting.set(tranche);
+    this.requestDocuments.set([...(tranche.requestDocumentIds ?? [])]);
+    this.requestForm.reset({
+      from: tranche.requestFrom ?? agreement.startDate,
+      to: tranche.requestTo ?? today(),
+      note:
+        tranche.requestNote ??
+        (previous
+          ? `Les fonds de « ${previous.label} » étant justifiés, nous sollicitons le versement de « ${tranche.label} ».`
+          : `Nous sollicitons le versement de « ${tranche.label} ».`),
+    });
+  }
+
+  prepareRequest(agreement: Agreement): void {
+    const tranche = this.requesting();
+    const value = this.requestForm.getRawValue();
+    if (!tranche || this.requestForm.invalid) {
+      this.error.set('Indiquez la période justifiée.');
+      return;
+    }
+    this.busy.set(true);
+    this.error.set('');
+    this.api
+      .prepareTrancheRequest(agreement.id, tranche.id, {
+        from: value.from,
+        to: value.to,
+        note: value.note.trim(),
+        documentIds: this.requestDocuments(),
+      })
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.requesting.set(null);
+          this.success.set(
+            `Demande de « ${tranche.label} » prête : le coordinateur ou le directeur l’envoie au bailleur.`,
+          );
+          this.load();
+          this.openDossier(agreement, tranche);
+        },
+        error: (error: unknown) => {
+          this.busy.set(false);
+          this.fail(error);
+        },
+      });
+  }
+
+  sendRequest(agreement: Agreement, tranche: Tranche): void {
+    this.busy.set(true);
+    this.error.set('');
+    this.api.sendTrancheRequest(agreement.id, tranche.id, today()).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.success.set(`Demande de « ${tranche.label} » envoyée au bailleur.`);
+        this.load();
+        if (this.dossier()?.tranche.id === tranche.id) this.openDossier(agreement, tranche);
+      },
+      error: (error: unknown) => {
+        this.busy.set(false);
+        this.fail(error);
+      },
+    });
+  }
+
+  openDossier(agreement: Agreement, tranche: Tranche): void {
+    this.report.set(null);
+    this.api.trancheDossier(agreement.id, tranche.id).subscribe({
+      next: (dossier) => this.dossier.set(dossier),
+      error: (error: unknown) => this.fail(error),
+    });
+  }
+
+  /** Part du budget prévu d'une activité déjà dépensée, à une décimale. */
+  activityRate(activity: {
+    readonly plannedBudget: number | null;
+    readonly spent: number;
+  }): number {
+    return activity.plannedBudget
+      ? Math.round((activity.spent / activity.plannedBudget) * 1000) / 10
+      : 0;
+  }
+
   // Rapport ---------------------------------------------------------------------------------
 
   loadReport(agreement: Agreement): void {
     const value = this.reportForm.getRawValue();
+    this.dossier.set(null);
     this.api.financialReport(agreement.id, value.from, value.to).subscribe({
       next: (report) => this.report.set(report),
       error: (error: unknown) => this.fail(error),
