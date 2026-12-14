@@ -9,6 +9,7 @@ import {
   OnInit,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { map } from 'rxjs';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -48,6 +49,7 @@ function trancheGroup(label = '', value: number | null = null, date = localToday
     NzModalModule,
     DisplayDatePipe,
     EvidenceFieldComponent,
+    RouterLink,
   ],
   templateUrl: './agreement-form.component.html',
   styleUrl: './agreement-form.scss',
