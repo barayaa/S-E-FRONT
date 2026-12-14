@@ -79,7 +79,7 @@ const PALETTE: Record<KpiTone, { main: string; soft: string; ink: string }> = {
         border: 1px solid #e3e8f0;
         color: inherit;
         overflow: hidden;
-        box-shadow: 0 1px 2px #0f1f380d;
+        box-shadow: 0 1px 2px #0f1f380a, 0 6px 20px -8px #0f1f381f;
         transition:
           transform 0.15s ease,
           box-shadow 0.15s ease,
