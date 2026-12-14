@@ -9,433 +9,452 @@
 
 @if (context.organization()) {
   @if (projects().length) {
-    <section class="project-bar" aria-label="Projet suivi">
-      @if (current(); as project) {
-        <div class="identity">
-          <span class="avatar"><binov-icon name="folder" /></span>
-          <div class="titles">
-            <span class="eyebrow">Projet suivi · {{ project.code }}</span>
-            <h2 [title]="project.name">{{ project.name }}</h2>
+    <nav class="scope-switch" aria-label="Périmètre">
+      <button
+        type="button"
+        [class.on]="scope() === 'portfolio'"
+        (click)="scopeSetter.set('portfolio')"
+      >
+        <binov-icon name="layers" /> Portefeuille <span>{{ projects().length }}</span>
+      </button>
+      <button type="button" [class.on]="scope() === 'project'" (click)="scopeSetter.set('project')">
+        <binov-icon name="folder" /> Projet : {{ current()?.code ?? 'aucun' }}
+      </button>
+    </nav>
+    @if (scope() === 'portfolio') {
+      <binov-portfolio-overview [projects]="projects()" (opened)="openProject($event)" />
+    } @else {
+      <section class="project-bar" aria-label="Projet suivi">
+        @if (current(); as project) {
+          <div class="identity">
+            <span class="avatar"><binov-icon name="folder" /></span>
+            <div class="titles">
+              <span class="eyebrow">Projet suivi · {{ project.code }}</span>
+              <h2 [title]="project.name">{{ project.name }}</h2>
+            </div>
+            <binov-status-badge
+              [label]="statuses[project.status]"
+              [tone]="statusTone(project.status)"
+            />
           </div>
-          <binov-status-badge
-            [label]="statuses[project.status]"
-            [tone]="statusTone(project.status)"
-          />
-        </div>
-        <dl class="facts">
-          <div>
-            <dt>Période</dt>
-            <dd>
-              {{ project.startDate | displayDate: context.dateFormat() }} –
-              {{ project.endDate | displayDate: context.dateFormat() }}
-            </dd>
-          </div>
-          <div>
-            <dt>Restant</dt>
-            <dd>
-              @if (project.status === 'completed') {
-                Projet clôturé
-              } @else {
-                {{ daysLeft(project.endDate) >= 0 ? daysLeft(project.endDate) + ' jours' : 'Échu' }}
-              }
-            </dd>
-          </div>
-        </dl>
-        @if (project.status !== 'completed' && pace(); as p) {
-          <span [class]="'pace ' + p.tone" title="Avancement physique comparé au temps écoulé"
-            ><binov-icon [name]="p.gap >= 0 ? 'arrowUp' : 'alert'" />{{ p.label }}</span
-          >
-        }
-      } @else {
-        <p class="hint">Choisissez un projet dans l’en-tête pour afficher son tableau de bord.</p>
-      }
-    </section>
-
-    @if (loadError()) {
-      <p class="notice error" role="alert"><binov-icon name="alert" /> {{ loadError() }}</p>
-    }
-    @if (loading()) {
-      <p class="notice" aria-live="polite">Chargement des indicateurs de pilotage…</p>
-    }
-
-    @if (dashboard(); as data) {
-      <section class="cards" aria-label="Santé du projet">
-        @for (card of cards(); track card.label) {
-          <binov-kpi-card
-            [icon]="card.icon"
-            [label]="card.label"
-            [value]="card.value"
-            [unit]="card.unit"
-            [caption]="card.caption"
-            [tone]="card.tone"
-            [ring]="card.ring"
-            [marker]="card.marker"
-            [link]="card.link"
-          />
+          <dl class="facts">
+            <div>
+              <dt>Période</dt>
+              <dd>
+                {{ project.startDate | displayDate: context.dateFormat() }} –
+                {{ project.endDate | displayDate: context.dateFormat() }}
+              </dd>
+            </div>
+            <div>
+              <dt>Restant</dt>
+              <dd>
+                @if (project.status === 'completed') {
+                  Projet clôturé
+                } @else {
+                  {{
+                    daysLeft(project.endDate) >= 0 ? daysLeft(project.endDate) + ' jours' : 'Échu'
+                  }}
+                }
+              </dd>
+            </div>
+          </dl>
+          @if (project.status !== 'completed' && pace(); as p) {
+            <span [class]="'pace ' + p.tone" title="Avancement physique comparé au temps écoulé"
+              ><binov-icon [name]="p.gap >= 0 ? 'arrowUp' : 'alert'" />{{ p.label }}</span
+            >
+          }
+        } @else {
+          <p class="hint">Choisissez un projet dans l’en-tête pour afficher son tableau de bord.</p>
         }
       </section>
 
-      <div
-        class="tabs"
-        role="tablist"
-        aria-label="Rubriques du tableau de bord"
-        (keydown)="moveTab($event)"
-      >
-        @for (item of tabs(); track item.id) {
-          <button
-            type="button"
-            role="tab"
-            [id]="'tab-' + item.id"
-            [attr.aria-selected]="activeTab() === item.id"
-            [attr.aria-controls]="'panel-' + item.id"
-            [tabIndex]="activeTab() === item.id ? 0 : -1"
-            [class.active]="activeTab() === item.id"
-            (click)="tab.set(item.id)"
-          >
-            <binov-icon [name]="item.icon" />{{ item.label }}
-            @if (item.badge) {
-              <span [class]="'badge ' + item.tone">{{ item.badge }}</span>
-            }
-          </button>
-        }
-      </div>
+      @if (loadError()) {
+        <p class="notice error" role="alert"><binov-icon name="alert" /> {{ loadError() }}</p>
+      }
+      @if (loading()) {
+        <p class="notice" aria-live="polite">Chargement des indicateurs de pilotage…</p>
+      }
 
-      <div
-        class="tab-body"
-        role="tabpanel"
-        [id]="'panel-' + activeTab()"
-        [attr.aria-labelledby]="'tab-' + activeTab()"
-      >
-        @switch (activeTab()) {
-          @case ('summary') {
-            <section class="panel span-2">
-              <header>
-                <span class="ph-icon blue"><binov-icon name="chart" /></span>
-                <div>
-                  <h3>Exécution par composante</h3>
-                  <p>Budget consommé face aux réalisations validées</p>
-                </div>
-                <a class="more" routerLink="/tenant-workspace/synthese">Analyse détaillée</a>
-              </header>
-              @if (context.activeProject(); as activeProject) {
-                <binov-execution-synthesis
-                  class="fill"
-                  mode="compact"
-                  [projectId]="activeProject.id"
-                />
-              }
-            </section>
-            <div class="stack">
-              @if (canIndicators()) {
-                <section class="panel">
-                  <header>
-                    <span class="ph-icon orange"><binov-icon name="target" /></span>
-                    <div><h3>Cibles des indicateurs</h3></div>
-                    <button type="button" class="more" (click)="tab.set('results')">
-                      Tout voir
-                    </button>
-                  </header>
-                  <ul class="ind-list">
-                    @for (item of data.indicators.slice(0, 4); track item.id) {
-                      <li>
-                        <span class="ind-name" [title]="item.title"
-                          ><b>{{ item.code }}</b> {{ item.title }}</span
-                        >
-                        <span class="ind-bar"
-                          ><span
-                            [class]="indTone(item.rate)"
-                            [style.width.%]="indWidth(item.rate)"
-                          ></span
-                        ></span>
-                        <span class="ind-val">{{
-                          item.rate === null ? '—' : (item.rate | number: '1.0-0') + ' %'
-                        }}</span>
-                      </li>
-                    }
-                  </ul>
-                </section>
-              }
-              <section class="panel grow">
-                <header>
-                  <span class="ph-icon red"><binov-icon name="bell" /></span>
-                  <div>
-                    <h3>Points d’attention</h3>
-                    <p>Du plus urgent au moins urgent</p>
-                  </div>
-                  @if (attentionCounts().danger) {
-                    <span class="count danger">{{ attentionCounts().danger }}</span>
-                  }
-                  @if (attentionCounts().warning) {
-                    <span class="count warning">{{ attentionCounts().warning }}</span>
-                  }
-                </header>
-                @if (attentions().length) {
-                  <ul class="attention-list scroll">
-                    @for (item of attentions(); track $index) {
-                      <li [class]="item.tone">
-                        <span class="marker"></span>
-                        <div>
-                          <strong>{{ item.title }}</strong>
-                          <p>{{ item.detail }}</p>
-                        </div>
-                        <a [routerLink]="item.link" aria-label="Ouvrir"
-                          ><binov-icon name="chevron"
-                        /></a>
-                      </li>
-                    }
-                  </ul>
-                } @else {
-                  <p class="empty-line">
-                    <binov-icon name="check" /> Rien d’urgent pour ce projet.
-                  </p>
-                }
-              </section>
-            </div>
+      @if (dashboard(); as data) {
+        <section class="cards" aria-label="Santé du projet">
+          @for (card of cards(); track card.label) {
+            <binov-kpi-card
+              [icon]="card.icon"
+              [label]="card.label"
+              [value]="card.value"
+              [unit]="card.unit"
+              [caption]="card.caption"
+              [tone]="card.tone"
+              [ring]="card.ring"
+              [marker]="card.marker"
+              [link]="card.link"
+            />
           }
-          @case ('execution') {
-            <section class="panel span-3">
-              <header>
-                <span class="ph-icon green"><binov-icon name="checklist" /></span>
-                <div><h3>Statut des activités</h3></div>
-              </header>
-              <binov-status-donut [slices]="activitySlices()" caption="activités" />
-              @if (data.activities.overdue) {
-                <p class="callout danger">
-                  <binov-icon name="alert" /> {{ data.activities.overdue }} activité(s) hors délai.
-                </p>
-              } @else {
-                <p class="callout success">
-                  <binov-icon name="check" /> Aucune activité hors délai.
-                </p>
+        </section>
+
+        <div
+          class="tabs"
+          role="tablist"
+          aria-label="Rubriques du tableau de bord"
+          (keydown)="moveTab($event)"
+        >
+          @for (item of tabs(); track item.id) {
+            <button
+              type="button"
+              role="tab"
+              [id]="'tab-' + item.id"
+              [attr.aria-selected]="activeTab() === item.id"
+              [attr.aria-controls]="'panel-' + item.id"
+              [tabIndex]="activeTab() === item.id ? 0 : -1"
+              [class.active]="activeTab() === item.id"
+              (click)="tab.set(item.id)"
+            >
+              <binov-icon [name]="item.icon" />{{ item.label }}
+              @if (item.badge) {
+                <span [class]="'badge ' + item.tone">{{ item.badge }}</span>
               }
-            </section>
+            </button>
           }
-          @case ('results') {
-            <section class="panel span-3">
-              <header>
-                <span class="ph-icon orange"><binov-icon name="target" /></span>
-                <div>
-                  <h3>Atteinte des cibles des indicateurs</h3>
-                  <p>Mesures validées, de l’indicateur le plus en difficulté au plus avancé</p>
-                </div>
-              </header>
-              <div class="scroll">
-                <binov-indicator-achievement-chart [indicators]="data.indicators" [limit]="50" />
-              </div>
-            </section>
-          }
-          @case ('finance') {
-            @if (data.budget; as budget) {
-              <section class="panel">
+        </div>
+
+        <div
+          class="tab-body"
+          role="tabpanel"
+          [id]="'panel-' + activeTab()"
+          [attr.aria-labelledby]="'tab-' + activeTab()"
+        >
+          @switch (activeTab()) {
+            @case ('summary') {
+              <section class="panel span-2">
                 <header>
                   <span class="ph-icon blue"><binov-icon name="chart" /></span>
                   <div>
-                    <h3>Exécution budgétaire</h3>
-                    <p>Montants en {{ budget.currency }}</p>
+                    <h3>Exécution par composante</h3>
+                    <p>Budget consommé face aux réalisations validées</p>
+                  </div>
+                  <a class="more" routerLink="/tenant-workspace/synthese">Analyse détaillée</a>
+                </header>
+                @if (context.activeProject(); as activeProject) {
+                  <binov-execution-synthesis
+                    class="fill"
+                    mode="compact"
+                    [projectId]="activeProject.id"
+                  />
+                }
+              </section>
+              <div class="side-col">
+                @if (canIndicators()) {
+                  <section class="panel">
+                    <header>
+                      <span class="ph-icon orange"><binov-icon name="target" /></span>
+                      <div><h3>Cibles des indicateurs</h3></div>
+                      <button type="button" class="more" (click)="tab.set('results')">
+                        Tout voir
+                      </button>
+                    </header>
+                    <ul class="ind-list">
+                      @for (item of data.indicators.slice(0, 4); track item.id) {
+                        <li>
+                          <span class="ind-name" [title]="item.title"
+                            ><b>{{ item.code }}</b> {{ item.title }}</span
+                          >
+                          <span class="ind-bar"
+                            ><span
+                              [class]="indTone(item.rate)"
+                              [style.width.%]="indWidth(item.rate)"
+                            ></span
+                          ></span>
+                          <span class="ind-val">{{
+                            item.rate === null ? '—' : (item.rate | number: '1.0-0') + ' %'
+                          }}</span>
+                        </li>
+                      }
+                    </ul>
+                  </section>
+                }
+                <section class="panel grow">
+                  <header>
+                    <span class="ph-icon red"><binov-icon name="bell" /></span>
+                    <div>
+                      <h3>Points d’attention</h3>
+                      <p>Du plus urgent au moins urgent</p>
+                    </div>
+                    @if (attentionCounts().danger) {
+                      <span class="count danger">{{ attentionCounts().danger }}</span>
+                    }
+                    @if (attentionCounts().warning) {
+                      <span class="count warning">{{ attentionCounts().warning }}</span>
+                    }
+                  </header>
+                  @if (attentions().length) {
+                    <ul class="attention-list scroll">
+                      @for (item of attentions(); track $index) {
+                        <li [class]="item.tone">
+                          <span class="marker"></span>
+                          <div>
+                            <strong>{{ item.title }}</strong>
+                            <p>{{ item.detail }}</p>
+                          </div>
+                          <a [routerLink]="item.link" aria-label="Ouvrir"
+                            ><binov-icon name="chevron"
+                          /></a>
+                        </li>
+                      }
+                    </ul>
+                  } @else {
+                    <p class="empty-line">
+                      <binov-icon name="check" /> Rien d’urgent pour ce projet.
+                    </p>
+                  }
+                </section>
+              </div>
+            }
+            @case ('execution') {
+              <section class="panel span-3">
+                <header>
+                  <span class="ph-icon green"><binov-icon name="checklist" /></span>
+                  <div><h3>Statut des activités</h3></div>
+                </header>
+                <binov-status-donut [slices]="activitySlices()" caption="activités" />
+                @if (data.activities.overdue) {
+                  <p class="callout danger">
+                    <binov-icon name="alert" /> {{ data.activities.overdue }} activité(s) hors
+                    délai.
+                  </p>
+                } @else {
+                  <p class="callout success">
+                    <binov-icon name="check" /> Aucune activité hors délai.
+                  </p>
+                }
+              </section>
+            }
+            @case ('results') {
+              <section class="panel span-3">
+                <header>
+                  <span class="ph-icon orange"><binov-icon name="target" /></span>
+                  <div>
+                    <h3>Atteinte des cibles des indicateurs</h3>
+                    <p>Mesures validées, de l’indicateur le plus en difficulté au plus avancé</p>
                   </div>
                 </header>
-                <div class="finance-figures scroll">
-                  <div class="stack" aria-hidden="true">
-                    <i
-                      class="spent"
-                      [style.width.%]="
-                        width(budget.planned ? (budget.spent / budget.planned) * 100 : 0)
-                      "
-                    ></i>
-                    <i
-                      class="pending"
-                      [style.width.%]="
-                        width(budget.planned ? (budget.pending / budget.planned) * 100 : 0)
-                      "
-                    ></i>
-                    <i
-                      class="committed"
-                      [style.width.%]="
-                        width(
-                          budget.planned && budget.committed
-                            ? (budget.committed / budget.planned) * 100
-                            : 0
-                        )
-                      "
-                    ></i>
-                  </div>
-                  <dl>
-                    <div class="spent">
-                      <dt>Dépensé (validé)</dt>
-                      <dd>{{ money(budget.spent, budget.currency) }}</dd>
-                    </div>
-                    @if (budget.pending) {
-                      <div class="pending">
-                        <dt>En attente</dt>
-                        <dd>{{ money(budget.pending, budget.currency) }}</dd>
-                      </div>
-                    }
-                    @if (budget.committed !== null) {
-                      <div class="committed">
-                        <dt>Engagé</dt>
-                        <dd>{{ money(budget.committed, budget.currency) }}</dd>
-                      </div>
-                    }
-                    @if (budget.available !== null) {
-                      <div class="available">
-                        <dt>Disponible</dt>
-                        <dd [class.negative]="budget.available < 0">
-                          {{ money(budget.available, budget.currency) }}
-                        </dd>
-                      </div>
-                    }
-                    <div class="total">
-                      <dt>Budget</dt>
-                      <dd>{{ money(budget.planned, budget.currency) }}</dd>
-                    </div>
-                    @if (budget.received !== null) {
-                      <div class="received">
-                        <dt>Fonds reçus</dt>
-                        <dd>{{ money(budget.received, budget.currency) }}</dd>
-                      </div>
-                    }
-                  </dl>
+                <div class="scroll">
+                  <binov-indicator-achievement-chart [indicators]="data.indicators" [limit]="50" />
                 </div>
               </section>
-              <section class="panel span-2">
-                @if (financeView() === 'time' && data.budgetTrend; as budgetTrend) {
+            }
+            @case ('finance') {
+              @if (data.budget; as budget) {
+                <section class="panel">
                   <header>
                     <span class="ph-icon blue"><binov-icon name="chart" /></span>
                     <div>
-                      <h3>{{ budgetTrend.title }}</h3>
-                      <p>{{ budgetTrend.subtitle }}</p>
+                      <h3>Exécution budgétaire</h3>
+                      <p>Montants en {{ budget.currency }}</p>
                     </div>
-                    <ng-container *ngTemplateOutlet="financeSwitch" />
                   </header>
-                  <binov-trend-chart class="fill" [view]="budgetTrend" />
-                } @else {
-                  <header>
-                    <span class="ph-icon teal"><binov-icon name="layers" /></span>
-                    <div>
-                      <h3>{{ data.breakdown?.title ?? 'Répartition du budget' }}</h3>
+                  <div class="finance-figures scroll">
+                    <div class="stack" aria-hidden="true">
+                      <i
+                        class="spent"
+                        [style.width.%]="
+                          width(budget.planned ? (budget.spent / budget.planned) * 100 : 0)
+                        "
+                      ></i>
+                      <i
+                        class="pending"
+                        [style.width.%]="
+                          width(budget.planned ? (budget.pending / budget.planned) * 100 : 0)
+                        "
+                      ></i>
+                      <i
+                        class="committed"
+                        [style.width.%]="
+                          width(
+                            budget.planned && budget.committed
+                              ? (budget.committed / budget.planned) * 100
+                              : 0
+                          )
+                        "
+                      ></i>
                     </div>
-                    @if (data.budgetTrend) {
+                    <dl>
+                      <div class="spent">
+                        <dt>Dépensé (validé)</dt>
+                        <dd>{{ money(budget.spent, budget.currency) }}</dd>
+                      </div>
+                      @if (budget.pending) {
+                        <div class="pending">
+                          <dt>En attente</dt>
+                          <dd>{{ money(budget.pending, budget.currency) }}</dd>
+                        </div>
+                      }
+                      @if (budget.committed !== null) {
+                        <div class="committed">
+                          <dt>Engagé</dt>
+                          <dd>{{ money(budget.committed, budget.currency) }}</dd>
+                        </div>
+                      }
+                      @if (budget.available !== null) {
+                        <div class="available">
+                          <dt>Disponible</dt>
+                          <dd [class.negative]="budget.available < 0">
+                            {{ money(budget.available, budget.currency) }}
+                          </dd>
+                        </div>
+                      }
+                      <div class="total">
+                        <dt>Budget</dt>
+                        <dd>{{ money(budget.planned, budget.currency) }}</dd>
+                      </div>
+                      @if (budget.received !== null) {
+                        <div class="received">
+                          <dt>Fonds reçus</dt>
+                          <dd>{{ money(budget.received, budget.currency) }}</dd>
+                        </div>
+                      }
+                    </dl>
+                  </div>
+                </section>
+                <section class="panel span-2">
+                  @if (financeView() === 'time' && data.budgetTrend; as budgetTrend) {
+                    <header>
+                      <span class="ph-icon blue"><binov-icon name="chart" /></span>
+                      <div>
+                        <h3>{{ budgetTrend.title }}</h3>
+                        <p>{{ budgetTrend.subtitle }}</p>
+                      </div>
                       <ng-container *ngTemplateOutlet="financeSwitch" />
-                    }
-                  </header>
-                  <div class="scroll">
-                    @if (data.breakdown; as breakdown) {
-                      <binov-breakdown-bars [bars]="breakdown.bars" [limit]="20" />
-                    } @else {
-                      <p class="empty-line">Aucune répartition disponible.</p>
-                    }
-                  </div>
-                }
-                <ng-template #financeSwitch>
-                  <div class="view-switch" role="group" aria-label="Affichage du budget">
-                    <button
-                      type="button"
-                      [class.active]="financeView() === 'zones'"
-                      [attr.aria-pressed]="financeView() === 'zones'"
-                      (click)="financeView.set('zones')"
-                    >
-                      Par zone
-                    </button>
-                    <button
-                      type="button"
-                      [class.active]="financeView() === 'time'"
-                      [attr.aria-pressed]="financeView() === 'time'"
-                      (click)="financeView.set('time')"
-                    >
-                      Dans le temps
-                    </button>
-                  </div>
-                </ng-template>
-              </section>
+                    </header>
+                    <binov-trend-chart class="fill" [view]="budgetTrend" />
+                  } @else {
+                    <header>
+                      <span class="ph-icon teal"><binov-icon name="layers" /></span>
+                      <div>
+                        <h3>{{ data.breakdown?.title ?? 'Répartition du budget' }}</h3>
+                      </div>
+                      @if (data.budgetTrend) {
+                        <ng-container *ngTemplateOutlet="financeSwitch" />
+                      }
+                    </header>
+                    <div class="scroll">
+                      @if (data.breakdown; as breakdown) {
+                        <binov-breakdown-bars [bars]="breakdown.bars" [limit]="20" />
+                      } @else {
+                        <p class="empty-line">Aucune répartition disponible.</p>
+                      }
+                    </div>
+                  }
+                  <ng-template #financeSwitch>
+                    <div class="view-switch" role="group" aria-label="Affichage du budget">
+                      <button
+                        type="button"
+                        [class.active]="financeView() === 'zones'"
+                        [attr.aria-pressed]="financeView() === 'zones'"
+                        (click)="financeView.set('zones')"
+                      >
+                        Par zone
+                      </button>
+                      <button
+                        type="button"
+                        [class.active]="financeView() === 'time'"
+                        [attr.aria-pressed]="financeView() === 'time'"
+                        (click)="financeView.set('time')"
+                      >
+                        Dans le temps
+                      </button>
+                    </div>
+                  </ng-template>
+                </section>
+              }
             }
-          }
-          @case ('risks') {
-            @if (data.risks; as risks) {
-              <section class="panel span-3">
+            @case ('risks') {
+              @if (data.risks; as risks) {
+                <section class="panel span-3">
+                  <header>
+                    <span class="ph-icon red"><binov-icon name="shield" /></span>
+                    <div>
+                      <h3>Cartographie des risques</h3>
+                      <p>Probabilité × impact des risques suivis</p>
+                    </div>
+                  </header>
+                  <binov-risk-heatmap [risks]="risks" />
+                </section>
+              }
+            }
+            @case ('agenda') {
+              <section class="panel">
                 <header>
-                  <span class="ph-icon red"><binov-icon name="shield" /></span>
+                  <span class="ph-icon violet"><binov-icon name="clock" /></span>
                   <div>
-                    <h3>Cartographie des risques</h3>
-                    <p>Probabilité × impact des risques suivis</p>
+                    <h3>Prochaines échéances</h3>
+                    <p>45 prochains jours</p>
                   </div>
                 </header>
-                <binov-risk-heatmap [risks]="risks" />
+                @if (upcoming().length) {
+                  <ul class="agenda scroll">
+                    @for (item of upcoming(); track $index) {
+                      <li>
+                        <span class="date"
+                          ><strong>{{ dayMonth(item.date) }}</strong
+                          ><small>J-{{ daysLeft(item.date) }}</small></span
+                        >
+                        <div>
+                          <strong>{{ item.label }}</strong
+                          ><small>{{ item.kind }} · {{ item.detail }}</small>
+                        </div>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="empty-line">Aucune échéance dans les 45 prochains jours.</p>
+                }
+              </section>
+              <section class="panel span-2">
+                <header>
+                  <span class="ph-icon blue"><binov-icon name="folder" /></span>
+                  <div>
+                    <h3>Situation des projets</h3>
+                    <p>
+                      {{ active() }} en cours sur {{ projects().length }}
+                      @if (lateProjects().length) {
+                        · {{ lateProjects().length }} hors délai
+                      }
+                    </p>
+                  </div>
+                  @if (context.can('module.M01.read')) {
+                    <a routerLink="modules/M01">Gérer le portefeuille</a>
+                  }
+                </header>
+                <div class="project-list scroll">
+                  @for (row of projectRows(); track row.project.id) {
+                    <a
+                      class="project-row"
+                      [class.current]="row.project.id === current()?.id"
+                      [routerLink]="['modules/M01/projets', row.project.id]"
+                    >
+                      <span class="project-name"
+                        ><small>{{ row.project.code }}</small
+                        >{{ row.project.name }}</span
+                      >
+                      <binov-status-badge
+                        [label]="statuses[row.project.status]"
+                        [tone]="row.late ? 'danger' : statusTone(row.project.status)"
+                      />
+                      <span class="timeline" [title]="format(row.elapsed) + ' % du temps écoulé'"
+                        ><i [style.width.%]="row.elapsed" [class.late]="row.late"></i
+                      ></span>
+                      <span class="timeline-label"
+                        >{{ format(row.elapsed) }} % · fin
+                        {{ row.project.endDate | displayDate: context.dateFormat() }}</span
+                      >
+                    </a>
+                  }
+                </div>
               </section>
             }
           }
-          @case ('agenda') {
-            <section class="panel">
-              <header>
-                <span class="ph-icon violet"><binov-icon name="clock" /></span>
-                <div>
-                  <h3>Prochaines échéances</h3>
-                  <p>45 prochains jours</p>
-                </div>
-              </header>
-              @if (upcoming().length) {
-                <ul class="agenda scroll">
-                  @for (item of upcoming(); track $index) {
-                    <li>
-                      <span class="date"
-                        ><strong>{{ dayMonth(item.date) }}</strong
-                        ><small>J-{{ daysLeft(item.date) }}</small></span
-                      >
-                      <div>
-                        <strong>{{ item.label }}</strong
-                        ><small>{{ item.kind }} · {{ item.detail }}</small>
-                      </div>
-                    </li>
-                  }
-                </ul>
-              } @else {
-                <p class="empty-line">Aucune échéance dans les 45 prochains jours.</p>
-              }
-            </section>
-            <section class="panel span-2">
-              <header>
-                <span class="ph-icon blue"><binov-icon name="folder" /></span>
-                <div>
-                  <h3>Situation des projets</h3>
-                  <p>
-                    {{ active() }} en cours sur {{ projects().length }}
-                    @if (lateProjects().length) {
-                      · {{ lateProjects().length }} hors délai
-                    }
-                  </p>
-                </div>
-                @if (context.can('module.M01.read')) {
-                  <a routerLink="modules/M01">Gérer le portefeuille</a>
-                }
-              </header>
-              <div class="project-list scroll">
-                @for (row of projectRows(); track row.project.id) {
-                  <a
-                    class="project-row"
-                    [class.current]="row.project.id === current()?.id"
-                    [routerLink]="['modules/M01/projets', row.project.id]"
-                  >
-                    <span class="project-name"
-                      ><small>{{ row.project.code }}</small
-                      >{{ row.project.name }}</span
-                    >
-                    <binov-status-badge
-                      [label]="statuses[row.project.status]"
-                      [tone]="row.late ? 'danger' : statusTone(row.project.status)"
-                    />
-                    <span class="timeline" [title]="format(row.elapsed) + ' % du temps écoulé'"
-                      ><i [style.width.%]="row.elapsed" [class.late]="row.late"></i
-                    ></span>
-                    <span class="timeline-label"
-                      >{{ format(row.elapsed) }} % · fin
-                      {{ row.project.endDate | displayDate: context.dateFormat() }}</span
-                    >
-                  </a>
-                }
-              </div>
-            </section>
-          }
-        }
-      </div>
+        </div>
+      }
     }
   } @else {
     <section class="empty-state">

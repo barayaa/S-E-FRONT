@@ -33,6 +33,7 @@ import { RiskHeatmapComponent } from './charts/risk-heatmap.component';
 import { StatusDonutComponent, type StatusSlice } from './charts/status-donut.component';
 import { TrendChartComponent } from './charts/trend-chart.component';
 import { ExecutionSynthesisComponent } from './project-synthesis.component';
+import { PortfolioOverviewComponent } from './portfolio-overview.component';
 import { DashboardApiClient } from './dashboard/dashboard-api.client';
 import type { BudgetView, ProjectDashboard } from './dashboard/project-dashboard.model';
 import { IndicatorAchievementChartComponent } from './indicator-achievement-chart.component';
@@ -88,6 +89,7 @@ interface TabItem {
     DisplayDatePipe,
     RouterLink,
     DecimalPipe,
+    PortfolioOverviewComponent,
     NzButtonModule,
     PageHeaderComponent,
     StatusBadgeComponent,
@@ -187,6 +189,18 @@ export class HomeComponent {
     () =>
       this.projects().find((project) => project.id === this.context.activeProject()?.id) ?? null,
   );
+
+  /** Portefeuille d'abord dès qu'il y a plusieurs projets ; le choix de l'utilisateur prime ensuite. */
+  private readonly chosenScope = signal<'portfolio' | 'project' | null>(null);
+  readonly scope = computed(
+    () => this.chosenScope() ?? (this.projects().length > 1 ? 'portfolio' : 'project'),
+  );
+  readonly scopeSetter = this.chosenScope;
+
+  openProject(id: string): void {
+    this.context.selectProject(id);
+    this.chosenScope.set('project');
+  }
 
   readonly canCreate = computed(() => this.context.can('module.M01.create'));
 

@@ -1,0 +1,100 @@
+<section class="pf-kpis" aria-label="Portefeuille">
+  <div class="pf-kpi">
+    <span class="lbl">Projets</span>
+    <strong>{{ totals().count }}</strong>
+    <small>{{ totals().active }} en cours · {{ totals().closed }} clôturé(s)</small>
+  </div>
+  <div class="pf-kpi">
+    <span class="lbl">Budget total</span>
+    <strong
+      >{{ short(totals().budget) }} <em>{{ totals().currency }}</em></strong
+    >
+    <small>{{ short(totals().received) }} reçus des bailleurs</small>
+  </div>
+  <div class="pf-kpi">
+    <span class="lbl">Exécution financière</span>
+    <strong>{{ pct(totals().financial) }} <em>%</em></strong>
+    <span class="bar"><span [style.width.%]="width(totals().financial)"></span></span>
+    <small>{{ short(totals().spent) }} dépensés</small>
+  </div>
+  <div class="pf-kpi">
+    <span class="lbl">Avancement physique</span>
+    <strong>{{ pct(totals().physical) }} <em>%</em></strong>
+    <span class="bar phy"><span [style.width.%]="width(totals().physical)"></span></span>
+    <small>pondéré par le budget</small>
+  </div>
+  <div class="pf-kpi" [class.is-danger]="totals().alerts" [class.is-ok]="!totals().alerts">
+    <span class="lbl">Projets en alerte</span>
+    <strong>{{ totals().alerts }}</strong>
+    <small>{{ totals().watch }} à surveiller</small>
+  </div>
+</section>
+
+<section class="pf-panel">
+  <header>
+    <div>
+      <h3>Projets du portefeuille</h3>
+      <p>Du plus à risque au plus sain · cliquez un projet pour ouvrir son tableau de bord</p>
+    </div>
+    <nav class="pf-filter" aria-label="Filtrer">
+      <button type="button" [class.on]="filter() === 'all'" (click)="filter.set('all')">
+        Tous {{ totals().count }}
+      </button>
+      <button type="button" [class.on]="filter() === 'alert'" (click)="filter.set('alert')">
+        En alerte {{ totals().alerts + totals().watch }}
+      </button>
+      <button type="button" [class.on]="filter() === 'active'" (click)="filter.set('active')">
+        En cours {{ totals().active }}
+      </button>
+      <button type="button" [class.on]="filter() === 'closed'" (click)="filter.set('closed')">
+        Clôturés {{ totals().closed }}
+      </button>
+    </nav>
+  </header>
+
+  <div class="pf-table" role="table">
+    <div class="pf-row pf-head" role="row">
+      <span>Projet</span>
+      <span>Échéance</span>
+      <span class="num">Budget</span>
+      <span>Financier</span>
+      <span>Physique</span>
+      <span>Signal</span>
+      <span></span>
+    </div>
+    @for (row of visibleRows(); track row.project.id) {
+      <button type="button" class="pf-row" role="row" (click)="opened.emit(row.project.id)">
+        <span class="pf-name">
+          <b>{{ row.project.name }}</b>
+          <small>{{ row.project.code }} · {{ statuses[row.project.status] }}</small>
+        </span>
+        <span class="pf-time">
+          <small>{{ row.project.endDate }}</small>
+          <span class="bar time"><span [style.width.%]="row.elapsed"></span></span>
+        </span>
+        <span class="num">{{ row.execution ? short(row.execution.budget) : '—' }}</span>
+        <span class="meter">
+          <span class="bar"
+            ><span
+              [class.over]="(row.execution?.financialRate ?? 0) > 100"
+              [style.width.%]="width(row.execution?.financialRate ?? 0)"
+            ></span
+          ></span>
+          <em>{{ row.execution ? pct(row.execution.financialRate) + ' %' : '—' }}</em>
+        </span>
+        <span class="meter">
+          <span class="bar phy"
+            ><span [style.width.%]="width(row.execution?.physicalRate ?? 0)"></span
+          ></span>
+          <em>{{ row.execution ? pct(row.execution.physicalRate) + ' %' : '—' }}</em>
+        </span>
+        <span
+          ><span [class]="'chip ' + row.alert.tone">{{ row.alert.label }}</span></span
+        >
+        <span class="go"><binov-icon name="chevron" /></span>
+      </button>
+    } @empty {
+      <p class="pf-empty">{{ loading() ? 'Chargement…' : 'Aucun projet dans ce filtre.' }}</p>
+    }
+  </div>
+</section>
