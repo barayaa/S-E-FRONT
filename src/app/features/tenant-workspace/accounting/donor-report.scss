@@ -1,0 +1,248 @@
+// Rapport financier d'une convention : document lisible à l'écran et imprimable.
+
+.report-doc {
+  display: grid;
+  gap: 18px;
+  margin-top: 4px;
+  padding-top: 20px;
+  border-top: 1px solid var(--binov-border);
+}
+
+.report-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 32px;
+  padding: 20px 22px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #0f1f38, #1f3b6b);
+  color: #fff;
+
+  h2 {
+    margin: 4px 0 2px;
+    font-size: 20px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  p {
+    margin: 0;
+    font-size: 13px;
+    color: #c7d4ea;
+  }
+}
+
+.report-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #93b4f0;
+}
+
+.report-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 0;
+
+  div {
+    display: grid;
+    gap: 2px;
+  }
+
+  dt {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #93b4f0;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #fff;
+  }
+}
+
+.report-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+
+  .funds-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px;
+    border: 1px solid var(--binov-border);
+    border-radius: 12px;
+    background: #f8fafd;
+
+    span {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--binov-text-secondary);
+    }
+
+    strong {
+      font-size: 20px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      color: var(--binov-text);
+    }
+
+    em {
+      font-size: 12px;
+      font-style: normal;
+      color: var(--binov-text-secondary);
+    }
+
+    &.is-accent {
+      border-color: #c9d8f3;
+      background: #eef4ff;
+
+      strong {
+        color: #1f5fd6;
+      }
+    }
+  }
+}
+
+.report-title {
+  margin: 6px 0 -6px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--binov-text-secondary);
+}
+
+.report-table {
+  .rate-col {
+    width: 190px;
+    text-align: right;
+  }
+
+  .rate-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    strong {
+      min-width: 52px;
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+  }
+
+  .meter-bar.is-over > span {
+    background: #dc2626;
+  }
+}
+
+.report-funds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--binov-border);
+  border-radius: 12px;
+
+  div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--binov-border);
+
+    &:not(:nth-child(3n)) {
+      border-right: 1px solid var(--binov-border);
+    }
+
+    &:nth-last-child(-n + 3) {
+      border-bottom: 0;
+    }
+
+    &.is-total {
+      background: #f3f6fb;
+
+      dt,
+      dd {
+        font-weight: 700;
+        color: var(--binov-text);
+      }
+    }
+  }
+
+  dt {
+    font-size: 13px;
+    color: var(--binov-text-secondary);
+  }
+
+  dd {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.report .funds-note {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+
+  &.is-ok {
+    background: #ecfdf3;
+    color: #166534;
+  }
+
+  &.is-gap {
+    background: #fef2f2;
+    color: #b91c1c;
+  }
+}
+
+.report-signatures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  margin-top: 12px;
+
+  div {
+    display: grid;
+    gap: 46px;
+  }
+
+  span {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--binov-text-secondary);
+  }
+
+  i {
+    display: block;
+    border-bottom: 1px dashed #94a3b8;
+  }
+}
+
+@media (max-width: 760px) {
+  .report-funds {
+    grid-template-columns: 1fr;
+
+    div {
+      border-right: 0 !important;
+      border-bottom: 1px solid var(--binov-border) !important;
+    }
+  }
+}

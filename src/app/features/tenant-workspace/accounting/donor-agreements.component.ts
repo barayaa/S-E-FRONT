@@ -53,7 +53,12 @@ function trancheGroup() {
     StatusBadgeComponent,
   ],
   templateUrl: './donor-agreements.component.html',
-  styleUrls: ['../workspace-common.scss', './accounting.scss', './expenses.scss'],
+  styleUrls: [
+    '../workspace-common.scss',
+    './accounting.scss',
+    './expenses.scss',
+    './donor-report.scss',
+  ],
 })
 export class DonorAgreementsComponent {
   readonly agreementPager = paginate(() => this.agreements());
@@ -124,6 +129,23 @@ export class DonorAgreementsComponent {
   }): number {
     return agreement.amount > 0
       ? Math.min(100, Math.round((this.receivedTotal(agreement) / agreement.amount) * 100))
+      : 0;
+  }
+
+  readonly today = localToday();
+
+  /** Pourcentage à la française : une décimale au plus, virgule. */
+  pct(value: number): string {
+    return value.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+  }
+
+  /** Dépensé cumulé rapporté au budget des lignes, à une décimale. */
+  executionRate(report: {
+    readonly totalBudget: number;
+    readonly totalSpentToDate: number;
+  }): number {
+    return report.totalBudget > 0
+      ? Math.round((report.totalSpentToDate / report.totalBudget) * 1000) / 10
       : 0;
   }
 

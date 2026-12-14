@@ -1,0 +1,40 @@
+// Impression d'un document de l'application (.print-sheet) : lui seul sort, en couleurs.
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  html:has(.print-sheet),
+  body:has(.print-sheet) {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  body:has(.print-sheet) * {
+    visibility: hidden;
+  }
+
+  .print-sheet,
+  .print-sheet * {
+    visibility: visible;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .print-sheet {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  .print-sheet tr,
+  .print-sheet dl,
+  .print-sheet footer {
+    break-inside: avoid;
+  }
+}

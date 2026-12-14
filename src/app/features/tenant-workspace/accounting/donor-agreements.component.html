@@ -263,7 +263,7 @@
         <div class="funds-tile">
           <span>Dépenses justifiées</span>
           <strong>{{ amount(statement.justifiedExpenses) }}</strong>
-          <em>{{ justifiedRate(statement) }} % des fonds reçus</em>
+          <em>{{ pct(justifiedRate(statement)) }} % des fonds reçus</em>
         </div>
         <div class="funds-tile is-accent">
           <span>Solde à justifier</span>
@@ -280,7 +280,7 @@
       <div class="funds-progress">
         <div class="funds-progress-label">
           <span>Taux de justification</span>
-          <strong>{{ justifiedRate(statement) }} %</strong>
+          <strong>{{ pct(justifiedRate(statement)) }} %</strong>
         </div>
         <span class="meter-bar is-large">
           <span [style.width.%]="justifiedRate(statement)"></span>
@@ -301,9 +301,12 @@
   }
 
   @if (canReport()) {
-    <section class="surface">
+    <section class="surface report">
       <div class="section-head no-print">
-        <h3>Rapport financier</h3>
+        <div>
+          <h3>Rapport financier</h3>
+          <p>Exécution du budget sur la période : la pièce à joindre à une demande de tranche.</p>
+        </div>
         <form class="filters" [formGroup]="reportForm" (ngSubmit)="loadReport(agreement)">
           <label>
             Du
@@ -321,76 +324,162 @@
       </div>
 
       @if (report(); as data) {
-        <h3>Rapport financier · {{ data.agreement.reference }} · {{ data.agreement.donorName }}</h3>
-        <p class="muted">
-          Période du {{ data.from | displayDate: context.dateFormat() }} au
-          {{ data.to | displayDate: context.dateFormat() }} · montants en
-          {{ data.agreement.currency }}
-        </p>
-        <table class="ledger-table">
-          <thead>
-            <tr>
-              <th>Ligne budgétaire</th>
-              <th class="num">Budget</th>
-              <th class="num">Dépensé sur la période</th>
-              <th class="num">Dépensé cumulé</th>
-              <th class="num">Disponible</th>
-              <th class="num">Taux</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (line of data.lines; track line.code) {
+        <article class="report-doc print-sheet">
+          <header class="report-head">
+            <div>
+              <span class="report-kicker">Rapport financier</span>
+              <h2>{{ data.agreement.donorName }}</h2>
+              <p>Convention {{ data.agreement.reference }}</p>
+            </div>
+            <dl class="report-meta">
+              <div>
+                <dt>Période</dt>
+                <dd>
+                  {{ data.from | displayDate: context.dateFormat() }} –
+                  {{ data.to | displayDate: context.dateFormat() }}
+                </dd>
+              </div>
+              <div>
+                <dt>Devise</dt>
+                <dd>{{ data.agreement.currency }}</dd>
+              </div>
+              <div>
+                <dt>Établi le</dt>
+                <dd>{{ today | displayDate: context.dateFormat() }}</dd>
+              </div>
+            </dl>
+          </header>
+
+          <div class="funds-grid report-kpis">
+            <div class="funds-tile">
+              <span>Budget des lignes</span>
+              <strong>{{ amount(data.totalBudget) }}</strong>
+              <em>Sur {{ amount(data.agreement.amount) }} de convention</em>
+            </div>
+            <div class="funds-tile">
+              <span>Dépensé sur la période</span>
+              <strong>{{ amount(data.totalSpentInPeriod) }}</strong>
+              <em>Cumulé : {{ amount(data.totalSpentToDate) }}</em>
+            </div>
+            <div class="funds-tile">
+              <span>Exécution du budget</span>
+              <strong>{{ pct(executionRate(data)) }} %</strong>
+              <em>Disponible : {{ amount(data.totalBudget - data.totalSpentToDate) }}</em>
+            </div>
+            <div class="funds-tile is-accent">
+              <span>Justification des fonds reçus</span>
+              <strong>{{ pct(justifiedRate(data.funds)) }} %</strong>
+              <em
+                >{{ amount(data.funds.justifiedExpenses) }} sur
+                {{ amount(data.funds.received) }}</em
+              >
+            </div>
+          </div>
+
+          <h4 class="report-title">Exécution par ligne budgétaire</h4>
+          <table class="ledger-table report-table">
+            <thead>
               <tr>
-                <td>
-                  <span class="code">{{ line.code }}</span> {{ line.label }}
-                </td>
-                <td class="num">{{ amount(line.budget) }}</td>
-                <td class="num">{{ amount(line.spentInPeriod) }}</td>
-                <td class="num">{{ amount(line.spentToDate) }}</td>
-                <td class="num" [class.balance-gap]="line.available < 0">
-                  {{ amount(line.available) }}
-                </td>
-                <td class="num">{{ line.rate }} %</td>
+                <th>Ligne budgétaire</th>
+                <th class="num">Budget</th>
+                <th class="num">Dépensé sur la période</th>
+                <th class="num">Dépensé cumulé</th>
+                <th class="num">Disponible</th>
+                <th class="rate-col">Exécution</th>
               </tr>
-            } @empty {
+            </thead>
+            <tbody>
+              @for (line of data.lines; track line.code) {
+                <tr>
+                  <td>
+                    <span class="code">{{ line.code }}</span> {{ line.label }}
+                  </td>
+                  <td class="num">{{ amount(line.budget) }}</td>
+                  <td class="num">{{ amount(line.spentInPeriod) }}</td>
+                  <td class="num">{{ amount(line.spentToDate) }}</td>
+                  <td class="num" [class.balance-gap]="line.available < 0">
+                    {{ amount(line.available) }}
+                  </td>
+                  <td class="rate-col">
+                    <span class="rate-cell">
+                      <span class="meter-bar" [class.is-over]="line.rate > 100">
+                        <span [style.width.%]="line.rate > 100 ? 100 : line.rate"></span>
+                      </span>
+                      <strong>{{ pct(line.rate) }} %</strong>
+                    </span>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="empty">Aucune ligne budgétaire dans cette devise.</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
               <tr>
-                <td colspan="6" class="empty">Aucune ligne budgétaire dans cette devise.</td>
+                <td>Total</td>
+                <td class="num">{{ amount(data.totalBudget) }}</td>
+                <td class="num">{{ amount(data.totalSpentInPeriod) }}</td>
+                <td class="num">{{ amount(data.totalSpentToDate) }}</td>
+                <td class="num">{{ amount(data.totalBudget - data.totalSpentToDate) }}</td>
+                <td class="rate-col">
+                  <strong>{{ pct(executionRate(data)) }} %</strong>
+                </td>
               </tr>
-            }
-          </tbody>
-          <tfoot>
-            <tr>
-              <td>Total</td>
-              <td class="num">{{ amount(data.totalBudget) }}</td>
-              <td class="num">{{ amount(data.totalSpentInPeriod) }}</td>
-              <td class="num">{{ amount(data.totalSpentToDate) }}</td>
-              <td class="num">{{ amount(data.totalBudget - data.totalSpentToDate) }}</td>
-              <td></td>
-            </tr>
-          </tfoot>
-        </table>
-        <div class="kpi-row">
-          <div>
-            <span>Reçu</span>
-            <strong>{{ amount(data.funds.received) }}</strong>
-          </div>
-          <div>
-            <span>Dépenses justifiées</span>
-            <strong>{{ amount(data.funds.justifiedExpenses) }}</strong>
-          </div>
-          <div>
-            <span>Solde</span>
-            <strong>{{ amount(data.funds.balance) }}</strong>
-          </div>
-          <div>
-            <span>Banque</span>
-            <strong>{{ amount(data.funds.bank) }}</strong>
-          </div>
-          <div>
-            <span>Caisse</span>
-            <strong>{{ amount(data.funds.cash) }}</strong>
-          </div>
-        </div>
+            </tfoot>
+          </table>
+
+          <h4 class="report-title">
+            Situation des fonds au {{ data.to | displayDate: context.dateFormat() }}
+          </h4>
+          <dl class="report-funds">
+            <div>
+              <dt>Reçu du bailleur</dt>
+              <dd>{{ amount(data.funds.received) }}</dd>
+            </div>
+            <div>
+              <dt>Dépenses justifiées</dt>
+              <dd>− {{ amount(data.funds.justifiedExpenses) }}</dd>
+            </div>
+            <div class="is-total">
+              <dt>Solde à justifier</dt>
+              <dd>{{ amount(data.funds.balance) }}</dd>
+            </div>
+            <div>
+              <dt>En banque</dt>
+              <dd>{{ amount(data.funds.bank) }}</dd>
+            </div>
+            <div>
+              <dt>En caisse</dt>
+              <dd>{{ amount(data.funds.cash) }}</dd>
+            </div>
+            <div class="is-total">
+              <dt>Trésorerie du projet</dt>
+              <dd>{{ amount(data.funds.treasury) }}</dd>
+            </div>
+          </dl>
+          @if (data.funds.consistent) {
+            <p class="funds-note is-ok">
+              Cohérent : le solde à justifier se retrouve exactement en banque et en caisse.
+            </p>
+          } @else {
+            <p class="funds-note is-gap">
+              Écart de {{ amount(data.funds.balance - data.funds.treasury) }}
+              {{ data.agreement.currency }} entre le solde à justifier et la trésorerie du projet.
+            </p>
+          }
+
+          <footer class="report-signatures">
+            <div>
+              <span>Établi par le responsable financier</span>
+              <i></i>
+            </div>
+            <div>
+              <span>Visa du coordinateur</span>
+              <i></i>
+            </div>
+          </footer>
+        </article>
       }
     </section>
   }
