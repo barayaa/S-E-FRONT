@@ -372,11 +372,11 @@ i.rec,
 
 .compact-verdict {
   margin: 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: #eef4ff;
-  font-size: 13px;
-  color: #1e3a8a;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: #ecfdf5;
+  font-size: 12.5px;
+  color: #065f46;
 
   &.is-warn {
     background: #fff7ed;
@@ -384,45 +384,70 @@ i.rec,
   }
 }
 
-.compact-list {
+.ctable {
   display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
+  min-height: 0;
   overflow: auto;
-  list-style: none;
 }
 
-.compact-row {
+.crow {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 110px;
+  grid-template-columns: minmax(0, 1.5fr) 64px minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
-  padding: 4px 0 4px 16px;
+  gap: 14px;
+  padding: 7px 10px;
+  border-bottom: 1px solid #eef2f7;
   font-size: 12.5px;
+  color: #334155;
+
+  &.chead {
+    padding-top: 0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #94a3b8;
+  }
 
   &.is-component {
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: #f6f8fc;
+    background: #f8fafc;
     font-weight: 600;
+    color: #0f1f38;
+  }
+
+  &.ctotal {
+    border-top: 2px solid #e2e8f0;
+    border-bottom: 0;
+    font-weight: 700;
+    color: #0f1f38;
   }
 
   .name {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+
+    &.sub {
+      padding-left: 14px;
+    }
   }
 
-  .bars {
-    display: grid;
-    gap: 3px;
-  }
-
-  .vals {
+  .num {
     font-variant-numeric: tabular-nums;
     text-align: right;
-    color: #475569;
+  }
+
+  .meter {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 46px;
+    align-items: center;
+    gap: 8px;
+
+    em {
+      font-style: normal;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
   }
 }
 

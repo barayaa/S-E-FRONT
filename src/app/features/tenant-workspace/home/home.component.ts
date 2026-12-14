@@ -9,6 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { type Observable, Subscription, catchError, forkJoin, of } from 'rxjs';
 import { AuthSessionService } from '../../../core/services/auth-session.service';
@@ -86,6 +87,7 @@ interface TabItem {
     NgTemplateOutlet,
     DisplayDatePipe,
     RouterLink,
+    DecimalPipe,
     NzButtonModule,
     PageHeaderComponent,
     StatusBadgeComponent,
@@ -334,6 +336,16 @@ export class HomeComponent {
 
     return out;
   });
+
+  indWidth(rate: number | null): number {
+    return Math.max(0, Math.min(100, rate ?? 0));
+  }
+
+  indTone(rate: number | null): string {
+    if (rate === null) return 'none';
+    if (rate >= 75) return 'good';
+    return rate >= 50 ? 'warn' : 'bad';
+  }
 
   readonly activitySlices = computed<readonly StatusSlice[]>(() => {
     const counts = this.dashboard()?.activities;

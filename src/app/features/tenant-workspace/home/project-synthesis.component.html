@@ -2,65 +2,82 @@
   <section class="syn" [class.is-compact]="mode() === 'compact'">
     @if (mode() === 'compact') {
       <div class="compact">
-        <p
-          class="compact-verdict"
-          [class]="gap() > 25 ? 'compact-verdict is-warn' : 'compact-verdict'"
-        >
-          @if (gap() > 25) {
-            La dépense devance les réalisations de <b>{{ gap() }} points</b>.
-          } @else if (gap() < -10) {
-            Les réalisations devancent la dépense de <b>{{ -gap() }} points</b>.
-          } @else {
-            Dépense et réalisations au même rythme.
-          }
-        </p>
-        <div class="legend small">
-          <span><i class="fin"></i> Financier</span><span><i class="phy"></i> Physique</span>
-        </div>
-        <ul class="compact-list">
+        <div class="ctable" role="table" aria-label="Exécution par composante">
+          <div class="crow chead" role="row">
+            <span role="columnheader">Composante</span>
+            <span role="columnheader" class="num">Budget</span>
+            <span role="columnheader">Financier</span>
+            <span role="columnheader">Physique</span>
+          </div>
           @for (component of s.components; track component.code) {
-            <li class="compact-row is-component">
-              <span class="name"
+            <div class="crow is-component" role="row">
+              <span class="name" [title]="component.name"
                 ><b>{{ component.code }}</b> {{ component.name }}</span
               >
-              <span class="bars">
+              <span class="num">{{ short(component.budget) }}</span>
+              <span class="meter">
                 <span class="mini"
                   ><span
                     [class.over]="component.financialRate > 100"
                     [style.width.%]="width(component.financialRate)"
                   ></span
                 ></span>
+                <em>{{ pct(component.financialRate) }} %</em>
+              </span>
+              <span class="meter">
                 <span class="mini phy"
                   ><span [style.width.%]="width(component.physicalRate)"></span
                 ></span>
+                <em>{{ pct(component.physicalRate) }} %</em>
               </span>
-              <span class="vals"
-                >{{ pct(component.financialRate) }} % · {{ pct(component.physicalRate) }} %</span
-              >
-            </li>
+            </div>
             @for (sub of component.children; track sub.code) {
-              <li class="compact-row">
-                <span class="name"
+              <div class="crow" role="row">
+                <span class="name sub" [title]="sub.name"
                   ><b>{{ sub.code }}</b> {{ sub.name }}</span
                 >
-                <span class="bars">
+                <span class="num">{{ short(sub.budget) }}</span>
+                <span class="meter">
                   <span class="mini"
                     ><span
                       [class.over]="sub.financialRate > 100"
                       [style.width.%]="width(sub.financialRate)"
                     ></span
                   ></span>
+                  <em>{{ pct(sub.financialRate) }} %</em>
+                </span>
+                <span class="meter">
                   <span class="mini phy"
                     ><span [style.width.%]="width(sub.physicalRate)"></span
                   ></span>
+                  <em>{{ pct(sub.physicalRate) }} %</em>
                 </span>
-                <span class="vals"
-                  >{{ pct(sub.financialRate) }} % · {{ pct(sub.physicalRate) }} %</span
-                >
-              </li>
+              </div>
             }
           }
-        </ul>
+          <div class="crow ctotal" role="row">
+            <span class="name"><b>Projet</b></span>
+            <span class="num">{{ short(s.budget) }}</span>
+            <span class="meter">
+              <span class="mini"><span [style.width.%]="width(s.financialRate)"></span></span>
+              <em>{{ pct(s.financialRate) }} %</em>
+            </span>
+            <span class="meter">
+              <span class="mini phy"><span [style.width.%]="width(s.physicalRate)"></span></span>
+              <em>{{ pct(s.physicalRate) }} %</em>
+            </span>
+          </div>
+        </div>
+        <p class="compact-verdict" [class.is-warn]="gap() > 25">
+          @if (gap() > 25) {
+            La dépense devance les réalisations de <b>{{ gap() }} points</b>.
+          } @else if (gap() < -10) {
+            Réalisations en avance sur la dépense :
+            <b>{{ short(s.received - s.spent) }} {{ s.currency }}</b> de fonds reçus non dépensés.
+          } @else {
+            Dépense et réalisations avancent au même rythme.
+          }
+        </p>
       </div>
     } @else {
       <header class="syn-head">

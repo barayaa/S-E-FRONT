@@ -68,8 +68,14 @@ binov-page-header {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.facts {
-  display: flex;
+.project-bar {
+  flex-wrap: nowrap;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.project-bar .facts {
+  flex-direction: row;
+  align-items: center;
   gap: 24px;
   margin: 0;
 }
@@ -260,4 +266,59 @@ binov-page-header {
   font-size: 12.5px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+.stack .panel.grow {
+  flex: 1;
+}
+.ind-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 4px 16px 16px;
+  list-style: none;
+}
+.ind-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px 44px;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+}
+.ind-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ind-bar {
+  height: 7px;
+  border-radius: 99px;
+  background: #eef2f7;
+  overflow: hidden;
+}
+.ind-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: #94a3b8;
+}
+.ind-bar .good {
+  background: #16a34a;
+}
+.ind-bar .warn {
+  background: #f59e0b;
+}
+.ind-bar .bad {
+  background: #dc2626;
+}
+.ind-val {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
