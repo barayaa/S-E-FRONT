@@ -67,9 +67,47 @@ export class FundingPartnersComponent {
   readonly canEdit = computed(() => this.store.admin.can('module.M01.update'));
   readonly typeOptions = computed(() => Object.entries(PARTNER_TYPES[this.kind()]));
 
-  readonly visible = computed(() =>
-    this.items().filter((item) => this.showArchived() || item.active),
-  );
+  readonly query = signal('');
+
+  readonly visible = computed(() => {
+    const term = this.query().trim().toLowerCase();
+    return this.items().filter(
+      (item) =>
+        (this.showArchived() || item.active) &&
+        (!term ||
+          [item.name, item.code, item.country, item.contactName]
+            .filter(Boolean)
+            .some((value) => String(value).toLowerCase().includes(term))),
+    );
+  });
+
+  readonly stats = computed(() => {
+    const items = this.items();
+    const active = items.filter((item) => item.active);
+    return {
+      active: active.length,
+      archived: items.length - active.length,
+      projects: active.reduce((sum, item) => sum + (item.projectCount ?? 0), 0),
+      countries: new Set(active.map((item) => item.country).filter(Boolean)).size,
+    };
+  });
+
+  private readonly hues = ['#1f5fd6', '#10a37f', '#f59e0b', '#8b5cf6', '#ef4444', '#0ea5e9'];
+
+  initials(name: string): string {
+    return name
+      .split(/\s+/)
+      .filter((word) => word.length > 2 || /^[A-Z]/.test(word))
+      .slice(0, 2)
+      .map((word) => word[0]!.toUpperCase())
+      .join('');
+  }
+
+  hue(name: string): string {
+    let hash = 0;
+    for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+    return this.hues[hash % this.hues.length]!;
+  }
 
   readonly form = new FormGroup({
     name: new FormControl('', {

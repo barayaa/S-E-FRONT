@@ -19,24 +19,51 @@
   }
 </div>
 
+<section class="pt-stats" aria-label="Chiffres clés">
+  <div class="pt-stat">
+    <span>{{ labels[kind()].plural }} actifs</span><strong>{{ stats().active }}</strong>
+  </div>
+  @if (kind() === 'donors') {
+    <div class="pt-stat">
+      <span>Projets financés</span><strong>{{ stats().projects }}</strong>
+    </div>
+  }
+  @if (kind() !== 'sectors') {
+    <div class="pt-stat">
+      <span>Pays représentés</span><strong>{{ stats().countries }}</strong>
+    </div>
+  }
+  <div class="pt-stat muted">
+    <span>Archivés</span><strong>{{ stats().archived }}</strong>
+  </div>
+</section>
+
 <section class="detail-section">
-  <div class="section-head">
+  <div class="pt-toolbar">
     <div>
       <h2>{{ labels[kind()].plural }}</h2>
       <p>{{ visible().length }} {{ labels[kind()].singular }}(s) affiché(s)</p>
     </div>
     <div class="row-actions">
+      <input
+        nz-input
+        class="pt-search"
+        type="search"
+        placeholder="Rechercher un nom, un code, un pays…"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+      />
       <label class="archived-toggle">
         <input
           type="checkbox"
           [checked]="showArchived()"
           (change)="showArchived.set(!showArchived())"
         />
-        Afficher les archivés
+        Archivés
       </label>
       @if (canEdit() && !formOpen()) {
         <button nz-button nzType="primary" type="button" (click)="openCreate()">
-          Nouveau {{ labels[kind()].singular }}
+          + Nouveau {{ labels[kind()].singular }}
         </button>
       }
     </div>
@@ -109,77 +136,94 @@
   @if (loading()) {
     <p class="empty">Chargement…</p>
   } @else {
-    <table class="partners">
-      <thead>
-        <tr>
-          <th>Nom</th>
-          @if (kind() === 'sectors') {
-            <th>Description</th>
-          } @else {
-            <th>Type</th>
-            <th>Pays</th>
-            <th>Contact</th>
-          }
-          @if (kind() === 'donors') {
-            <th>Projets</th>
-          }
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (item of partnerPager.items(); track item.id) {
-          <tr [class.archived]="!item.active">
-            <td>
-              <strong>{{ item.name }}</strong>
-              @if (item.code) {
-                <small>{{ item.code }}</small>
-              }
-              @if (!item.active) {
-                <small>
-                  {{ kind() === 'sectors' ? 'Inactif' : 'Archivé'
-                  }}{{ item.archiveReason ? ' · ' + item.archiveReason : '' }}
-                </small>
-              }
-            </td>
-            @if (kind() === 'sectors') {
-              <td>{{ item.description || '—' }}</td>
-            } @else {
-              <td>{{ item.type ? (types[kind()][item.type] ?? item.type) : '—' }}</td>
-              <td>{{ item.country || '—' }}</td>
-              <td>
-                {{ item.contactName || '—' }}
-                @if (item.contactEmail) {
-                  <small>{{ item.contactEmail }}</small>
+    <div class="pt-grid">
+      @for (item of partnerPager.items(); track item.id) {
+        <article class="pt-card" [class.archived]="!item.active">
+          <header>
+            <span class="pt-avatar" [style.background]="hue(item.name)">{{
+              initials(item.name)
+            }}</span>
+            <div class="pt-title">
+              <strong [title]="item.name">{{ item.name }}</strong>
+              <span class="pt-chips">
+                @if (item.code) {
+                  <span class="chip code">{{ item.code }}</span>
                 }
-              </td>
-            }
+                @if (kind() !== 'sectors' && item.type) {
+                  <span class="chip">{{ types[kind()][item.type] ?? item.type }}</span>
+                }
+                @if (!item.active) {
+                  <span class="chip off">{{ kind() === 'sectors' ? 'Inactif' : 'Archivé' }}</span>
+                }
+              </span>
+            </div>
             @if (kind() === 'donors') {
-              <td>{{ item.projectCount ?? 0 }}</td>
+              <span class="pt-count" [class.zero]="!item.projectCount">
+                <b>{{ item.projectCount ?? 0 }}</b> projet{{
+                  (item.projectCount ?? 0) > 1 ? 's' : ''
+                }}
+              </span>
             }
-            <td class="actions">
-              @if (canEdit()) {
-                @if (item.active) {
-                  <button nz-button nzType="link" type="button" (click)="openEdit(item)">
-                    Modifier
-                  </button>
-                  <button nz-button nzType="link" nzDanger type="button" (click)="archive(item)">
-                    {{ kind() === 'sectors' ? 'Désactiver' : 'Archiver' }}
-                  </button>
-                } @else {
-                  <button nz-button nzType="link" type="button" (click)="restore(item)">
-                    {{ kind() === 'sectors' ? 'Réactiver' : 'Restaurer' }}
-                  </button>
-                }
+          </header>
+
+          <dl class="pt-facts">
+            @if (kind() === 'sectors') {
+              <div class="wide">
+                <dt>Description</dt>
+                <dd>{{ item.description || 'Non renseignée' }}</dd>
+              </div>
+            } @else {
+              <div>
+                <dt>Pays</dt>
+                <dd>{{ item.country || '—' }}</dd>
+              </div>
+              <div>
+                <dt>Contact</dt>
+                <dd>{{ item.contactName || item.contactEmail || '—' }}</dd>
+              </div>
+              @if (item.contactEmail && item.contactName) {
+                <div class="wide">
+                  <dt>E-mail</dt>
+                  <dd>{{ item.contactEmail }}</dd>
+                </div>
               }
-            </td>
-          </tr>
-        } @empty {
-          <tr>
-            <td colspan="6" class="empty">Aucun {{ labels[kind()].singular }} enregistré.</td>
-          </tr>
-        }
-      </tbody>
-    </table>
+            }
+            @if (!item.active && item.archiveReason) {
+              <div class="wide">
+                <dt>Motif</dt>
+                <dd>{{ item.archiveReason }}</dd>
+              </div>
+            }
+          </dl>
+
+          @if (canEdit()) {
+            <footer>
+              @if (item.active) {
+                <button nz-button nzSize="small" type="button" (click)="openEdit(item)">
+                  Modifier
+                </button>
+                <button
+                  nz-button
+                  nzSize="small"
+                  nzType="text"
+                  nzDanger
+                  type="button"
+                  (click)="archive(item)"
+                >
+                  {{ kind() === 'sectors' ? 'Désactiver' : 'Archiver' }}
+                </button>
+              } @else {
+                <button nz-button nzSize="small" type="button" (click)="restore(item)">
+                  {{ kind() === 'sectors' ? 'Réactiver' : 'Restaurer' }}
+                </button>
+              }
+            </footer>
+          }
+        </article>
+      } @empty {
+        <p class="empty">Aucun {{ labels[kind()].singular }} trouvé.</p>
+      }
+    </div>
     <binov-table-pager [pager]="partnerPager" />
   }
 </section>
