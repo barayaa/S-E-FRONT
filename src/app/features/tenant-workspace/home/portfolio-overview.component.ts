@@ -134,6 +134,51 @@ export class PortfolioOverviewComponent {
     };
   });
 
+  private readonly palette = [
+    '#1f5fd6',
+    '#10a37f',
+    '#f59e0b',
+    '#8b5cf6',
+    '#ef4444',
+    '#0ea5e9',
+    '#64748b',
+  ];
+
+  readonly budgetSlices = computed(() => {
+    const total = this.totals().budget || 1;
+    const circumference = 2 * Math.PI * 46;
+    let offset = 0;
+    return this.rows()
+      .filter((row) => row.execution && row.execution.budget > 0)
+      .map((row, index) => {
+        const share = (row.execution!.budget / total) * 100;
+        const length = (share / 100) * circumference;
+        const slice = {
+          id: row.project.id,
+          code: row.project.code ?? row.project.name,
+          share,
+          color: this.palette[index % this.palette.length]!,
+          dash: `${Math.max(0, length - 1.5)} ${circumference}`,
+          offset: -offset,
+        };
+        offset += length;
+        return slice;
+      });
+  });
+
+  private readonly maxMoney = computed(() =>
+    Math.max(
+      1,
+      ...this.rows().map((row) =>
+        Math.max(row.execution?.received ?? 0, row.execution?.spent ?? 0),
+      ),
+    ),
+  );
+
+  colHeight(value: number): number {
+    return (value / this.maxMoney()) * 100;
+  }
+
   short(value: number): string {
     const abs = Math.abs(value);
     if (abs >= 1e9) return `${fmt(value / 1e9)} Md`;

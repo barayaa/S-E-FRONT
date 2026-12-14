@@ -30,6 +30,83 @@
   </div>
 </section>
 
+<section class="pf-charts">
+  <article class="pf-chart">
+    <h4>Financier, physique et temps écoulé par projet</h4>
+    <ul class="gb">
+      @for (row of rows(); track row.project.id) {
+        <li (click)="opened.emit(row.project.id)">
+          <span class="gb-name" [title]="row.project.name">{{ row.project.code }}</span>
+          <span class="gb-track">
+            <span
+              class="gb-bar fin"
+              [style.width.%]="width(row.execution?.financialRate ?? 0)"
+            ></span>
+            <span
+              class="gb-bar phy"
+              [style.width.%]="width(row.execution?.physicalRate ?? 0)"
+            ></span>
+            <i class="gb-time" [style.left.%]="row.elapsed" title="Temps écoulé"></i>
+          </span>
+        </li>
+      }
+    </ul>
+    <p class="legend">
+      <span><i class="fin"></i>Financier</span><span><i class="phy"></i>Physique</span
+      ><span><i class="time"></i>Temps écoulé</span>
+    </p>
+  </article>
+
+  <article class="pf-chart">
+    <h4>Répartition du budget</h4>
+    <div class="donut-wrap">
+      <svg viewBox="0 0 120 120" class="donut" aria-hidden="true">
+        @for (slice of budgetSlices(); track slice.id) {
+          <circle
+            cx="60"
+            cy="60"
+            r="46"
+            fill="none"
+            [attr.stroke]="slice.color"
+            stroke-width="18"
+            [attr.stroke-dasharray]="slice.dash"
+            [attr.stroke-dashoffset]="slice.offset"
+            transform="rotate(-90 60 60)"
+          />
+        }
+        <text x="60" y="57" text-anchor="middle" class="d-big">{{ short(totals().budget) }}</text>
+        <text x="60" y="72" text-anchor="middle" class="d-small">{{ totals().currency }}</text>
+      </svg>
+      <ul class="d-legend">
+        @for (slice of budgetSlices(); track slice.id) {
+          <li>
+            <i [style.background]="slice.color"></i><span>{{ slice.code }}</span
+            ><b>{{ pct(slice.share) }} %</b>
+          </li>
+        }
+      </ul>
+    </div>
+  </article>
+
+  <article class="pf-chart">
+    <h4>Fonds reçus et dépensés</h4>
+    <div class="cols">
+      @for (row of rows(); track row.project.id) {
+        <div class="col" [title]="row.project.name">
+          <div class="col-bars">
+            <span class="rcv" [style.height.%]="colHeight(row.execution?.received ?? 0)"></span>
+            <span class="spt" [style.height.%]="colHeight(row.execution?.spent ?? 0)"></span>
+          </div>
+          <small>{{ row.project.code.replace('PRJ-', '') }}</small>
+        </div>
+      }
+    </div>
+    <p class="legend">
+      <span><i class="rcv"></i>Reçus</span><span><i class="spt"></i>Dépensés</span>
+    </p>
+  </article>
+</section>
+
 <section class="pf-panel">
   <header>
     <div>
