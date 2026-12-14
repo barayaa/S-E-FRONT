@@ -100,6 +100,8 @@ const today = () => localToday();
   styleUrl: './project-synthesis.scss',
 })
 export class ProjectSynthesisComponent {
+  /** Une section à la fois : la page tient à l'écran. */
+  readonly tab = signal<'execution' | 'project' | 'indicators' | 'attention'>('execution');
   readonly context = inject(TenantWorkspaceContext);
   private readonly portfolio = inject(ProjectStore);
   private readonly logframeApi = inject(LogframeService);

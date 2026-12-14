@@ -105,17 +105,20 @@
         @switch (activeTab()) {
           @case ('summary') {
             <section class="panel span-2">
-              @if (data.trend; as trend) {
-                <header>
-                  <span class="ph-icon blue"><binov-icon name="chart" /></span>
-                  <div>
-                    <h3>{{ trend.title }}</h3>
-                    <p>{{ trend.subtitle }}</p>
-                  </div>
-                </header>
-                <binov-trend-chart class="fill" [view]="trend" />
-              } @else {
-                <p class="empty-line">Pas encore de données de tendance.</p>
+              <header>
+                <span class="ph-icon blue"><binov-icon name="chart" /></span>
+                <div>
+                  <h3>Exécution par composante</h3>
+                  <p>Budget consommé face aux réalisations validées</p>
+                </div>
+                <a class="more" routerLink="/tenant-workspace/synthese">Analyse détaillée</a>
+              </header>
+              @if (context.activeProject(); as activeProject) {
+                <binov-execution-synthesis
+                  class="fill"
+                  mode="compact"
+                  [projectId]="activeProject.id"
+                />
               }
             </section>
             <section class="panel">
@@ -396,10 +399,6 @@
           }
         }
       </div>
-
-      @if (context.activeProject(); as activeProject) {
-        <binov-execution-synthesis [projectId]="activeProject.id" />
-      }
     }
   } @else {
     <section class="empty-state">

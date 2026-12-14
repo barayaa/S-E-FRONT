@@ -4,8 +4,7 @@
 
 .syn {
   display: grid;
-  gap: 16px;
-  margin-top: 18px;
+  gap: 14px;
 }
 
 .syn-head {
@@ -328,8 +327,108 @@ i.rec,
 
 .charts {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(0, 1.3fr);
   gap: 14px;
+}
+
+.views {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #eef2f8;
+  justify-self: start;
+
+  button {
+    padding: 7px 14px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+
+    &.on {
+      background: #fff;
+      color: #1f5fd6;
+      box-shadow: 0 1px 2px rgb(15 23 42 / 8%);
+    }
+  }
+}
+
+.tree-box {
+  max-height: 460px;
+  overflow: auto;
+}
+
+.compact {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+}
+
+.compact-verdict {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #eef4ff;
+  font-size: 13px;
+  color: #1e3a8a;
+
+  &.is-warn {
+    background: #fff7ed;
+    color: #9a3412;
+  }
+}
+
+.compact-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.compact-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 110px;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0 4px 16px;
+  font-size: 12.5px;
+
+  &.is-component {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #f6f8fc;
+    font-weight: 600;
+  }
+
+  .name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .bars {
+    display: grid;
+    gap: 3px;
+  }
+
+  .vals {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    color: #475569;
+  }
+}
+
+.syn.is-compact {
+  margin: 0;
+  height: 100%;
 }
 
 .chart {

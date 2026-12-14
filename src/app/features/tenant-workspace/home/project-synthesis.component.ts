@@ -103,6 +103,9 @@ function toNode(item: SynthesisNode): SynthesisNode {
 })
 export class ExecutionSynthesisComponent {
   readonly projectId = input.required<string>();
+  /** compact : un panneau du tableau de bord ; full : la page Synthèse, en vues. */
+  readonly mode = input<'compact' | 'full'>('full');
+  readonly view = signal<'cards' | 'charts' | 'detail'>('cards');
   private readonly api = inject(ApiClient);
   private request?: Subscription;
 
