@@ -92,6 +92,14 @@ export class AgreementFormComponent implements OnInit {
     return Math.min(100, Math.round((value.agreed / value.budget) * 100));
   });
 
+  /** Part du budget couverte une fois cette convention signée. */
+  readonly coveredAfter = computed(() => {
+    const value = this.defaults();
+    if (!value?.budget) return 0;
+    const total = value.agreed + (this.values().amount ?? 0);
+    return Math.min(100, Math.round((total / value.budget) * 100));
+  });
+
   readonly trancheTotal = computed(() =>
     this.values().tranches.reduce((total, tranche) => total + (tranche.expectedAmount ?? 0), 0),
   );
