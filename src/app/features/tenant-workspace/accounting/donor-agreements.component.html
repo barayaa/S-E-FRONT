@@ -12,7 +12,9 @@
       <select (change)="chooseProject($event)">
         <option value="">Choisir un projet…</option>
         @for (project of context.projects(); track project.id) {
-          <option [value]="project.id">{{ project.code }} · {{ project.name }}</option>
+          <option [value]="project.id" [selected]="project.id === projectId()">
+            {{ project.code }} · {{ project.name }}
+          </option>
         }
       </select>
     </label>
@@ -119,41 +121,81 @@
     </form>
   }
 
-  <table class="ledger-table">
-    <thead>
-      <tr>
-        <th>Convention</th>
-        <th>Bailleur</th>
-        <th>Période</th>
-        <th class="num">Montant</th>
-        <th class="num">Reçu</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (agreement of agreementPager.items(); track agreement.id) {
-        <tr
-          class="clickable"
-          [class.is-selected]="agreement.id === selectedId()"
-          (click)="select(agreement)"
-        >
-          <td class="code">{{ agreement.reference }}</td>
-          <td>{{ agreement.donorName }}</td>
-          <td>
-            {{ agreement.startDate | displayDate: context.dateFormat() }} –
-            {{ agreement.endDate | displayDate: context.dateFormat() }}
-          </td>
-          <td class="num">{{ amount(agreement.amount) }} {{ agreement.currency }}</td>
-          <td class="num">{{ amount(agreement.received) }}</td>
-        </tr>
-      } @empty {
-        <tr>
-          <td colspan="5" class="empty">
-            {{ projectId() ? 'Aucune convention pour ce projet.' : 'Choisissez un projet.' }}
-          </td>
-        </tr>
-      }
-    </tbody>
-  </table>
+  <div class="agreement-cards">
+    @for (agreement of agreementPager.items(); track agreement.id) {
+      <article class="agreement-card" [class.is-selected]="agreement.id === selectedId()">
+        <header>
+          <div>
+            <span class="agreement-ref">{{ agreement.reference }}</span>
+            <h3>{{ agreement.donorName }}</h3>
+            <p>
+              Du {{ agreement.startDate | displayDate: context.dateFormat() }} au
+              {{ agreement.endDate | displayDate: context.dateFormat() }}
+            </p>
+          </div>
+          <button
+            nz-button
+            [nzType]="agreement.id === selectedId() ? 'default' : 'primary'"
+            type="button"
+            (click)="select(agreement)"
+          >
+            {{ agreement.id === selectedId() ? 'Fermer' : 'Ouvrir la convention' }}
+          </button>
+        </header>
+
+        <div class="agreement-figures">
+          <div>
+            <span>Montant de la convention</span>
+            <strong>{{ amount(agreement.amount) }} {{ agreement.currency }}</strong>
+          </div>
+          <div>
+            <span>Reçu</span>
+            <strong>{{ amount(agreement.received) }}</strong>
+          </div>
+          <div>
+            <span>Reste à recevoir</span>
+            <strong>{{ amount(agreement.amount - agreement.received) }}</strong>
+          </div>
+        </div>
+
+        <div class="meter agreement-meter">
+          <span class="meter-bar is-large"
+            ><span [style.width.%]="receivedRate(agreement)"></span
+          ></span>
+          <strong>{{ receivedRate(agreement) }} % reçu</strong>
+        </div>
+
+        <ul class="agreement-tranches">
+          @for (tranche of agreement.tranches; track tranche.id) {
+            <li [class]="trancheTone(tranche)">
+              <b>{{ tranche.label }}</b>
+              <span>{{ amount(tranche.expectedAmount) }}</span>
+              <em>{{ trancheState(tranche) }}</em>
+            </li>
+          }
+        </ul>
+
+        <footer>
+          <span [class.balance-gap]="!agreement.documentIds.length">
+            {{
+              agreement.documentIds.length
+                ? agreement.documentIds.length + ' pièce(s) jointe(s)'
+                : 'Convention signée non jointe'
+            }}
+          </span>
+        </footer>
+      </article>
+    } @empty {
+      <p class="agreement-empty">
+        {{
+          projectId()
+            ? 'Aucune convention pour ce projet.' +
+              (canCreate() ? ' Cliquez sur « Nouvelle convention ».' : '')
+            : 'Choisissez un projet.'
+        }}
+      </p>
+    }
+  </div>
   <binov-table-pager [pager]="agreementPager" />
 </section>
 
@@ -161,15 +203,11 @@
   <section class="surface surface--flush no-print">
     <div class="section-head">
       <div>
-        <h3>Tranches · {{ agreement.reference }}</h3>
+        <h3>Tranches et demandes de fonds</h3>
         <p>
-          {{ agreement.donorName }} · {{ amount(receivedTotal(agreement)) }} reçus sur
-          {{ amount(agreement.amount) }} {{ agreement.currency }}
+          Le financier monte la demande, le coordinateur ou le directeur l’envoie, le comptable
+          enregistre les fonds reçus.
         </p>
-      </div>
-      <div class="meter" [attr.aria-label]="'Fonds reçus : ' + receivedRate(agreement) + ' %'">
-        <span class="meter-bar"><span [style.width.%]="receivedRate(agreement)"></span></span>
-        <strong>{{ receivedRate(agreement) }} %</strong>
       </div>
     </div>
     @if (agreement.eligibilityRules) {
@@ -255,33 +293,35 @@
                 <span class="muted">—</span>
               }
             </td>
-            <td class="tranche-actions">
-              @if (canPrepare(agreement, tranche)) {
-                <button nz-button nzSize="small" (click)="startRequest(agreement, tranche)">
-                  {{ tranche.requestStatus ? 'Modifier la demande' : 'Préparer la demande' }}
-                </button>
-              }
-              @if (tranche.requestStatus) {
-                <button nz-button nzSize="small" (click)="openDossier(agreement, tranche)">
-                  Voir le dossier
-                </button>
-              }
-              @if (canSend(tranche)) {
-                <button
-                  nz-button
-                  nzType="primary"
-                  nzSize="small"
-                  [nzLoading]="busy()"
-                  (click)="sendRequest(agreement, tranche)"
-                >
-                  Envoyer au bailleur
-                </button>
-              }
-              @if (canReceive() && !tranche.receivedAt) {
-                <button nz-button nzSize="small" (click)="startReceive(tranche)">
-                  Enregistrer la réception
-                </button>
-              }
+            <td>
+              <div class="tranche-actions">
+                @if (canPrepare(agreement, tranche)) {
+                  <button nz-button nzSize="small" (click)="startRequest(agreement, tranche)">
+                    {{ tranche.requestStatus ? 'Modifier la demande' : 'Préparer la demande' }}
+                  </button>
+                }
+                @if (tranche.requestStatus) {
+                  <button nz-button nzSize="small" (click)="openDossier(agreement, tranche)">
+                    Voir le dossier
+                  </button>
+                }
+                @if (canSend(tranche)) {
+                  <button
+                    nz-button
+                    nzType="primary"
+                    nzSize="small"
+                    [nzLoading]="busy()"
+                    (click)="sendRequest(agreement, tranche)"
+                  >
+                    Envoyer au bailleur
+                  </button>
+                }
+                @if (canReceive() && !tranche.receivedAt) {
+                  <button nz-button nzSize="small" (click)="startReceive(tranche)">
+                    Enregistrer la réception
+                  </button>
+                }
+              </div>
             </td>
           </tr>
         }

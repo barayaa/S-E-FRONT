@@ -2,7 +2,15 @@ import { paginate } from '../../../shared/table/paginate';
 import { TablePagerComponent } from '../../../shared/table/table-pager.component';
 import { DateBoundsDirective } from '../../../shared/directives/date-bounds.directive';
 import { localToday } from '../../../shared/utils/local-date';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
@@ -64,6 +72,7 @@ function trancheGroup() {
     './accounting.scss',
     './expenses.scss',
     './donor-report.scss',
+    './donor-cards.scss',
   ],
 })
 export class DonorAgreementsComponent {
@@ -209,6 +218,15 @@ export class DonorAgreementsComponent {
   }
 
   constructor() {
+    // Projet actif de l'en-tête : ouvert d'office.
+    effect(() => {
+      const project = this.context.activeProject();
+      if (!project || untracked(this.projectId)) return;
+      untracked(() => {
+        this.projectId.set(project.id);
+        this.load();
+      });
+    });
     if (this.canCreate()) {
       this.api.donors().subscribe({
         next: (donors) => this.donors.set(donors),
@@ -234,7 +252,12 @@ export class DonorAgreementsComponent {
     const projectId = this.projectId();
     if (!projectId) return;
     this.api.agreements(projectId).subscribe({
-      next: (items) => this.agreements.set(items),
+      next: (items) => {
+        this.agreements.set(items);
+        // Une seule convention : elle s'ouvre directement.
+        const [only] = items;
+        if (items.length === 1 && only && !this.selectedId()) this.select(only);
+      },
       error: (error: unknown) => this.fail(error),
     });
   }
@@ -358,6 +381,19 @@ export class DonorAgreementsComponent {
           this.fail(error);
         },
       });
+  }
+
+  trancheState(tranche: Tranche): string {
+    if (tranche.receivedAt) return 'Reçue';
+    if (tranche.requestStatus === 'SENT') return 'Demandée';
+    if (tranche.requestStatus === 'PREPARED') return 'Dossier prêt';
+    return tranche.late ? 'En retard' : 'À demander';
+  }
+
+  trancheTone(tranche: Tranche): string {
+    if (tranche.receivedAt) return 'is-received';
+    if (tranche.requestStatus) return 'is-requested';
+    return tranche.late ? 'is-late' : 'is-pending';
   }
 
   // Pièces de la convention --------------------------------------------------------------
