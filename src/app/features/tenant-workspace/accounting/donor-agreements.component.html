@@ -19,106 +19,12 @@
       </select>
     </label>
     @if (canCreate() && projectId()) {
-      <button nz-button type="button" (click)="showForm.set(!showForm())">
-        {{ showForm() ? 'Fermer' : 'Nouvelle convention' }}
-      </button>
+      <button nz-button type="button" (click)="showForm.set(true)">Nouvelle convention</button>
     }
   </div>
 
   @if (showForm()) {
-    <form class="expense-form" [formGroup]="form" (ngSubmit)="create()">
-      <h3>Nouvelle convention de financement</h3>
-      <div class="grid">
-        <label>
-          Bailleur
-          <select formControlName="donorId">
-            <option value="">Choisir…</option>
-            @for (donor of donors(); track donor.id) {
-              <option [value]="donor.id">{{ donor.name }}</option>
-            }
-          </select>
-        </label>
-        <label>
-          Référence de la convention
-          <input nz-input formControlName="reference" placeholder="CONV-2026-014" />
-        </label>
-        <label>
-          Montant total
-          <input nz-input type="number" formControlName="amount" />
-        </label>
-        <label>
-          Devise
-          <input nz-input formControlName="currency" maxlength="3" />
-        </label>
-        <label>
-          Début
-          <input nz-input type="date" formControlName="startDate" />
-        </label>
-        <label>
-          Fin
-          <input nz-input type="date" formControlName="endDate" />
-        </label>
-        <label class="wide">
-          Règles d’éligibilité des dépenses
-          <textarea nz-input rows="2" formControlName="eligibilityRules"></textarea>
-        </label>
-      </div>
-      @if (projectId()) {
-        <binov-evidence-field
-          label="Pièces : convention signée, budget annexé"
-          relatedType="DONOR_AGREEMENT"
-          [projectId]="projectId()"
-          [(ids)]="createDocuments"
-        />
-      }
-
-      <h4>Tranches prévues</h4>
-      <table class="ledger-table" formArrayName="tranches">
-        <thead>
-          <tr>
-            <th>Libellé</th>
-            <th class="num">Montant</th>
-            <th>Date prévue</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (tranche of form.controls.tranches.controls; track tranche; let index = $index) {
-            <tr [formGroupName]="index">
-              <td><input nz-input formControlName="label" placeholder="Tranche 1" /></td>
-              <td><input nz-input type="number" formControlName="expectedAmount" /></td>
-              <td><input nz-input type="date" formControlName="expectedDate" /></td>
-              <td>
-                <button nz-button nzSize="small" type="button" (click)="removeTranche(index)">
-                  Retirer
-                </button>
-              </td>
-            </tr>
-          }
-        </tbody>
-        <tfoot>
-          <tr>
-            <td>Total des tranches</td>
-            <td
-              class="num"
-              [class.balance-gap]="trancheTotal() > (form.controls.amount.value ?? 0)"
-            >
-              {{ amount(trancheTotal()) }}
-            </td>
-            <td colspan="2">
-              <button nz-button nzSize="small" type="button" (click)="addTranche()">
-                Ajouter une tranche
-              </button>
-            </td>
-          </tr>
-        </tfoot>
-      </table>
-      <div class="row-actions">
-        <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
-          Enregistrer la convention
-        </button>
-      </div>
-    </form>
+    <binov-agreement-form [projectId]="projectId()" (closed)="formClosed($event)" />
   }
 
   <div class="agreement-cards">

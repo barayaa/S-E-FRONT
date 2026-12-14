@@ -1,0 +1,214 @@
+<nz-modal
+  [nzVisible]="true"
+  nzTitle="Nouvelle convention de financement"
+  [nzFooter]="footer"
+  [nzWidth]="880"
+  (nzOnCancel)="closed.emit(null)"
+>
+  <ng-container *nzModalContent>
+    <form class="agreement-form" [formGroup]="form" (ngSubmit)="save()">
+      @if (defaults(); as info) {
+        <section class="cover">
+          <div class="cover-figures">
+            <div>
+              <span>Budget du projet</span>
+              <strong>{{ info.budget === null ? 'Non renseigné' : amount(info.budget) }}</strong>
+            </div>
+            <div>
+              <span>Déjà sous convention</span>
+              <strong>{{ amount(info.agreed) }}</strong>
+            </div>
+            <div class="is-accent">
+              <span>Reste à couvrir</span>
+              <strong>{{ info.remaining === null ? '—' : amount(info.remaining) }}</strong>
+            </div>
+          </div>
+          @if (info.budget) {
+            <div class="cover-meter">
+              <span><span [style.width.%]="coveredRate()"></span></span>
+              <em>{{ coveredRate() }} % du budget sous convention · {{ info.currency }}</em>
+            </div>
+          }
+        </section>
+
+        @if (fullyCovered()) {
+          <p class="notice-box is-error">
+            Le budget du projet est entièrement couvert par les conventions existantes. Pour un
+            financement supplémentaire, augmentez d’abord le budget du projet : le reste à couvrir
+            sera mis à jour.
+          </p>
+        } @else if (isAdditional()) {
+          <p class="notice-box is-info">
+            Convention n° {{ info.existingAgreements + 1 }} du projet : bailleur, période et règles
+            d’éligibilité sont repris, le montant proposé est le reste à couvrir.
+          </p>
+        }
+      }
+
+      @if (error()) {
+        <p class="notice-box is-error" role="alert">{{ error() }}</p>
+      }
+
+      <fieldset [disabled]="fullyCovered()">
+        <section class="block">
+          <h4><span>1</span> Bailleur</h4>
+          <div class="fields two">
+            <label>
+              Bailleur
+              <select formControlName="donorId">
+                <option value="">Choisir…</option>
+                @for (donor of donors(); track donor.id) {
+                  <option [value]="donor.id">{{ donor.name }}</option>
+                }
+              </select>
+            </label>
+            <label>
+              Référence de la convention
+              <input nz-input formControlName="reference" />
+              <small>Proposée automatiquement ; mettez celle du document signé.</small>
+            </label>
+          </div>
+        </section>
+
+        <section class="block">
+          <h4><span>2</span> Montant et période</h4>
+          <div class="fields three">
+            <label>
+              Montant ({{ defaults()?.currency ?? 'XOF' }})
+              <input
+                nz-input
+                type="number"
+                min="1"
+                [max]="remaining() ?? null"
+                formControlName="amount"
+                [class.is-invalid]="amountError()"
+              />
+              @if (amountError()) {
+                <small class="is-error">{{ amountError() }}</small>
+              } @else if (remaining() !== null) {
+                <small>Au plus {{ amount(remaining()) }}.</small>
+              }
+            </label>
+            <label>
+              Début
+              <input
+                nz-input
+                type="date"
+                formControlName="startDate"
+                [min]="defaults()?.projectStart ?? null"
+                [max]="defaults()?.projectEnd ?? null"
+              />
+            </label>
+            <label>
+              Fin
+              <input
+                nz-input
+                type="date"
+                formControlName="endDate"
+                [min]="form.controls.startDate.value"
+              />
+            </label>
+          </div>
+          @if (periodError()) {
+            <small class="is-error">{{ periodError() }}</small>
+          } @else if (defaults()?.projectStart) {
+            <small>
+              Projet du {{ defaults()!.projectStart | displayDate: context.dateFormat() }} au
+              {{ defaults()!.projectEnd | displayDate: context.dateFormat() }}.
+            </small>
+          }
+        </section>
+
+        <section class="block">
+          <div class="block-head">
+            <h4><span>3</span> Tranches</h4>
+            <div>
+              <button nz-button nzSize="small" type="button" (click)="splitEvenly()">
+                Répartir à parts égales
+              </button>
+              <button nz-button nzSize="small" type="button" (click)="addTranche()">
+                Ajouter une tranche
+              </button>
+            </div>
+          </div>
+          <table class="tranches" formArrayName="tranches">
+            <thead>
+              <tr>
+                <th>Libellé</th>
+                <th class="num">Montant</th>
+                <th>Attendue le</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (tranche of form.controls.tranches.controls; track tranche; let index = $index) {
+                <tr [formGroupName]="index">
+                  <td><input nz-input formControlName="label" /></td>
+                  <td><input nz-input type="number" min="1" formControlName="expectedAmount" /></td>
+                  <td><input nz-input type="date" formControlName="expectedDate" /></td>
+                  <td>
+                    @if (form.controls.tranches.length > 1) {
+                      <button
+                        nz-button
+                        nzType="text"
+                        nzSize="small"
+                        type="button"
+                        aria-label="Retirer la tranche"
+                        (click)="removeTranche(index)"
+                      >
+                        ✕
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>Total des tranches</td>
+                <td class="num" [class.is-error]="trancheError()">{{ amount(trancheTotal()) }}</td>
+                <td colspan="2" class="muted">
+                  @if ((form.controls.amount.value ?? 0) - trancheTotal() > 0) {
+                    Reste à répartir :
+                    {{ amount((form.controls.amount.value ?? 0) - trancheTotal()) }}
+                  }
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+          @if (trancheError()) {
+            <small class="is-error">{{ trancheError() }}</small>
+          }
+        </section>
+
+        <section class="block">
+          <h4><span>4</span> Règles et pièces</h4>
+          <label>
+            Règles d’éligibilité des dépenses
+            <textarea nz-input rows="2" formControlName="eligibilityRules"></textarea>
+          </label>
+          <binov-evidence-field
+            label="Convention signée, budget annexé"
+            relatedType="DONOR_AGREEMENT"
+            [projectId]="projectId()"
+            [(ids)]="documents"
+          />
+        </section>
+      </fieldset>
+    </form>
+  </ng-container>
+
+  <ng-template #footer>
+    <button nz-button type="button" (click)="closed.emit(null)">Annuler</button>
+    <button
+      nz-button
+      nzType="primary"
+      type="button"
+      [disabled]="!canSave()"
+      [nzLoading]="busy()"
+      (click)="save()"
+    >
+      Enregistrer la convention
+    </button>
+  </ng-template>
+</nz-modal>

@@ -11,7 +11,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { ApiError } from '../../../core/models/api-response';
@@ -20,6 +20,7 @@ import { TenantWorkspaceContext } from '../../../core/services/tenant-workspace-
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
 import { EvidenceFieldComponent } from '../documents/evidence-field.component';
+import { AgreementFormComponent } from './agreement-form.component';
 import { EvidenceListComponent } from '../documents/evidence-list.component';
 import { amount } from './accounting-format';
 import type {
@@ -27,7 +28,6 @@ import type {
   DossierExpense,
   FinancialReport,
   FundsStatement,
-  NamedItem,
   Tranche,
   TrancheDossier,
   TreasuryAccount,
@@ -36,14 +36,6 @@ import { FinanceOpsApiService } from './finance-ops-api.service';
 
 function today(): string {
   return localToday();
-}
-
-function trancheGroup() {
-  return new FormGroup({
-    label: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    expectedAmount: new FormControl<number | null>(null, [Validators.required, Validators.min(1)]),
-    expectedDate: new FormControl(today(), { nonNullable: true }),
-  });
 }
 
 /**
@@ -65,6 +57,7 @@ function trancheGroup() {
     StatusBadgeComponent,
     EvidenceFieldComponent,
     EvidenceListComponent,
+    AgreementFormComponent,
   ],
   templateUrl: './donor-agreements.component.html',
   styleUrls: [
@@ -89,15 +82,12 @@ export class DonorAgreementsComponent {
 
   readonly projectId = signal('');
   readonly agreements = signal<readonly Agreement[]>([]);
-  readonly donors = signal<readonly NamedItem[]>([]);
   readonly banks = signal<readonly TreasuryAccount[]>([]);
   readonly selectedId = signal<string | null>(null);
   readonly funds = signal<FundsStatement | null>(null);
   readonly report = signal<FinancialReport | null>(null);
   readonly receiving = signal<Tranche | null>(null);
 
-  /** Pièces jointes à la création de la convention. */
-  readonly createDocuments = signal<string[]>([]);
   /** Pièces de la convention sélectionnée, en cours de modification (null : lecture). */
   readonly editedDocuments = signal<string[] | null>(null);
   /** Tranche dont on monte la demande. */
@@ -147,17 +137,6 @@ export class DonorAgreementsComponent {
   readonly selected = computed(
     () => this.agreements().find((item) => item.id === this.selectedId()) ?? null,
   );
-
-  readonly form = new FormGroup({
-    donorId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    reference: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    amount: new FormControl<number | null>(null, [Validators.required, Validators.min(1)]),
-    currency: new FormControl('XOF', { nonNullable: true }),
-    startDate: new FormControl(today(), { nonNullable: true }),
-    endDate: new FormControl(today(), { nonNullable: true }),
-    eligibilityRules: new FormControl('', { nonNullable: true }),
-    tranches: new FormArray([trancheGroup()]),
-  });
 
   readonly receiveForm = new FormGroup({
     treasuryAccountId: new FormControl('', {
@@ -227,12 +206,6 @@ export class DonorAgreementsComponent {
         this.load();
       });
     });
-    if (this.canCreate()) {
-      this.api.donors().subscribe({
-        next: (donors) => this.donors.set(donors),
-        error: () => this.donors.set([]),
-      });
-    }
     if (this.canReceive()) {
       this.api.treasuryAccounts().subscribe({
         next: (accounts) => this.banks.set(accounts.filter((item) => item.type === 'BANK')),
@@ -282,62 +255,11 @@ export class DonorAgreementsComponent {
     });
   }
 
-  // Création --------------------------------------------------------------------------------
-
-  addTranche(): void {
-    this.form.controls.tranches.push(trancheGroup());
-  }
-
-  removeTranche(index: number): void {
-    if (this.form.controls.tranches.length > 1) this.form.controls.tranches.removeAt(index);
-  }
-
-  trancheTotal(): number {
-    return this.form.controls.tranches
-      .getRawValue()
-      .reduce((total, tranche) => total + (tranche.expectedAmount ?? 0), 0);
-  }
-
-  create(): void {
-    if (this.form.invalid || !this.projectId()) {
-      this.error.set('Bailleur, référence, montant et tranches (libellé, montant) sont requis.');
-      return;
-    }
-    const value = this.form.getRawValue();
-    const input = {
-      projectId: this.projectId(),
-      donorId: value.donorId,
-      reference: value.reference.trim(),
-      amount: value.amount ?? 0,
-      currency: value.currency.trim() || 'XOF',
-      startDate: value.startDate,
-      endDate: value.endDate,
-      eligibilityRules: value.eligibilityRules.trim(),
-      tranches: value.tranches.map((tranche) => ({
-        label: tranche.label.trim(),
-        expectedAmount: tranche.expectedAmount ?? 0,
-        expectedDate: tranche.expectedDate,
-      })),
-      documentIds: this.createDocuments(),
-    };
-    this.busy.set(true);
-    this.error.set('');
-    this.api.createAgreement(input).subscribe({
-      next: (agreement) => {
-        this.busy.set(false);
-        this.success.set(`Convention ${agreement.reference} enregistrée.`);
-        this.showForm.set(false);
-        this.form.controls.tranches.clear();
-        this.addTranche();
-        this.form.reset({ currency: 'XOF', startDate: today(), endDate: today() });
-        this.createDocuments.set([]);
-        this.load();
-      },
-      error: (error: unknown) => {
-        this.busy.set(false);
-        this.fail(error);
-      },
-    });
+  formClosed(reference: string | null): void {
+    this.showForm.set(false);
+    if (!reference) return;
+    this.success.set(`Convention ${reference} enregistrée.`);
+    this.load();
   }
 
   // Réception -------------------------------------------------------------------------------

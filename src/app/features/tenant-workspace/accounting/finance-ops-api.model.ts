@@ -144,6 +144,24 @@ export interface AgreementInput {
   readonly documentIds: readonly string[];
 }
 
+/** Saisie d'une convention : plafond du projet et valeurs proposées. */
+export interface AgreementDefaults {
+  readonly projectId: string;
+  readonly currency: string;
+  /** Budget du projet : plafond de ses conventions (null si non renseigné). */
+  readonly budget: number | null;
+  readonly agreed: number;
+  readonly remaining: number | null;
+  readonly projectStart: string | null;
+  readonly projectEnd: string | null;
+  readonly existingAgreements: number;
+  readonly donorId: string | null;
+  readonly reference: string;
+  readonly startDate: string | null;
+  readonly endDate: string | null;
+  readonly eligibilityRules: string | null;
+}
+
 export interface FundRequestInput {
   readonly from: string;
   readonly to: string;

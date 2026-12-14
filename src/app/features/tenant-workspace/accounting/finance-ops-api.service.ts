@@ -23,6 +23,7 @@ import type {
   TransferInput,
   TreasuryAccount,
   TreasuryAccountInput,
+  AgreementDefaults,
   FundRequestInput,
   TrancheDossier,
 } from './finance-ops-api.model';
@@ -144,6 +145,17 @@ export class FinanceOpsApiService {
     return this.api
       .get<Agreement[]>(`/projects/${projectId}/donor-agreements`)
       .pipe(map((items) => items.map(toAgreement)));
+  }
+
+  agreementDefaults(projectId: string): Observable<AgreementDefaults> {
+    return this.api.get<AgreementDefaults>(`/projects/${projectId}/donor-agreements/defaults`).pipe(
+      map((item) => ({
+        ...item,
+        budget: apiNumber(item.budget),
+        agreed: num(item.agreed),
+        remaining: apiNumber(item.remaining),
+      })),
+    );
   }
 
   createAgreement(input: AgreementInput): Observable<Agreement> {
