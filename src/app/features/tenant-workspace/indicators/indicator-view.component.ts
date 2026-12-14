@@ -4,7 +4,7 @@ import { DateBoundsDirective } from '../../../shared/directives/date-bounds.dire
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { forkJoin, type Observable } from 'rxjs';
+import { concat, forkJoin, toArray, type Observable } from 'rxjs';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { ApiError } from '../../../core/models/api-response';
@@ -167,6 +167,122 @@ export class IndicatorViewComponent {
     disaggregationId: new FormControl('', { nonNullable: true }),
     disaggregationValue: new FormControl('', { nonNullable: true }),
   });
+
+  // Plan annuel --------------------------------------------------------------------
+  // Une ligne par année du projet. On ne fait que lire et créer des cibles ANNUAL avec
+  // l'API existante ; la cible du projet (période la plus large) reste la référence.
+
+  /** Valeurs saisies pour les années sans cible, par année. */
+  readonly planDraft = signal<Readonly<Record<number, number | null>>>({});
+
+  readonly annualPlan = computed(() => {
+    const item = this.indicator();
+    const project = this.context.projects().find((entry) => entry.id === item?.projectId);
+    if (!item || !project?.startDate || !project.endDate) return null;
+
+    const start = project.startDate;
+    const end = project.endDate;
+    const active = this.activeTargets();
+    const validated = this.realisations().filter(
+      (entry) => entry.status === 'VALIDATED' && entry.value !== null && !entry.disaggregationId,
+    );
+    const final =
+      active
+        .filter((target) => !target.disaggregationId)
+        .sort(
+          (a, b) =>
+            b.periodEnd.localeCompare(a.periodEnd) || a.periodStart.localeCompare(b.periodStart),
+        )[0] ?? null;
+
+    const rows = [];
+    for (let year = Number(start.slice(0, 4)); year <= Number(end.slice(0, 4)); year++) {
+      const from = `${year}-01-01` < start ? start : `${year}-01-01`;
+      const to = `${year}-12-31` > end ? end : `${year}-12-31`;
+      const target =
+        active.find(
+          (entry) =>
+            entry.periodType === 'ANNUAL' &&
+            !entry.disaggregationId &&
+            entry.periodStart === from &&
+            entry.periodEnd === to,
+        ) ?? null;
+      const values = validated
+        .filter((entry) => {
+          const day = entry.periodEnd ?? entry.periodStart ?? '';
+          return day >= from && day <= to;
+        })
+        .map((entry) => entry.value as number);
+      rows.push({
+        year,
+        from,
+        to,
+        target,
+        realised: values.length ? aggregate(item.calculationMethod, values) : null,
+      });
+    }
+
+    const planned = rows.reduce(
+      (sum, row) => sum + (row.target?.targetValue ?? this.planDraft()[row.year] ?? 0),
+      0,
+    );
+    const additive = item.calculationMethod === 'SUM_VALIDATED';
+    return {
+      rows,
+      final: final && final.periodType !== 'ANNUAL' ? final : null,
+      planned,
+      additive,
+      missing: rows.filter((row) => !row.target).length,
+    };
+  });
+
+  setDraft(year: number, raw: string): void {
+    const value = raw === '' ? null : Number(raw);
+    this.planDraft.update((draft) => ({ ...draft, [year]: Number.isFinite(value) ? value : null }));
+  }
+
+  /** Répartit la cible finale à parts égales sur les années sans cible (somme exacte). */
+  spreadFinal(): void {
+    const plan = this.annualPlan();
+    if (!plan?.final) return;
+    const open = plan.rows.filter((row) => !row.target);
+    const fixed = plan.rows.reduce((sum, row) => sum + (row.target?.targetValue ?? 0), 0);
+    const rest = Math.max(0, plan.final.targetValue - fixed);
+    const share = Math.floor(rest / open.length);
+    const draft: Record<number, number> = {};
+    open.forEach((row, index) => {
+      draft[row.year] = index === open.length - 1 ? rest - share * (open.length - 1) : share;
+    });
+    this.planDraft.set(draft);
+  }
+
+  savePlan(): void {
+    const plan = this.annualPlan();
+    if (!plan) return;
+    const draft = this.planDraft();
+    const toCreate = plan.rows.filter((row) => !row.target && draft[row.year] != null);
+    if (!toCreate.length) {
+      this.error.set('Saisissez au moins une cible annuelle.');
+      return;
+    }
+    if (toCreate.some((row) => (draft[row.year] as number) < 0)) {
+      this.error.set('Une cible annuelle ne peut pas être négative.');
+      return;
+    }
+    // Une à une : si une création échoue, les suivantes ne partent pas.
+    const requests = toCreate.map((row) =>
+      this.api.createTarget(this.id, {
+        periodType: 'ANNUAL',
+        periodStart: row.from,
+        periodEnd: row.to,
+        targetValue: draft[row.year] as number,
+      }),
+    );
+    this.run(
+      concat(...requests).pipe(toArray()),
+      `${toCreate.length} cible(s) annuelle(s) enregistrée(s).`,
+      () => this.planDraft.set({}),
+    );
+  }
 
   readonly targetForm = new FormGroup({
     periodType: new FormControl('ANNUAL', { nonNullable: true }),
@@ -427,4 +543,22 @@ function periodProblem(start: string, end: string): string | null {
   }
   if (end < start) return 'La date de fin doit suivre la date de début.';
   return null;
+}
+
+/** Agrège les mesures validées d'une année selon la méthode de l'indicateur. */
+function aggregate(method: string, values: readonly number[]): number {
+  switch (method) {
+    case 'SUM_VALIDATED':
+      return values.reduce((sum, value) => sum + value, 0);
+    case 'AVERAGE_VALIDATED':
+      return values.reduce((sum, value) => sum + value, 0) / values.length;
+    case 'COUNT_VALIDATED':
+      return values.length;
+    case 'MIN_VALIDATED':
+      return Math.min(...values);
+    case 'MAX_VALIDATED':
+      return Math.max(...values);
+    default:
+      return values[values.length - 1]!;
+  }
 }

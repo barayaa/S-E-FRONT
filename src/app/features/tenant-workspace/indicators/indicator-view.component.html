@@ -315,6 +315,118 @@
     }
 
     @case ('targets') {
+      @if (annualPlan(); as plan) {
+        <section class="panel annual-plan">
+          <header class="plan-head">
+            <div>
+              <strong class="form-title">Cibles annuelles</strong>
+              <p class="hint">
+                Ce qu'il faut atteindre chaque année du projet. La cible finale du projet reste la
+                référence des tableaux de bord.
+              </p>
+            </div>
+            @if (canTarget() && plan.missing && plan.final) {
+              <button nz-button type="button" (click)="spreadFinal()">
+                Répartir {{ format(plan.final.targetValue) }} sur les années
+              </button>
+            }
+          </header>
+          <table class="data">
+            <thead>
+              <tr>
+                <th>Année</th>
+                <th>Période</th>
+                <th class="num">Cible</th>
+                <th class="num">Réalisé validé</th>
+                <th>Atteinte</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of plan.rows; track row.year) {
+                <tr>
+                  <td>
+                    <strong>{{ row.year }}</strong>
+                  </td>
+                  <td>
+                    {{ row.from | displayDate: context.dateFormat() }} –
+                    {{ row.to | displayDate: context.dateFormat() }}
+                  </td>
+                  <td class="num">
+                    @if (row.target) {
+                      {{ format(row.target.targetValue) }} {{ item.unit }}
+                    } @else if (canTarget()) {
+                      <input
+                        nz-input
+                        class="plan-input"
+                        type="number"
+                        min="0"
+                        placeholder="À définir"
+                        [value]="planDraft()[row.year] ?? ''"
+                        (input)="setDraft(row.year, $any($event.target).value)"
+                      />
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td class="num">
+                    {{ row.realised === null ? '—' : format(row.realised) + ' ' + item.unit }}
+                  </td>
+                  <td>
+                    @if (row.target && row.target.targetValue > 0 && row.realised !== null) {
+                      <span class="plan-bar"
+                        ><span
+                          [class.ok]="row.realised >= row.target.targetValue"
+                          [style.width.%]="
+                            row.realised >= row.target.targetValue
+                              ? 100
+                              : (row.realised / row.target.targetValue) * 100
+                          "
+                        ></span
+                      ></span>
+                      {{ format((row.realised / row.target.targetValue) * 100) }} %
+                    } @else {
+                      <span class="hint">—</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          @if (plan.additive && plan.final) {
+            <p
+              class="plan-check"
+              [class.warn]="plan.planned !== plan.final.targetValue && plan.planned > 0"
+            >
+              Total des années : <strong>{{ format(plan.planned) }}</strong> pour une cible finale
+              de <strong>{{ format(plan.final.targetValue) }}</strong>
+              @if (plan.planned > 0 && plan.planned !== plan.final.targetValue) {
+                — écart de {{ format(plan.final.targetValue - plan.planned) }}, à corriger.
+              } @else if (plan.planned > 0) {
+                — cohérent.
+              }
+            </p>
+          }
+          @if (automatic()) {
+            <p class="hint">
+              Indicateur calculé automatiquement : le réalisé par année n'est pas disponible ici,
+              seule la cible annuelle est suivie.
+            </p>
+          }
+          @if (canTarget() && plan.missing) {
+            <div class="row-actions">
+              <button
+                nz-button
+                nzType="primary"
+                type="button"
+                [nzLoading]="busy()"
+                (click)="savePlan()"
+              >
+                Enregistrer les cibles annuelles
+              </button>
+            </div>
+          }
+        </section>
+      }
       <section class="panel">
         @if (canTarget()) {
           <form class="inline-form" [formGroup]="targetForm" (ngSubmit)="addTarget()">
