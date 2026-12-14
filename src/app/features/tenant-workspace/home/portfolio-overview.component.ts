@@ -36,7 +36,7 @@ interface Row {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IconComponent],
   templateUrl: './portfolio-overview.component.html',
-  styleUrl: './portfolio-overview.component.scss',
+  styleUrls: ['./portfolio-overview.component.scss', './portfolio-charts.scss'],
 })
 export class PortfolioOverviewComponent {
   private readonly api = inject(ApiClient);
