@@ -124,9 +124,8 @@ export class ProjectSynthesisComponent {
 
   readonly canFramework = computed(() => this.context.can('module.M02.read'));
   readonly canIndicators = computed(() => this.context.can('module.M03.read'));
-  readonly canBudget = computed(
-    () => this.context.can('budget.read') || this.session.has('finance:read'),
-  );
+  /** Les lignes budgétaires exigent budget:read côté serveur ; finance:read ne suffit pas. */
+  readonly canBudget = computed(() => this.session.has('budget:read'));
   readonly canBeneficiaryStats = computed(() => this.session.has('beneficiary:stats_unique'));
   readonly canDashboard = computed(() => this.session.has('dashboard:project:read'));
   readonly canRecommendations = computed(() => this.session.has('recommendation:read'));
@@ -410,7 +409,10 @@ export class ProjectSynthesisComponent {
         ? of(null)
         : source.pipe(
             catchError((error: unknown) => {
-              notices.push(`${name} : ${ApiError.from(error).message}`);
+              const failure = ApiError.from(error);
+              // Une section non autorisée est simplement masquée, sans bandeau d'erreur.
+              if (failure.status === 403) return of(null);
+              notices.push(`${name} : ${failure.message}`);
               return of(null);
             }),
           );
