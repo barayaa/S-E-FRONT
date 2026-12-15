@@ -168,6 +168,15 @@ export class IndicatorViewComponent {
     disaggregationValue: new FormControl('', { nonNullable: true }),
   });
 
+  fillProjectDates(type = this.targetForm.controls.periodType.value): void {
+    if (type !== 'PROJECT') return;
+    const item = this.indicator();
+    const project = this.context.projects().find((entry) => entry.id === item?.projectId);
+    if (project?.startDate && project.endDate) {
+      this.targetForm.patchValue({ periodStart: project.startDate, periodEnd: project.endDate });
+    }
+  }
+
   // Saisie d'une mesure en pourcentage ou en taux ----------------------------------
   readonly ratioMode = signal<'count' | 'direct'>('count');
 
@@ -305,11 +314,16 @@ export class IndicatorViewComponent {
   }
 
   readonly targetForm = new FormGroup({
-    periodType: new FormControl('ANNUAL', { nonNullable: true }),
+    periodType: new FormControl('PROJECT', { nonNullable: true }),
     periodStart: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     periodEnd: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     targetValue: new FormControl<number | null>(null, [Validators.required]),
   });
+
+  /** « Fin de projet » : les dates du projet se remplissent seules (modifiables). */
+  private readonly projectDates = this.targetForm.controls.periodType.valueChanges.subscribe(
+    (type) => this.fillProjectDates(type),
+  );
 
   readonly disaggregationForm = new FormGroup({
     dimension: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -330,6 +344,7 @@ export class IndicatorViewComponent {
     }).subscribe({
       next: (data) => {
         this.indicator.set(data.indicator);
+        if (!this.targetForm.controls.periodStart.value) this.fillProjectDates();
         this.realisations.set(data.realisations);
         this.targets.set(data.targets);
         this.disaggregations.set(data.disaggregations);
@@ -489,7 +504,10 @@ export class IndicatorViewComponent {
     this.run(
       this.api.createTarget(this.id, { ...value, targetValue: value.targetValue }),
       'La cible est enregistrée.',
-      () => this.targetForm.reset({ periodType: 'ANNUAL' }),
+      () => {
+        this.targetForm.reset({ periodType: 'PROJECT' });
+        this.fillProjectDates();
+      },
     );
   }
 
