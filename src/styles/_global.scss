@@ -245,3 +245,8 @@ em.verb {
     cursor: not-allowed;
   }
 }
+
+// Retours d'action rejoués en notifications flottantes (ToastHostComponent).
+:is(.feedback.success, .feedback.error, .notice-box.is-success, .notice-box.is-error, .notice.success, .notice.error)[role]:not(.keep-inline) {
+  display: none !important;
+}
