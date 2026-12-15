@@ -1,0 +1,23 @@
+<section class="surface docs">
+  <h3>
+    Documents <span>{{ documents().length }}</span>
+  </h3>
+  <binov-page-size [pager]="documentPager" />
+  <ul>
+    @for (row of documentPager.items(); track row.doc.id + row.activity; let i = $index) {
+      @if (showDocTitle(i)) {
+        <li class="group">{{ row.title }}</li>
+      }
+      <li>
+        <button type="button" (click)="openDocument(row.doc)">
+          <b>{{ row.activity }}</b>
+          <span class="doc-title">{{ row.doc.title }}</span>
+          <small>{{ documentSources[row.doc.source] }}</small>
+        </button>
+      </li>
+    } @empty {
+      <li class="muted">Aucun document lié aux activités de cette composante.</li>
+    }
+  </ul>
+  <binov-table-pager [pager]="documentPager" />
+</section>

@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
-import { FundingPartnersService } from '../partners/funding-partners.service';
+import { FundingPartnersService } from '../partners/funding-partners/funding-partners.service';
 import { ProjectDetailsService } from './project-details.service';
 
 const envelope = <T>(data: T) => ({ data, meta: { requestId: 'test', timestamp: '' } });

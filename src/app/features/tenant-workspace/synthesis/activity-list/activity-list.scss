@@ -1,0 +1,59 @@
+// Activités d'une composante : tableau cliquable, groupé par sous-composante.
+@use '../synthesis' as *;
+
+@include bars;
+@include table;
+
+:host {
+  display: block;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.group td {
+  padding-top: 14px;
+  border-bottom: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1846a3;
+}
+
+.row {
+  cursor: pointer;
+
+  &:hover td {
+    background: #f8fbff;
+  }
+
+  &.selected td {
+    background: #eef4ff;
+  }
+}
+
+.act-code {
+  margin-right: 4px;
+  color: #1846a3;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.progress-col {
+  width: 190px;
+}
+
+.advance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+
+  em {
+    font-style: normal;
+    font-weight: 700;
+    text-align: right;
+  }
+}

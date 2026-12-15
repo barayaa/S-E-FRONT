@@ -4,11 +4,15 @@ export const EVALUATION_ROUTES: Routes = [
   {
     path: '',
     loadComponent: () =>
-      import('./evaluations-page.component').then((module) => module.EvaluationsPageComponent),
+      import('./evaluations-page/evaluations-page.component').then(
+        (module) => module.EvaluationsPageComponent,
+      ),
   },
   {
     path: ':evaluationId',
     loadComponent: () =>
-      import('./evaluation-detail.component').then((module) => module.EvaluationDetailComponent),
+      import('./evaluation-detail/evaluation-detail.component').then(
+        (module) => module.EvaluationDetailComponent,
+      ),
   },
 ];

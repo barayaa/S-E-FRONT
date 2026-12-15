@@ -1,0 +1,78 @@
+<div class="toolbar">
+  <input
+    type="search"
+    aria-label="Rechercher une convention"
+    placeholder="Rechercher une référence ou un bailleur…"
+    [value]="query()"
+    (input)="query.set($any($event.target).value)"
+  />
+  <binov-list-tools [pager]="pager" [(reversed)]="reversed" />
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Convention</th>
+        <th>Période</th>
+        <th class="num">Montant</th>
+        <th class="num">Reçu</th>
+        <th class="num">Reste à recevoir</th>
+        <th class="rate-col">Fonds reçus</th>
+        <th>Tranches</th>
+        <th>Pièces</th>
+        <th><span class="sr-only">Ouvrir</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (agreement of pager.items(); track agreement.id) {
+        <tr tabindex="0" (click)="open.emit(agreement)" (keydown.enter)="open.emit(agreement)">
+          <td>
+            <span class="ref">{{ agreement.reference }}</span>
+            <b class="donor">{{ agreement.donorName }}</b>
+          </td>
+          <td class="period">
+            {{ agreement.startDate | displayDate: context.dateFormat() }} →
+            {{ agreement.endDate | displayDate: context.dateFormat() }}
+          </td>
+          <td class="num">
+            <b>{{ amount(agreement.amount) }}</b> <small>{{ agreement.currency }}</small>
+          </td>
+          <td class="num">{{ amount(agreement.received) }}</td>
+          <td class="num">{{ amount(agreement.amount - agreement.received) }}</td>
+          <td>
+            <span class="rate">
+              <i class="bar"><b [style.width.%]="rate(agreement)"></b></i>
+              <strong>{{ rate(agreement) }} %</strong>
+            </span>
+          </td>
+          <td>
+            <span class="tranches"
+              >{{ received(agreement) }} / {{ agreement.tranches.length }} reçues</span
+            >
+            @if (next(agreement); as step) {
+              <span class="pill" [class]="step.tone">{{ step.label }}</span>
+            } @else {
+              <span class="pill ok">Tout reçu</span>
+            }
+          </td>
+          <td>
+            @if (agreement.documentIds.length) {
+              {{ agreement.documentIds.length }} pièce(s)
+            } @else {
+              <span class="missing">Non jointe</span>
+            }
+          </td>
+          <td class="go">›</td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="9" class="empty">
+            {{ query() ? 'Aucune convention ne correspond.' : emptyText() }}
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+<binov-table-pager [pager]="pager" />

@@ -1,5 +1,6 @@
 import { paginate } from '../../../shared/table/paginate';
-import { TablePagerComponent } from '../../../shared/table/table-pager.component';
+import { TablePagerComponent } from '../../../shared/table/table-pager/table-pager.component';
+import { ListToolsComponent } from '../../../shared/table/list-tools/list-tools.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -36,6 +37,7 @@ import { PlatformSettingsStore } from './platform-settings.store';
   standalone: true,
   imports: [
     TablePagerComponent,
+    ListToolsComponent,
     ReactiveFormsModule,
     RouterLink,
     NzButtonModule,
@@ -97,7 +99,11 @@ export class CentralAuditComponent {
       );
     return this.newestFirst() ? rows : [...rows].reverse();
   });
-  readonly pager = paginate(() => this.filtered());
+  /** Ordre inversé par le bouton ⇅. */
+  readonly reversed = signal(false);
+  readonly pager = paginate(() =>
+    this.reversed() ? [...this.filtered()].reverse() : this.filtered(),
+  );
   readonly rows = this.pager.items;
   readonly selected = computed<AuditEntry | null>(
     () => this.store.entries().find((entry) => entry.id === this.selectedId()) ?? null,

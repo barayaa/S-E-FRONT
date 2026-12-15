@@ -38,7 +38,7 @@ export const routes: Routes = [
     canMatch: [demoInvitationAccessGuard],
     title: 'Rejoindre votre organisation | BINOV',
     loadComponent: () =>
-      import('./features/auth/invitation/accept-invitation.component').then(
+      import('./features/auth/invitation/accept-invitation/accept-invitation.component').then(
         (module) => module.AcceptInvitationComponent,
       ),
   },
@@ -46,7 +46,7 @@ export const routes: Routes = [
     path: 'platform-admin',
     canMatch: [demoAccessGuard],
     loadComponent: () =>
-      import('./layouts/platform-admin-layout.component').then(
+      import('./layouts/platform-admin-layout/platform-admin-layout.component').then(
         (m) => m.PlatformAdminLayoutComponent,
       ),
     loadChildren: () =>
@@ -62,7 +62,7 @@ export const routes: Routes = [
       { provide: TENANT_WORKSPACE_SOURCE, useFactory: createApiTenantWorkspaceSource },
     ],
     loadComponent: () =>
-      import('./layouts/tenant-workspace-layout.component').then(
+      import('./layouts/tenant-workspace-layout/tenant-workspace-layout.component').then(
         (m) => m.TenantWorkspaceLayoutComponent,
       ),
     loadChildren: () =>

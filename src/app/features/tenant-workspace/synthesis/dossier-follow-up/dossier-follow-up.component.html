@@ -1,0 +1,110 @@
+<div class="grid">
+  <!-- Jalons : une frise verticale. -->
+  <section class="surface panel">
+    <h3>
+      Jalons <span>{{ milestones().length }}</span>
+    </h3>
+    <p class="hint">Étapes clés des activités, par date prévue.</p>
+    <binov-page-size [pager]="milestonePager" />
+    <ol class="timeline">
+      @for (m of milestonePager.items(); track m.id) {
+        @let state = milestoneState(m);
+        <li [class]="state">
+          <i></i>
+          <div>
+            <span class="what"
+              ><b>{{ m.activityCode }}</b> {{ m.title }}</span
+            >
+            <span class="when">
+              Prévu le {{ m.plannedDate | displayDate }}
+              @switch (state) {
+                @case ('done') {
+                  · atteint le {{ m.completedAt | displayDate }}
+                }
+                @case ('late') {
+                  · <em>en retard</em>
+                }
+              }
+            </span>
+          </div>
+        </li>
+      } @empty {
+        <li class="muted">Aucun jalon défini.</li>
+      }
+    </ol>
+    <binov-table-pager [pager]="milestonePager" />
+  </section>
+
+  <!-- Risques puis actions correctives. -->
+  <section class="surface panel">
+    <h3>
+      Risques <span>{{ risks()?.length ?? 0 }}</span>
+    </h3>
+    <p class="hint">Risques identifiés sur les activités et actions engagées.</p>
+    @if (risks()) {
+      <binov-page-size [pager]="riskPager" />
+      <table>
+        <tbody>
+          @for (r of riskPager.items(); track r.id) {
+            @let sev = severity(r);
+            <tr>
+              <td>
+                <b class="ref">{{ r.code }}</b> {{ r.title }}
+                <span class="sub"
+                  >Activité {{ r.activityCode }} · {{ riskStatus[r.status] ?? r.status }}</span
+                >
+              </td>
+              <td class="num">
+                <span
+                  class="pill"
+                  [class.warn]="sev.level === 'MEDIUM' || sev.level === 'HIGH'"
+                  [class.bad]="sev.level === 'CRITICAL'"
+                  >{{ sev.label }}</span
+                >
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td class="muted">Aucun risque rattaché.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <binov-table-pager [pager]="riskPager" />
+    } @else {
+      <p class="muted">Vous n’avez pas accès au registre des risques.</p>
+    }
+
+    @if (actions(); as list) {
+      <h4>
+        Actions correctives <span>{{ list.length }}</span>
+      </h4>
+      <binov-page-size [pager]="actionPager" />
+      <table>
+        <tbody>
+          @for (k of actionPager.items(); track k.id) {
+            <tr>
+              <td>
+                {{ k.action }}
+                <span class="sub"
+                  >Activité {{ k.activityCode }} · échéance {{ k.dueDate | displayDate }}</span
+                >
+              </td>
+              <td class="num">
+                <span class="pill" [class.ok]="k.status === 'DONE'">{{
+                  actionStatus[k.status] ?? k.status
+                }}</span>
+                <span class="sub">{{ k.progress ?? 0 }} %</span>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td class="muted">Aucune action corrective.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <binov-table-pager [pager]="actionPager" />
+    }
+  </section>
+</div>

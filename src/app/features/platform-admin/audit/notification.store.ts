@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { CentralInvitationStore } from '../invitations/invitation.store';
+import { CentralInvitationStore } from '../invitations/invitation/invitation.store';
 import { OrganizationStore } from '../organizations/organization.store';
 import { ProvisioningStore } from '../provisioning/provisioning.store';
 import { PlatformSettingsStore } from './platform-settings.store';

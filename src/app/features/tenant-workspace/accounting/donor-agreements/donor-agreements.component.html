@@ -1,0 +1,853 @@
+@if (error()) {
+  <p class="notice-box is-error no-print" role="alert">{{ error() }}</p>
+}
+@if (success()) {
+  <p class="notice-box is-success no-print" role="status">{{ success() }}</p>
+}
+
+<section class="surface surface--flush no-print">
+  @if (selected(); as agreement) {
+    <!-- Détail d'une convention : en-tête, chiffres clés, puis onglets. -->
+    <div class="detail-head">
+      <button type="button" class="back" (click)="close()">← Toutes les conventions</button>
+      <div class="detail-title">
+        <div>
+          <span class="agreement-ref">{{ agreement.reference }}</span>
+          <h3>{{ agreement.donorName }}</h3>
+          <p>
+            Du {{ agreement.startDate | displayDate: context.dateFormat() }} au
+            {{ agreement.endDate | displayDate: context.dateFormat() }}
+          </p>
+        </div>
+        <ul class="agreement-tranches">
+          @for (tranche of agreement.tranches; track tranche.id) {
+            <li [class]="trancheTone(tranche)">
+              <b>{{ tranche.label }}</b>
+              <span>{{ amount(tranche.expectedAmount) }}</span>
+              <em>{{ trancheState(tranche) }}</em>
+            </li>
+          }
+        </ul>
+      </div>
+      <div class="agreement-figures">
+        <div>
+          <span>Montant de la convention</span>
+          <strong>{{ amount(agreement.amount) }} {{ agreement.currency }}</strong>
+        </div>
+        <div>
+          <span>Reçu</span>
+          <strong>{{ amount(agreement.received) }}</strong>
+        </div>
+        <div>
+          <span>Reste à recevoir</span>
+          <strong>{{ amount(agreement.amount - agreement.received) }}</strong>
+        </div>
+        <div>
+          <span>Fonds reçus</span>
+          <span class="meter agreement-meter">
+            <span class="meter-bar is-large"
+              ><span [style.width.%]="receivedRate(agreement)"></span
+            ></span>
+            <strong>{{ receivedRate(agreement) }} %</strong>
+          </span>
+        </div>
+      </div>
+    </div>
+    <nav class="detail-tabs" role="tablist" aria-label="Rubriques de la convention">
+      @for (item of tabs(); track item.key) {
+        <button
+          type="button"
+          role="tab"
+          [class.active]="tab() === item.key"
+          [attr.aria-selected]="tab() === item.key"
+          (click)="tab.set(item.key)"
+        >
+          {{ item.label }}
+          @if (item.count !== null) {
+            <span>{{ item.count }}</span>
+          }
+        </button>
+      }
+    </nav>
+  } @else {
+    <div class="filters">
+      <label>
+        Projet
+        <select (change)="chooseProject($event)">
+          <option value="">Choisir un projet…</option>
+          @for (project of context.projects(); track project.id) {
+            <option [value]="project.id" [selected]="project.id === projectId()">
+              {{ project.code }} · {{ project.name }}
+            </option>
+          }
+        </select>
+      </label>
+      @if (canCreate() && projectId()) {
+        <button nz-button type="button" (click)="showForm.set(true)">Nouvelle convention</button>
+      }
+    </div>
+
+    @if (showForm()) {
+      <binov-agreement-form [projectId]="projectId()" (closed)="formClosed($event)" />
+    }
+
+    <binov-agreement-list
+      [agreements]="agreements()"
+      [emptyText]="
+        projectId()
+          ? 'Aucune convention pour ce projet.' +
+            (canCreate() ? ' Cliquez sur « Nouvelle convention ».' : '')
+          : 'Choisissez un projet.'
+      "
+      (open)="select($event)"
+    />
+  }
+</section>
+
+@if (selected(); as agreement) {
+  @switch (tab()) {
+    @case ('tranches') {
+      <section class="surface surface--flush no-print">
+        <div class="section-head">
+          <div>
+            <h3>Tranches et demandes de fonds</h3>
+            <p>
+              Le financier monte la demande, le coordinateur ou le directeur l’envoie, le comptable
+              enregistre les fonds reçus.
+            </p>
+          </div>
+        </div>
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th>Tranche</th>
+              <th>Prévue le</th>
+              <th class="num">Prévu</th>
+              <th class="num">Reçu</th>
+              <th>État</th>
+              <th>Demande au bailleur</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (tranche of agreement.tranches; track tranche.id) {
+              <tr>
+                <td>{{ tranche.label }}</td>
+                <td>{{ tranche.expectedDate | displayDate: context.dateFormat() }}</td>
+                <td class="num">{{ amount(tranche.expectedAmount) }}</td>
+                <td class="num">{{ amount(tranche.receivedAmount) || '—' }}</td>
+                <td>
+                  @if (tranche.receivedAt) {
+                    <binov-status-badge
+                      [label]="
+                        'Reçue le ' + (tranche.receivedAt | displayDate: context.dateFormat())
+                      "
+                      tone="success"
+                    />
+                  } @else if (tranche.late) {
+                    <binov-status-badge label="En retard" tone="danger" />
+                  } @else {
+                    <binov-status-badge label="Attendue" tone="info" />
+                  }
+                </td>
+                <td>
+                  @if (tranche.requestStatus === 'SENT') {
+                    <binov-status-badge
+                      [label]="'Envoyée le ' + (tranche.sentAt | displayDate: context.dateFormat())"
+                      [tone]="tranche.receivedAt ? 'success' : 'info'"
+                    />
+                  } @else if (tranche.requestStatus === 'PREPARED') {
+                    <binov-status-badge label="Dossier prêt, à envoyer" tone="warning" />
+                  } @else if (!tranche.receivedAt) {
+                    <span class="muted">—</span>
+                  }
+                </td>
+                <td>
+                  <div class="tranche-actions">
+                    @if (canPrepare(agreement, tranche)) {
+                      <button nz-button nzSize="small" (click)="startRequest(agreement, tranche)">
+                        {{ tranche.requestStatus ? 'Modifier la demande' : 'Préparer la demande' }}
+                      </button>
+                    }
+                    @if (tranche.requestStatus) {
+                      <button nz-button nzSize="small" (click)="openDossier(agreement, tranche)">
+                        Voir le dossier
+                      </button>
+                    }
+                    @if (canSend(tranche)) {
+                      <button
+                        nz-button
+                        nzType="primary"
+                        nzSize="small"
+                        [nzLoading]="busy()"
+                        (click)="sendRequest(agreement, tranche)"
+                      >
+                        Envoyer au bailleur
+                      </button>
+                    }
+                    @if (canReceive() && !tranche.receivedAt) {
+                      <button nz-button nzSize="small" (click)="startReceive(tranche)">
+                        Enregistrer la réception
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        @if (receiving(); as tranche) {
+          <form class="filters" [formGroup]="receiveForm" (ngSubmit)="receive(agreement)">
+            <label>
+              Reçue sur
+              <select formControlName="treasuryAccountId">
+                @for (bank of banks(); track bank.id) {
+                  <option [value]="bank.id">{{ bank.label }} ({{ bank.currency }})</option>
+                }
+              </select>
+            </label>
+            <label>
+              Date de réception
+              <input type="date" binovDate="past" formControlName="receivedAt" />
+            </label>
+            <label>
+              Montant reçu
+              <input type="number" formControlName="receivedAmount" />
+            </label>
+            <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+              Valider la réception de « {{ tranche.label }} »
+            </button>
+            <button nz-button type="button" (click)="receiving.set(null)">Annuler</button>
+          </form>
+          <p class="muted table-hint">
+            Écriture passée : débit du compte bancaire, crédit du 458 « fonds reçus du bailleur ».
+          </p>
+        }
+
+        @if (requesting(); as tranche) {
+          <form
+            class="request-form"
+            [formGroup]="requestForm"
+            (ngSubmit)="prepareRequest(agreement)"
+          >
+            <h4>Demande de « {{ tranche.label }} » · {{ amount(tranche.expectedAmount) }}</h4>
+            <p class="muted">
+              Le dossier rassemble automatiquement le rapport financier de la période, les dépenses
+              payées avec leurs pièces et l’avancement des activités. Ajoutez la lettre ou le
+              rapport narratif si le bailleur les demande.
+            </p>
+            <div class="grid">
+              <label>
+                Période justifiée, du
+                <input nz-input type="date" formControlName="from" />
+              </label>
+              <label>
+                au
+                <input nz-input type="date" binovDate="past" formControlName="to" />
+              </label>
+              <label class="wide">
+                Note au bailleur
+                <textarea nz-input rows="2" formControlName="note"></textarea>
+              </label>
+            </div>
+            <binov-evidence-field
+              label="Pièces en plus : lettre de demande, rapport narratif"
+              relatedType="DONOR_TRANCHE_REQUEST"
+              [projectId]="agreement.projectId"
+              [(ids)]="requestDocuments"
+            />
+            <div class="row-actions">
+              <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+                Monter le dossier
+              </button>
+              <button nz-button type="button" (click)="requesting.set(null)">Annuler</button>
+            </div>
+          </form>
+        }
+      </section>
+
+      @if (dossier(); as file) {
+        <section class="surface report">
+          <div class="section-head no-print">
+            <div>
+              <h3>Dossier de demande · {{ file.tranche.label }}</h3>
+              <p>
+                Rapport financier, dépenses payées avec leurs pièces et avancement des activités :
+                le dossier à envoyer au bailleur.
+              </p>
+            </div>
+            <div class="row-actions">
+              @if (canSend(file.tranche)) {
+                <button
+                  nz-button
+                  nzType="primary"
+                  [nzLoading]="busy()"
+                  (click)="sendRequest(agreement, file.tranche)"
+                >
+                  Envoyer au bailleur
+                </button>
+              }
+              <button nz-button (click)="print()">Imprimer</button>
+              <button nz-button (click)="dossier.set(null)">Fermer</button>
+            </div>
+          </div>
+
+          <article class="report-doc print-sheet">
+            <header class="report-head">
+              <div>
+                <span class="report-kicker">Demande de fonds · {{ file.tranche.label }}</span>
+                <h2>{{ file.agreement.donorName }}</h2>
+                <p>Convention {{ file.agreement.reference }}</p>
+              </div>
+              <dl class="report-meta">
+                <div>
+                  <dt>Montant demandé</dt>
+                  <dd>{{ amount(file.tranche.expectedAmount) }} {{ file.agreement.currency }}</dd>
+                </div>
+                <div>
+                  <dt>Période justifiée</dt>
+                  <dd>
+                    {{ file.report.from | displayDate: context.dateFormat() }} –
+                    {{ file.report.to | displayDate: context.dateFormat() }}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{{ file.tranche.sentAt ? 'Envoyée le' : 'Établie le' }}</dt>
+                  <dd>
+                    {{ file.tranche.sentAt ?? today | displayDate: context.dateFormat() }}
+                  </dd>
+                </div>
+              </dl>
+            </header>
+
+            @if (file.tranche.requestNote) {
+              <p class="dossier-note">{{ file.tranche.requestNote }}</p>
+            }
+
+            <div class="funds-grid report-kpis">
+              <div class="funds-tile">
+                <span>Fonds reçus</span>
+                <strong>{{ amount(file.report.funds.received) }}</strong>
+                <em>Sur {{ amount(file.agreement.amount) }} de convention</em>
+              </div>
+              <div class="funds-tile">
+                <span>Dépenses justifiées</span>
+                <strong>{{ amount(file.report.funds.justifiedExpenses) }}</strong>
+                <em>{{ pct(justifiedRate(file.report.funds)) }} % des fonds reçus</em>
+              </div>
+              <div class="funds-tile">
+                <span>Solde non dépensé</span>
+                <strong>{{ amount(file.report.funds.balance) }}</strong>
+                <em>
+                  Trésorerie du projet :
+                  {{ amount(file.report.funds.treasury) }}
+                </em>
+              </div>
+              <div class="funds-tile is-accent">
+                <span>Montant demandé</span>
+                <strong>{{ amount(file.tranche.expectedAmount) }}</strong>
+                <em>{{ file.tranche.label }}</em>
+              </div>
+            </div>
+
+            <h4 class="report-title">1. Exécution par ligne budgétaire</h4>
+            <table class="ledger-table report-table">
+              <thead>
+                <tr>
+                  <th>Ligne budgétaire</th>
+                  <th class="num">Budget</th>
+                  <th class="num">Dépensé sur la période</th>
+                  <th class="num">Dépensé cumulé</th>
+                  <th class="rate-col">Exécution</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (line of file.report.lines; track line.code) {
+                  <tr>
+                    <td>
+                      <span class="code">{{ line.code }}</span> {{ line.label }}
+                    </td>
+                    <td class="num">{{ amount(line.budget) }}</td>
+                    <td class="num">{{ amount(line.spentInPeriod) }}</td>
+                    <td class="num">{{ amount(line.spentToDate) }}</td>
+                    <td class="rate-col">
+                      <span class="rate-cell">
+                        <span class="meter-bar" [class.is-over]="line.rate > 100">
+                          <span [style.width.%]="line.rate > 100 ? 100 : line.rate"></span>
+                        </span>
+                        <strong>{{ pct(line.rate) }} %</strong>
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>Total</td>
+                  <td class="num">{{ amount(file.report.totalBudget) }}</td>
+                  <td class="num">{{ amount(file.report.totalSpentInPeriod) }}</td>
+                  <td class="num">{{ amount(file.report.totalSpentToDate) }}</td>
+                  <td class="rate-col">
+                    <strong>{{ pct(executionRate(file.report)) }} %</strong>
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+
+            <h4 class="report-title">2. Dépenses payées sur la période et pièces justificatives</h4>
+            <table class="ledger-table report-table dossier-expenses">
+              <thead>
+                <tr>
+                  <th>Dépense</th>
+                  <th>Payée le</th>
+                  <th>Fournisseur · facture</th>
+                  <th>Ligne</th>
+                  <th class="num">Montant</th>
+                  <th>Pièces</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (group of dossierGroups(); track group.key) {
+                  <tr class="group-row">
+                    <td colspan="4">{{ group.label }}</td>
+                    <td class="num">{{ amount(group.total) }}</td>
+                    <td></td>
+                  </tr>
+                  @for (expense of group.items; track expense.id) {
+                    <tr>
+                      <td>
+                        <span class="code">{{ expense.reference }}</span>
+                        <span class="dossier-object">{{ expense.object }}</span>
+                      </td>
+                      <td>{{ expense.paidAt | displayDate: context.dateFormat() }}</td>
+                      <td>
+                        {{ expense.supplierName ?? '—' }}
+                        @if (expense.invoiceNumber) {
+                          <span class="muted"> · {{ expense.invoiceNumber }}</span>
+                        }
+                      </td>
+                      <td>{{ expense.budgetLineCode ?? '—' }}</td>
+                      <td class="num">{{ amount(expense.amount) }}</td>
+                      <td class="dossier-pieces">
+                        @if (expense.documentIds.length) {
+                          <binov-evidence-list [ids]="expense.documentIds" />
+                        } @else {
+                          <span class="balance-gap">Aucune pièce</span>
+                        }
+                      </td>
+                    </tr>
+                  }
+                } @empty {
+                  <tr>
+                    <td colspan="6" class="empty">Aucune dépense payée sur la période.</td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="4">Total des dépenses payées</td>
+                  <td class="num">{{ amount(file.expensesTotal) }}</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+
+            <h4 class="report-title">3. Avancement des activités</h4>
+            <table class="ledger-table report-table">
+              <thead>
+                <tr>
+                  <th>Activité</th>
+                  <th class="num">Budget prévu</th>
+                  <th class="num">Dépensé</th>
+                  <th class="rate-col">Consommation</th>
+                  <th class="num">Réalisé / prévu</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (activity of file.activities; track activity.id) {
+                  <tr>
+                    <td>
+                      <span class="code">{{ activity.code }}</span> {{ activity.name }}
+                    </td>
+                    <td class="num">{{ amount(activity.plannedBudget) || '—' }}</td>
+                    <td class="num">{{ amount(activity.spent) }}</td>
+                    <td class="rate-col">
+                      <span class="rate-cell">
+                        <span class="meter-bar" [class.is-over]="activityRate(activity) > 100">
+                          <span
+                            [style.width.%]="
+                              activityRate(activity) > 100 ? 100 : activityRate(activity)
+                            "
+                          ></span>
+                        </span>
+                        <strong>{{ pct(activityRate(activity)) }} %</strong>
+                      </span>
+                    </td>
+                    <td class="num">
+                      {{ activity.achievedQuantity }} / {{ activity.plannedQuantity ?? '—' }}
+                      {{ activity.unit ?? '' }}
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5" class="empty">Aucune activité déclarée.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+
+            @if (file.agreement.documentIds.length || file.tranche.requestDocumentIds.length) {
+              <h4 class="report-title">4. Pièces jointes</h4>
+              <div class="dossier-attachments">
+                @if (file.agreement.documentIds.length) {
+                  <div>
+                    <span>Convention</span>
+                    <binov-evidence-list [ids]="file.agreement.documentIds" />
+                  </div>
+                }
+                @if (file.tranche.requestDocumentIds.length) {
+                  <div>
+                    <span>Demande</span>
+                    <binov-evidence-list [ids]="file.tranche.requestDocumentIds" />
+                  </div>
+                }
+              </div>
+            }
+
+            @if (file.report.funds.consistent) {
+              <p class="funds-note is-ok">
+                Situation des fonds cohérente : le solde non dépensé se retrouve exactement en
+                banque et en caisse.
+              </p>
+            } @else {
+              <p class="funds-note is-gap">
+                Écart de {{ amount(file.report.funds.balance - file.report.funds.treasury) }}
+                {{ file.agreement.currency }} entre le solde non dépensé et la trésorerie du projet
+                : à corriger avant l’envoi.
+              </p>
+            }
+
+            <footer class="report-signatures is-three">
+              <div>
+                <span>Établi par le responsable financier</span>
+                <i></i>
+              </div>
+              <div>
+                <span>Visa du coordinateur</span>
+                <i></i>
+              </div>
+              <div>
+                <span>Approuvé par le directeur</span>
+                <i></i>
+              </div>
+            </footer>
+          </article>
+        </section>
+      }
+    }
+    @case ('funds') {
+      @if (funds(); as statement) {
+        <section class="surface no-print funds">
+          <div class="section-head">
+            <div>
+              <h3>Situation des fonds</h3>
+              <p>
+                Au {{ statement.asOf | displayDate: context.dateFormat() }} ·
+                {{ statement.currency }}
+              </p>
+            </div>
+            @if (statement.consistent) {
+              <binov-status-badge label="Cohérent" tone="success" />
+            } @else {
+              <binov-status-badge label="Écart à corriger" tone="danger" />
+            }
+          </div>
+
+          <div class="funds-grid">
+            <div class="funds-tile">
+              <span>Reçu du bailleur</span>
+              <strong>{{ amount(statement.received) }}</strong>
+              <em>Tranches encaissées</em>
+            </div>
+            <div class="funds-tile">
+              <span>Dépenses justifiées</span>
+              <strong>{{ amount(statement.justifiedExpenses) }}</strong>
+              <em>{{ pct(justifiedRate(statement)) }} % des fonds reçus</em>
+            </div>
+            <div class="funds-tile is-accent">
+              <span>Solde à justifier</span>
+              <strong>{{ amount(statement.balance) }}</strong>
+              <em>Reçu − dépenses justifiées</em>
+            </div>
+            <div class="funds-tile">
+              <span>Trésorerie du projet</span>
+              <strong>{{ amount(statement.treasury) }}</strong>
+              <em>Banque {{ amount(statement.bank) }} · Caisse {{ amount(statement.cash) }}</em>
+            </div>
+          </div>
+
+          <div class="funds-progress">
+            <div class="funds-progress-label">
+              <span>Taux de justification</span>
+              <strong>{{ pct(justifiedRate(statement)) }} %</strong>
+            </div>
+            <span class="meter-bar is-large">
+              <span [style.width.%]="justifiedRate(statement)"></span>
+            </span>
+          </div>
+
+          @if (statement.consistent) {
+            <p class="funds-note is-ok">
+              Le solde à justifier se retrouve exactement en banque et en caisse.
+            </p>
+          } @else {
+            <p class="funds-note is-gap">
+              Écart de {{ amount(statement.balance - statement.treasury) }}
+              {{ statement.currency }} : une opération manque ou est mal imputée (projet, bailleur).
+              À corriger avant tout rapport.
+            </p>
+          }
+        </section>
+      }
+    }
+    @case ('report') {
+      @if (canReport()) {
+        <section class="surface report">
+          <div class="section-head no-print">
+            <div>
+              <h3>Rapport financier</h3>
+              <p>
+                Exécution du budget sur la période : la pièce à joindre à une demande de tranche.
+              </p>
+            </div>
+            <form class="filters" [formGroup]="reportForm" (ngSubmit)="loadReport(agreement)">
+              <label>
+                Du
+                <input type="date" formControlName="from" />
+              </label>
+              <label>
+                Au
+                <input type="date" formControlName="to" />
+              </label>
+              <button nz-button nzType="primary" type="submit">Préparer</button>
+              @if (report()) {
+                <button nz-button type="button" (click)="print()">Imprimer</button>
+              }
+            </form>
+          </div>
+
+          @if (report(); as data) {
+            <article class="report-doc print-sheet">
+              <header class="report-head">
+                <div>
+                  <span class="report-kicker">Rapport financier</span>
+                  <h2>{{ data.agreement.donorName }}</h2>
+                  <p>Convention {{ data.agreement.reference }}</p>
+                </div>
+                <dl class="report-meta">
+                  <div>
+                    <dt>Période</dt>
+                    <dd>
+                      {{ data.from | displayDate: context.dateFormat() }} –
+                      {{ data.to | displayDate: context.dateFormat() }}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Devise</dt>
+                    <dd>{{ data.agreement.currency }}</dd>
+                  </div>
+                  <div>
+                    <dt>Établi le</dt>
+                    <dd>{{ today | displayDate: context.dateFormat() }}</dd>
+                  </div>
+                </dl>
+              </header>
+
+              <div class="funds-grid report-kpis">
+                <div class="funds-tile">
+                  <span>Budget des lignes</span>
+                  <strong>{{ amount(data.totalBudget) }}</strong>
+                  <em>Sur {{ amount(data.agreement.amount) }} de convention</em>
+                </div>
+                <div class="funds-tile">
+                  <span>Dépensé sur la période</span>
+                  <strong>{{ amount(data.totalSpentInPeriod) }}</strong>
+                  <em>Cumulé : {{ amount(data.totalSpentToDate) }}</em>
+                </div>
+                <div class="funds-tile">
+                  <span>Exécution du budget</span>
+                  <strong>{{ pct(executionRate(data)) }} %</strong>
+                  <em>Disponible : {{ amount(data.totalBudget - data.totalSpentToDate) }}</em>
+                </div>
+                <div class="funds-tile is-accent">
+                  <span>Justification des fonds reçus</span>
+                  <strong>{{ pct(justifiedRate(data.funds)) }} %</strong>
+                  <em
+                    >{{ amount(data.funds.justifiedExpenses) }} sur
+                    {{ amount(data.funds.received) }}</em
+                  >
+                </div>
+              </div>
+
+              <h4 class="report-title">Exécution par ligne budgétaire</h4>
+              <table class="ledger-table report-table">
+                <thead>
+                  <tr>
+                    <th>Ligne budgétaire</th>
+                    <th class="num">Budget</th>
+                    <th class="num">Dépensé sur la période</th>
+                    <th class="num">Dépensé cumulé</th>
+                    <th class="num">Disponible</th>
+                    <th class="rate-col">Exécution</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (line of data.lines; track line.code) {
+                    <tr>
+                      <td>
+                        <span class="code">{{ line.code }}</span> {{ line.label }}
+                      </td>
+                      <td class="num">{{ amount(line.budget) }}</td>
+                      <td class="num">{{ amount(line.spentInPeriod) }}</td>
+                      <td class="num">{{ amount(line.spentToDate) }}</td>
+                      <td class="num" [class.balance-gap]="line.available < 0">
+                        {{ amount(line.available) }}
+                      </td>
+                      <td class="rate-col">
+                        <span class="rate-cell">
+                          <span class="meter-bar" [class.is-over]="line.rate > 100">
+                            <span [style.width.%]="line.rate > 100 ? 100 : line.rate"></span>
+                          </span>
+                          <strong>{{ pct(line.rate) }} %</strong>
+                        </span>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="6" class="empty">Aucune ligne budgétaire dans cette devise.</td>
+                    </tr>
+                  }
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td>Total</td>
+                    <td class="num">{{ amount(data.totalBudget) }}</td>
+                    <td class="num">{{ amount(data.totalSpentInPeriod) }}</td>
+                    <td class="num">{{ amount(data.totalSpentToDate) }}</td>
+                    <td class="num">{{ amount(data.totalBudget - data.totalSpentToDate) }}</td>
+                    <td class="rate-col">
+                      <strong>{{ pct(executionRate(data)) }} %</strong>
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              <h4 class="report-title">
+                Situation des fonds au {{ data.to | displayDate: context.dateFormat() }}
+              </h4>
+              <dl class="report-funds">
+                <div>
+                  <dt>Reçu du bailleur</dt>
+                  <dd>{{ amount(data.funds.received) }}</dd>
+                </div>
+                <div>
+                  <dt>Dépenses justifiées</dt>
+                  <dd>− {{ amount(data.funds.justifiedExpenses) }}</dd>
+                </div>
+                <div class="is-total">
+                  <dt>Solde à justifier</dt>
+                  <dd>{{ amount(data.funds.balance) }}</dd>
+                </div>
+                <div>
+                  <dt>En banque</dt>
+                  <dd>{{ amount(data.funds.bank) }}</dd>
+                </div>
+                <div>
+                  <dt>En caisse</dt>
+                  <dd>{{ amount(data.funds.cash) }}</dd>
+                </div>
+                <div class="is-total">
+                  <dt>Trésorerie du projet</dt>
+                  <dd>{{ amount(data.funds.treasury) }}</dd>
+                </div>
+              </dl>
+              @if (data.funds.consistent) {
+                <p class="funds-note is-ok">
+                  Cohérent : le solde à justifier se retrouve exactement en banque et en caisse.
+                </p>
+              } @else {
+                <p class="funds-note is-gap">
+                  Écart de {{ amount(data.funds.balance - data.funds.treasury) }}
+                  {{ data.agreement.currency }} entre le solde à justifier et la trésorerie du
+                  projet.
+                </p>
+              }
+
+              <footer class="report-signatures">
+                <div>
+                  <span>Établi par le responsable financier</span>
+                  <i></i>
+                </div>
+                <div>
+                  <span>Visa du coordinateur</span>
+                  <i></i>
+                </div>
+              </footer>
+            </article>
+          }
+        </section>
+      }
+    }
+    @case ('pieces') {
+      <section class="surface surface--flush no-print">
+        <div class="section-head">
+          <div>
+            <h3>Pièces et conditions</h3>
+            <p>Convention signée, budget annexé, avenants et règles d’éligibilité des dépenses.</p>
+          </div>
+        </div>
+        @if (agreement.eligibilityRules) {
+          <p class="muted table-hint">Éligibilité : {{ agreement.eligibilityRules }}</p>
+        }
+        <div class="agreement-pieces">
+          <div class="agreement-pieces-head">
+            <strong>Pièces de la convention</strong>
+            @if (canCreate() && editedDocuments() === null) {
+              <button nz-button nzSize="small" type="button" (click)="editDocuments(agreement)">
+                {{ agreement.documentIds.length ? 'Modifier' : 'Joindre' }}
+              </button>
+            }
+          </div>
+          @if (editedDocuments(); as edited) {
+            <binov-evidence-field
+              label="Convention signée, budget annexé, avenants"
+              relatedType="DONOR_AGREEMENT"
+              [projectId]="agreement.projectId"
+              [ids]="edited"
+              (idsChange)="editedDocuments.set($event)"
+            />
+            <div class="row-actions">
+              <button
+                nz-button
+                nzType="primary"
+                nzSize="small"
+                [nzLoading]="busy()"
+                (click)="saveDocuments(agreement)"
+              >
+                Enregistrer les pièces
+              </button>
+              <button nz-button nzSize="small" type="button" (click)="editedDocuments.set(null)">
+                Annuler
+              </button>
+            </div>
+          } @else if (agreement.documentIds.length) {
+            <binov-evidence-list [ids]="agreement.documentIds" />
+          } @else {
+            <p class="muted">Aucune pièce : joignez la convention signée et son budget annexé.</p>
+          }
+        </div>
+      </section>
+    }
+  }
+}

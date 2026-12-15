@@ -1,0 +1,185 @@
+// Mise en page : rail des étapes à gauche, saisie à droite ------------------------------
+
+.quick-form {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  min-height: 520px;
+}
+
+.rail {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  padding: 24px 18px;
+  min-height: 100%;
+  border-right: 1px solid #e6ecf4;
+  background: #f7f9fc;
+}
+
+.rail-progress {
+  display: grid;
+  gap: 8px;
+  margin: 0 6px 20px;
+
+  span {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #7a8ba3;
+  }
+
+  i {
+    display: block;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #e2e8f0;
+  }
+
+  b {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #1f5fd6;
+    transition: width 0.25s ease;
+  }
+}
+
+.steps {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  position: relative;
+}
+
+// Trait vertical qui relie les pastilles.
+.steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 40px;
+  bottom: -6px;
+  left: 23px;
+  width: 2px;
+  background: #e2e8f0;
+}
+
+.steps li.done:not(:last-child)::after {
+  background: #1f5fd6;
+}
+
+.steps button {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.steps button:hover {
+  background: #eef2f8;
+}
+
+.step-number {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid #d5deea;
+  border-radius: 50%;
+  background: #fff;
+  color: #6b7f99;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.step-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 4px;
+}
+
+.step-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #4a5d78;
+}
+
+.step-text small {
+  font-size: 11.5px;
+  color: #8a9ab0;
+}
+
+.steps .done .step-number {
+  border-color: #1f5fd6;
+  background: #1f5fd6;
+  color: #fff;
+}
+
+.steps .current button {
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(15 31 56 / 8%);
+}
+
+.steps .current .step-number {
+  border-color: #1f5fd6;
+  color: #1f5fd6;
+  box-shadow: 0 0 0 4px #dce8fb;
+}
+
+.steps .current .step-title {
+  color: #0f1f38;
+}
+
+.main {
+  min-width: 0;
+}
+
+.step-caption {
+  padding: 24px 32px 0;
+
+  span {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1f5fd6;
+  }
+
+  h2 {
+    margin: 4px 0 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f1f38;
+  }
+}
+
+.form-error {
+  margin: 16px 32px 0;
+  padding: 12px 16px;
+  background: #fff1ef;
+  color: #a72d35;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.step-body {
+  padding: 20px 32px 28px;
+}

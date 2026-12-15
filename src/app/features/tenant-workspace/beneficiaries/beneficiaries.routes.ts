@@ -5,11 +5,15 @@ export const BENEFICIARIES_ROUTES: Routes = [
     path: '',
     pathMatch: 'full',
     loadComponent: () =>
-      import('./beneficiaries-page.component').then((module) => module.BeneficiariesPageComponent),
+      import('./beneficiaries-page/beneficiaries-page.component').then(
+        (module) => module.BeneficiariesPageComponent,
+      ),
   },
   {
     path: ':beneficiaryId',
     loadComponent: () =>
-      import('./beneficiary-detail.component').then((module) => module.BeneficiaryDetailComponent),
+      import('./beneficiary-detail/beneficiary-detail.component').then(
+        (module) => module.BeneficiaryDetailComponent,
+      ),
   },
 ];

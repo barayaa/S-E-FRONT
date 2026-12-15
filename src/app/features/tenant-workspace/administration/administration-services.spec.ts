@@ -2,11 +2,11 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
-import { AuditService } from './audit/audit.service';
+import { AuditService } from './tenant-audit/audit.service';
 import { GeographyService } from './geography/geography.service';
-import { RoleAdminService } from './roles/role-admin.service';
-import { OrganizationSettingsService } from './settings/organization-settings.service';
-import { UserAdminService } from './users/user-admin.service';
+import { RoleAdminService } from './tenant-roles/role-admin.service';
+import { OrganizationSettingsService } from './tenant-settings/organization-settings.service';
+import { UserAdminService } from './tenant-users/user-admin.service';
 
 const envelope = <T>(data: T) => ({ data, meta: { requestId: 'test', timestamp: '' } });
 const page = <T>(content: T[]) =>

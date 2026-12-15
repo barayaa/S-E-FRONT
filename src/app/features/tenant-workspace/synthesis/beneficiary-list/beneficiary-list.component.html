@@ -1,0 +1,75 @@
+<div class="toolbar">
+  <span class="total">{{ total() }} bénéficiaire{{ total() > 1 ? 's' : '' }}</span>
+  <div class="tools">
+    @if (!masked()) {
+      <input
+        type="search"
+        placeholder="Rechercher un nom…"
+        [value]="query()"
+        (keyup.enter)="search($any($event.target).value)"
+        (search)="search($any($event.target).value)"
+      />
+    } @else {
+      <span class="notice">Noms masqués : droit de lecture nominative requis.</span>
+    }
+    <binov-page-size [pager]="pager" [inline]="true" />
+  </div>
+</div>
+
+@if (failed()) {
+  <p class="muted">Liste indisponible : droit de lecture des bénéficiaires requis.</p>
+} @else {
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Nom</th>
+          <th>Sexe</th>
+          <th class="num">Âge</th>
+          <th>Village</th>
+          <th>Vulnérabilité</th>
+          @if (!activityId()) {
+            <th>Activités</th>
+          }
+          <th class="num">Interventions</th>
+          <th>Dernier service</th>
+        </tr>
+      </thead>
+      <tbody [class.loading]="loading()">
+        @for (b of rows(); track b.id) {
+          <tr>
+            <td class="name">{{ b.name }}</td>
+            <td>{{ b.gender ? (genders[b.gender] ?? b.gender) : '—' }}</td>
+            <td class="num">{{ b.age ?? '—' }}</td>
+            <td>{{ b.village ?? '—' }}</td>
+            <td>
+              @if (b.vulnerability && b.vulnerability !== 'NONE') {
+                <span class="pill warn">{{
+                  vulnerabilities[b.vulnerability] ?? b.vulnerability
+                }}</span>
+              } @else {
+                —
+              }
+            </td>
+            @if (!activityId()) {
+              <td>
+                @for (code of b.activityCodes; track code) {
+                  <span class="pill">{{ code }}</span>
+                }
+              </td>
+            }
+            <td class="num">{{ b.interventions }}</td>
+            <td>{{ b.lastServedAt | displayDate }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="8" class="muted">
+              {{ loading() ? 'Chargement…' : 'Aucun bénéficiaire servi.' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <binov-table-pager [pager]="pager" />
+}

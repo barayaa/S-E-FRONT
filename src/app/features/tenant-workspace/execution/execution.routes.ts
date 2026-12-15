@@ -5,11 +5,15 @@ export const EXECUTION_ROUTES: Routes = [
     path: '',
     pathMatch: 'full',
     loadComponent: () =>
-      import('./execution-page.component').then((module) => module.ExecutionPageComponent),
+      import('./execution-page/execution-page.component').then(
+        (module) => module.ExecutionPageComponent,
+      ),
   },
   {
     path: 'activites/:activityId',
     loadComponent: () =>
-      import('./activity-execution.component').then((module) => module.ActivityExecutionComponent),
+      import('./activity-execution/activity-execution.component').then(
+        (module) => module.ActivityExecutionComponent,
+      ),
   },
 ];

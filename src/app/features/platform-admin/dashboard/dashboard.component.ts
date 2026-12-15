@@ -1,5 +1,6 @@
 import { paginate } from '../../../shared/table/paginate';
-import { TablePagerComponent } from '../../../shared/table/table-pager.component';
+import { TablePagerComponent } from '../../../shared/table/table-pager/table-pager.component';
+import { PageSizeComponent } from '../../../shared/table/page-size/page-size.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -19,6 +20,7 @@ import { DatePipe } from '@angular/common';
   standalone: true,
   imports: [
     TablePagerComponent,
+    PageSizeComponent,
     DatePipe,
     RouterLink,
     NzButtonModule,

@@ -1,0 +1,59 @@
+<section class="surface panel">
+  <h3>Bénéficiaires</h3>
+  <p class="hint">
+    Personnes servies par les activités de la composante (interventions non rejetées).
+  </p>
+
+  @if (data().unique) {
+    <div class="totals">
+      <div>
+        <b>{{ count(data().unique) }}</b>
+        <span>personnes uniques</span>
+      </div>
+      <div>
+        <b>{{ count(data().interventions) }}</b>
+        <span>interventions</span>
+      </div>
+      <div>
+        <b>{{ count(data().direct) }}</b>
+        <span>directs · {{ count(data().indirect) }} indirects</span>
+      </div>
+    </div>
+
+    <!-- Femmes / hommes sur une seule barre. -->
+    <div class="gender">
+      <span class="women">Femmes {{ count(data().women) }} · {{ pct(womenRate()) }}</span>
+      <span class="men">Hommes {{ count(data().men) }}</span>
+      <i class="split"><b [style.width.%]="womenRate()"></b></i>
+    </div>
+
+    <div class="columns">
+      <div>
+        <h4>Par activité</h4>
+        @for (a of perActivity(); track a.id) {
+          <div class="row">
+            <span class="label"
+              ><em>{{ a.code }}</em> {{ a.name }}</span
+            >
+            <i class="track"><b [style.width.%]="a.width"></b></i>
+            <span class="value">{{ count(a.beneficiaries) }}</span>
+          </div>
+        }
+      </div>
+      <div>
+        <h4>Vulnérabilités</h4>
+        @for (v of vulnerabilities(); track v.label) {
+          <div class="row">
+            <span class="label">{{ v.label }}</span>
+            <i class="track vul"><b [style.width.%]="v.width"></b></i>
+            <span class="value">{{ count(v.value) }}</span>
+          </div>
+        } @empty {
+          <p class="muted">Aucune vulnérabilité déclarée.</p>
+        }
+      </div>
+    </div>
+  } @else {
+    <p class="muted">Aucun bénéficiaire servi pour l’instant.</p>
+  }
+</section>

@@ -10,12 +10,12 @@ import {
 } from './organization.model';
 import { LicenseStore } from '../licenses/license.store';
 import { CatalogStore } from '../catalog/catalog.store';
-import { CENTRAL_INVITATION_REPOSITORY } from '../invitations/invitation.repository';
-import { InvitationClock } from '../invitations/invitation.model';
-import { ORGANIZATION_OPENING_REPOSITORY } from './organization-opening.repository';
-import type { OpeningCommand } from './organization-opening.rules';
-import { ORGANIZATION_LIFECYCLE_REPOSITORY } from './organization-lifecycle.repository';
-import type { OrganizationLifecycleCommand } from './organization-lifecycle.rules';
+import { CENTRAL_INVITATION_REPOSITORY } from '../invitations/invitation/invitation.repository';
+import { InvitationClock } from '../invitations/invitation/invitation.model';
+import { ORGANIZATION_OPENING_REPOSITORY } from './organization-opening/organization-opening.repository';
+import type { OpeningCommand } from './organization-opening/organization-opening.rules';
+import { ORGANIZATION_LIFECYCLE_REPOSITORY } from './organization-lifecycle/organization-lifecycle.repository';
+import type { OrganizationLifecycleCommand } from './organization-lifecycle/organization-lifecycle.rules';
 import { ORGANIZATION_REPOSITORY } from './organization.repository';
 
 export interface OrganizationFilters {

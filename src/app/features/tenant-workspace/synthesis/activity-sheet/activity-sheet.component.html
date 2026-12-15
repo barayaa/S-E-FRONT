@@ -1,0 +1,148 @@
+<div class="backdrop" (click)="closed.emit()"></div>
+
+<aside class="sheet" role="dialog" aria-modal="true" [attr.aria-label]="activity().name">
+  @let a = activity();
+  @let d = info();
+
+  <header>
+    <div>
+      <p class="group">Sous-composante {{ a.group }}</p>
+      <h2>
+        <b>{{ a.code }}</b> {{ a.name }}
+      </h2>
+    </div>
+    <span class="pill" [class.ok]="a.status === 'ACHEVEE'" [class.bad]="a.blocked">{{
+      activityStatus(a)
+    }}</span>
+    <button type="button" class="close" aria-label="Fermer" (click)="closed.emit()">✕</button>
+  </header>
+
+  <div class="body">
+    <!-- Les chiffres : terrain d'abord, argent ensuite. -->
+    <dl class="figures">
+      <div>
+        <dt>Avancement</dt>
+        <dd class="phy-text">{{ pct(a.physicalRate) }}</dd>
+        <i class="bar"><b class="phy" [style.width.%]="width(a.physicalRate)"></b></i>
+      </div>
+      <div>
+        <dt>Quantité réalisée</dt>
+        <dd>
+          {{ count(a.achievedQuantity) }}
+          <small>/ {{ a.plannedQuantity ? count(a.plannedQuantity) : '—' }} {{ a.unit }}</small>
+        </dd>
+      </div>
+      <div>
+        <dt>Bénéficiaires</dt>
+        <dd>{{ d ? count(d.beneficiaries) : '—' }}</dd>
+      </div>
+      <div>
+        <dt>Dépensé</dt>
+        <dd>
+          {{ money(a.spent) }} <small>/ {{ money(a.budget) }} {{ currency() }}</small>
+        </dd>
+        <i class="bar"
+          ><b
+            class="fin"
+            [class.over]="spentRate(a) > 100"
+            [style.width.%]="width(spentRate(a))"
+          ></b
+        ></i>
+      </div>
+    </dl>
+
+    <!-- Qui, quand. -->
+    <section>
+      <h3>Organisation</h3>
+      <dl class="facts">
+        <dt>Responsable</dt>
+        <dd>{{ d?.responsible ?? '—' }}</dd>
+        <dt>Équipe</dt>
+        <dd>
+          @for (m of members(); track m.name; let last = $last) {
+            {{ m.name }} <small>({{ m.role }})</small>{{ last ? '' : ', ' }}
+          } @empty {
+            —
+          }
+        </dd>
+        <dt>Période prévue</dt>
+        <dd>{{ d?.startDate | displayDate }} → {{ d?.endDate | displayDate }}</dd>
+        <dt>Période réelle</dt>
+        <dd>
+          {{ d?.actualStartDate ? (d?.actualStartDate | displayDate) : 'non démarrée' }} →
+          {{ d?.actualEndDate ? (d?.actualEndDate | displayDate) : 'en cours' }}
+        </dd>
+        @if (d?.blockedReason) {
+          <dt>Blocage</dt>
+          <dd class="neg">{{ d?.blockedReason }}</dd>
+        }
+      </dl>
+    </section>
+
+    <div class="two">
+      <section>
+        <h3>Jalons</h3>
+        <ul class="list">
+          @for (m of ownMilestones(); track m.id) {
+            <li>
+              <i class="dot" [class.done]="m.completedAt"></i>
+              <span>{{ m.title }}</span>
+              <small>{{ m.completedAt ? 'atteint' : (m.plannedDate | displayDate) }}</small>
+            </li>
+          } @empty {
+            <li class="muted">Aucun jalon.</li>
+          }
+        </ul>
+      </section>
+
+      <section>
+        <h3>Réalisations déclarées</h3>
+        @if (progress() === 'error') {
+          <p class="muted">Déclarations indisponibles.</p>
+        } @else if (progressList(); as items) {
+          <ul class="list">
+            @for (item of items; track item.id) {
+              <li>
+                <i class="dot" [class.done]="item.status === 'VALIDATED'"></i>
+                <span
+                  ><b>+ {{ count(item.quantityCompleted) }} {{ item.unit }}</b>
+                  @if (item.comment) {
+                    — {{ item.comment }}
+                  }
+                </span>
+                <small
+                  >{{ item.reportedAt | displayDate: context.dateFormat() }} ·
+                  {{ progressStatuses[item.status] }}</small
+                >
+              </li>
+            } @empty {
+              <li class="muted">Aucune déclaration.</li>
+            }
+          </ul>
+        } @else {
+          <p class="muted">Chargement…</p>
+        }
+      </section>
+    </div>
+
+    <section>
+      <h3>Bénéficiaires servis</h3>
+      <binov-beneficiary-list
+        [projectId]="projectId()"
+        [componentId]="componentId()"
+        [activityId]="a.id"
+      />
+    </section>
+
+    <section>
+      <h3>Pièces jointes</h3>
+      @for (doc of ownDocuments(); track doc.id) {
+        <button type="button" class="doc" (click)="openDocument(doc)">
+          <binov-icon name="files" />{{ doc.title }}
+        </button>
+      } @empty {
+        <p class="muted">Aucune pièce jointe.</p>
+      }
+    </section>
+  </div>
+</aside>

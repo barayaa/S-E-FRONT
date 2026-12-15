@@ -1,0 +1,63 @@
+<binov-page-size [pager]="pager" />
+<div class="scroll">
+  <table>
+    <thead>
+      <tr>
+        <th>Activité</th>
+        <th>Responsable</th>
+        <th>Échéance</th>
+        <th class="progress-col">Avancement</th>
+        <th class="num">Bénéficiaires</th>
+        <th class="num">Jalons</th>
+        <th>Statut</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (line of pager.items(); track line.item.id; let i = $index) {
+        @let a = line.item;
+        @if (showTitle(i)) {
+          <tr class="group">
+            <td colspan="7">{{ line.title }}</td>
+          </tr>
+        }
+        <tr class="row" [class.selected]="selected() === a.id" (click)="open.emit(a.id)">
+          <td>
+            <b class="act-code">{{ a.code }}</b> {{ a.name }}
+          </td>
+          <td>{{ line.info?.responsible ?? '—' }}</td>
+          <td class="nowrap">
+            {{ line.info?.endDate | displayDate }}
+            @if (line.late) {
+              <span class="pill warn">En retard</span>
+            }
+          </td>
+          <td>
+            <div class="advance">
+              <i class="bar"><b class="phy" [style.width.%]="width(a.physicalRate)"></b></i>
+              <em class="phy-text">{{ pct(a.physicalRate) }}</em>
+            </div>
+            @if (a.plannedQuantity) {
+              <span class="sub"
+                >{{ count(a.achievedQuantity) }} / {{ count(a.plannedQuantity) }} {{ a.unit }}</span
+              >
+            }
+          </td>
+          <td class="num">{{ line.info ? count(line.info.beneficiaries) : '—' }}</td>
+          <td class="num">
+            {{ line.milestonesTotal ? line.milestonesDone + ' / ' + line.milestonesTotal : '—' }}
+          </td>
+          <td>
+            <span class="pill" [class.ok]="a.status === 'ACHEVEE'" [class.bad]="a.blocked">{{
+              activityStatus(a)
+            }}</span>
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="7" class="muted">Aucune activité.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+<binov-table-pager [pager]="pager" />

@@ -5,11 +5,11 @@ export const RISKS_ROUTES: Routes = [
     path: '',
     pathMatch: 'full',
     loadComponent: () =>
-      import('./risks-page.component').then((module) => module.RisksPageComponent),
+      import('./risks-page/risks-page.component').then((module) => module.RisksPageComponent),
   },
   {
     path: ':riskId',
     loadComponent: () =>
-      import('./risk-detail.component').then((module) => module.RiskDetailComponent),
+      import('./risk-detail/risk-detail.component').then((module) => module.RiskDetailComponent),
   },
 ];

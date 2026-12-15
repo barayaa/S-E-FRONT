@@ -1,0 +1,179 @@
+// Synthèse du projet : résumé et alertes côte à côte, documents.
+@use '../synthesis' as *;
+
+:host {
+  display: block;
+}
+
+@include bars;
+
+.project-select {
+  min-width: 260px;
+  max-width: 420px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #d9dee7;
+  border-radius: 6px;
+  background: #fff;
+  font-weight: 600;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 48px 24px;
+  color: $muted;
+}
+
+h3 {
+  margin: 0;
+  font-size: 15px;
+  color: $ink;
+
+  > span {
+    margin-left: 4px;
+    color: #94a3b8;
+  }
+}
+
+// Ligne 1 : deux cartes de même hauteur.
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.summary {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: 18px 22px;
+
+  h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: $ink;
+  }
+}
+
+.summary-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+
+  small {
+    margin-left: auto;
+    color: $muted;
+  }
+}
+
+// Quatre montants sur une ligne, séparés par un filet.
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 12px 0;
+  border-block: 1px solid #eef2f7;
+
+  div + div {
+    padding-left: 16px;
+    border-left: 1px solid #eef2f7;
+  }
+
+  dt {
+    font-size: 11.5px;
+    color: $muted;
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-size: 17px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    color: $ink;
+  }
+}
+
+.pace {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px 10px;
+  font-size: 12px;
+  color: #526178;
+
+  strong {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: $ink;
+  }
+}
+
+.alerts {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 18px 20px;
+
+  ul {
+    display: grid;
+    gap: 6px;
+    max-height: 230px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  li {
+    border-left: 4px solid #f59e0b;
+    border-radius: 0 8px 8px 0;
+    background: #fffbeb;
+
+    &[data-level='high'] {
+      border-left-color: $over;
+      background: #fef2f2;
+    }
+  }
+
+  a {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 12px;
+    color: inherit;
+  }
+
+  strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    color: $ink;
+  }
+
+  span {
+    flex: 0 0 auto;
+    font-size: 12px;
+    color: #526178;
+  }
+}
+
+.all-clear {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f0fdf4;
+  font-size: 13px;
+  color: #15803d;
+}
+
+@media (max-width: 1100px) {
+  .top {
+    grid-template-columns: 1fr;
+  }
+}

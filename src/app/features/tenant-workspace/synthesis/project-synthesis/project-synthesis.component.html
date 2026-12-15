@@ -1,0 +1,227 @@
+<div class="page-stack">
+  <binov-page-header title="Synthèse du projet">
+    <select
+      class="project-select"
+      aria-label="Projet"
+      [value]="context.activeProject()?.id ?? ''"
+      (change)="chooseProject($event)"
+    >
+      <option value="" [selected]="!context.activeProject()?.id">Choisir un projet</option>
+      @for (item of context.projects(); track item.id) {
+        <option [value]="item.id" [selected]="item.id === context.activeProject()?.id">
+          {{ item.code }} · {{ item.name }}
+        </option>
+      }
+    </select>
+    <button nz-button (click)="refresh()" [disabled]="loading()">
+      {{ loading() ? 'Chargement…' : 'Actualiser' }}
+    </button>
+  </binov-page-header>
+
+  @if (!context.activeProject()) {
+    <section class="surface empty">
+      <binov-icon name="folder" />
+      <p>Choisissez un projet pour afficher sa synthèse.</p>
+    </section>
+  } @else if (failed()) {
+    <section class="surface empty"><p>Synthèse indisponible pour ce projet.</p></section>
+  } @else if (data(); as s) {
+    <!-- Ligne 1 : le projet à gauche, les alertes à droite. -->
+    <div class="top">
+      <section class="surface summary">
+        @if (project(); as record) {
+          <div class="summary-top">
+            <span class="code">{{ record.code }}</span>
+            <binov-status-badge
+              [label]="projectStatuses[record.status]"
+              [tone]="statusTone(record.status)"
+            />
+            <small>
+              {{ record.startDate | displayDate: context.dateFormat() }} →
+              {{ record.endDate | displayDate: context.dateFormat() }}
+            </small>
+          </div>
+          <h2>{{ record.name }}</h2>
+        }
+        <dl class="figures">
+          <div>
+            <dt>Budget</dt>
+            <dd>{{ money(s.budget) }} {{ s.currency }}</dd>
+          </div>
+          <div>
+            <dt>Dépensé</dt>
+            <dd>{{ money(s.spent) }}</dd>
+          </div>
+          <div>
+            <dt>Fonds reçus</dt>
+            <dd>{{ money(s.received) }}</dd>
+          </div>
+          <div>
+            <dt>Disponible</dt>
+            <dd>{{ money(s.received - s.spent) }}</dd>
+          </div>
+        </dl>
+        <!-- Trois barres sur la même échelle : la dépense suit-elle le temps et le terrain ? -->
+        <div class="pace">
+          @if (elapsed() !== null) {
+            <span>Temps écoulé</span>
+            <i class="bar"><b class="time" [style.width.%]="elapsed()"></b></i>
+            <strong>{{ elapsed() }} %</strong>
+          }
+          <span>Dépensé</span>
+          <i class="bar"><b class="fin" [style.width.%]="width(s.financialRate)"></b></i>
+          <strong>{{ pct(s.financialRate) }}</strong>
+          <span>Réalisé</span>
+          <i class="bar"><b class="phy" [style.width.%]="width(s.physicalRate)"></b></i>
+          <strong>{{ pct(s.physicalRate) }}</strong>
+        </div>
+      </section>
+
+      <section class="surface alerts">
+        <h3>
+          Alertes <span>{{ alerts().length }}</span>
+        </h3>
+        @if (alerts().length) {
+          <ul>
+            @for (alert of alerts(); track alert.activity.id) {
+              <li [attr.data-level]="alert.level">
+                <a
+                  [routerLink]="['composantes', alert.activity.componentKey]"
+                  [queryParams]="{ activite: alert.activity.id }"
+                >
+                  <strong>{{ alert.activity.code }} · {{ alert.activity.name }}</strong>
+                  <span>{{ alert.detail }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="all-clear">Aucune alerte : budgets tenus et dépense au rythme du terrain.</p>
+        }
+      </section>
+    </div>
+
+    <!-- Ligne 2 : toutes les composantes, une par ligne. -->
+    <section class="surface components">
+      <header class="components-head">
+        <h3>
+          Composantes <span>{{ s.components.length }}</span>
+        </h3>
+        <div class="tools">
+          <input
+            type="search"
+            placeholder="Rechercher une composante…"
+            aria-label="Rechercher une composante"
+            [value]="query()"
+            (input)="search($event)"
+          />
+          <select aria-label="Trier" (change)="sortBy($event)">
+            <option value="code">Trier par code</option>
+            <option value="budget">Plus gros budget</option>
+            <option value="gap">Plus gros écart</option>
+          </select>
+          <binov-sort-order [(reversed)]="reversed" />
+          <binov-page-size [pager]="componentPager" [inline]="true" />
+        </div>
+      </header>
+
+      @if (rows().length) {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Composante</th>
+                <th class="num">Sous-comp.</th>
+                <th class="num">Activités</th>
+                <th class="num">Budget</th>
+                <th class="num">Dépensé</th>
+                <th class="num">Reste</th>
+                <th>Dépensé %</th>
+                <th>Réalisé %</th>
+                <th class="num">Documents</th>
+                <th aria-label="Ouvrir"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of componentPager.items(); track row.key) {
+                <tr [routerLink]="['composantes', row.key]" [class.alert]="row.alert">
+                  <td>
+                    <span class="comp">
+                      <b>{{ row.node.code }}</b> {{ row.node.name }}
+                      @if (row.alert) {
+                        <i class="dot" title="Dépense en avance sur le terrain"></i>
+                      }
+                    </span>
+                    @if (row.axis) {
+                      <small>{{ row.axis }}</small>
+                    }
+                  </td>
+                  <td class="num">{{ row.subcomponents }}</td>
+                  <td class="num">{{ row.node.completed }} / {{ row.node.activities }}</td>
+                  <td class="num">{{ money(row.node.budget) }}</td>
+                  <td class="num">{{ money(row.node.spent) }}</td>
+                  <td class="num" [class.neg]="row.node.budget < row.node.spent">
+                    {{ money(row.node.budget - row.node.spent) }}
+                  </td>
+                  <td class="rate">
+                    <i class="bar"
+                      ><b
+                        class="fin"
+                        [class.over]="row.node.financialRate > 100"
+                        [style.width.%]="width(row.node.financialRate)"
+                      ></b
+                    ></i>
+                    <em class="fin-text">{{ pct(row.node.financialRate) }}</em>
+                  </td>
+                  <td class="rate">
+                    <i class="bar"
+                      ><b class="phy" [style.width.%]="width(row.node.physicalRate)"></b
+                    ></i>
+                    <em class="phy-text">{{ pct(row.node.physicalRate) }}</em>
+                  </td>
+                  <td class="num">
+                    @if (row.documents) {
+                      <span class="docs-count" [title]="row.documents + ' document(s) lié(s)'"
+                        ><binov-icon name="files" />{{ row.documents }}</span
+                      >
+                    } @else {
+                      <small>—</small>
+                    }
+                  </td>
+                  <td class="go">›</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <td>Total projet</td>
+                <td></td>
+                <td></td>
+                <td class="num">{{ money(s.budget) }}</td>
+                <td class="num">{{ money(s.spent) }}</td>
+                <td class="num">{{ money(s.budget - s.spent) }}</td>
+                <td class="rate">
+                  <em class="fin-text">{{ pct(s.financialRate) }}</em>
+                </td>
+                <td class="rate">
+                  <em class="phy-text">{{ pct(s.physicalRate) }}</em>
+                </td>
+                <td class="num">{{ s.documents.length }}</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <binov-table-pager [pager]="componentPager" />
+      } @else {
+        <p class="muted pad">
+          {{
+            s.components.length
+              ? 'Aucune composante ne correspond.'
+              : 'Ce projet n’a pas encore de composantes.'
+          }}
+        </p>
+      }
+    </section>
+  }
+</div>

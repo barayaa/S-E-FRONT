@@ -1,0 +1,54 @@
+<section class="surface panel">
+  <header>
+    <div>
+      <h3>
+        Dépenses <span>{{ expenses().length }}</span>
+      </h3>
+      <p class="hint">Imputées aux activités de la composante. Cliquez pour ouvrir la fiche.</p>
+    </div>
+    <p class="total">
+      {{ money(total()) }} <small>{{ currency() }}</small>
+    </p>
+  </header>
+
+  <binov-page-size [pager]="pager" />
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Référence</th>
+          <th>Objet</th>
+          <th>Activité</th>
+          <th>Fournisseur</th>
+          <th class="num">Montant</th>
+          <th>Statut</th>
+          <th>Payée le</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (e of pager.items(); track e.id) {
+          <tr [routerLink]="['/tenant-workspace/modules/M11/depenses', e.id]">
+            <td class="ref">{{ e.reference }}</td>
+            <td>{{ e.object }}</td>
+            <td>
+              <b class="act">{{ e.activityCode }}</b>
+            </td>
+            <td>{{ e.supplier ?? '—' }}</td>
+            <td class="num">{{ money(e.amount) }}</td>
+            <td>
+              <span class="pill" [class.ok]="isPaid(e.status)">{{
+                statusLabel[e.status] ?? e.status
+              }}</span>
+            </td>
+            <td>{{ e.paidAt ? (e.paidAt | displayDate) : '—' }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="7" class="muted">Aucune dépense imputée à cette composante.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <binov-table-pager [pager]="pager" />
+</section>

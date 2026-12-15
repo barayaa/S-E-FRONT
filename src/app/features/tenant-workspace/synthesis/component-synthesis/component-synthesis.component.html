@@ -1,0 +1,262 @@
+<div class="page-stack">
+  <a class="back" routerLink="/tenant-workspace/synthese">← Synthèse du projet</a>
+
+  @if (failed()) {
+    <section class="surface empty"><p>Synthèse indisponible pour ce projet.</p></section>
+  } @else if (!data()) {
+    <section class="surface empty"><p>Chargement…</p></section>
+  } @else if (component(); as c) {
+    <!-- En-tête : le terrain d'abord (avancement, bénéficiaires, jalons), l'argent ensuite. -->
+    <section class="surface head">
+      <div class="title">
+        <span class="code">{{ c.code }}</span>
+        <h1>{{ c.name }}</h1>
+        @if (isAlert(c)) {
+          <span class="flag">Dépense en avance sur le terrain</span>
+        }
+      </div>
+      @if (axis()) {
+        <p class="axis">{{ axis() }}</p>
+      }
+      @if (dossier()?.component?.description; as description) {
+        <p class="description">{{ description }}</p>
+      }
+      <dl class="kpis">
+        <div>
+          <dt>Réalisé sur le terrain</dt>
+          <dd class="phy-text">{{ pct(c.physicalRate) }}</dd>
+          <i class="bar"><b class="phy" [style.width.%]="width(c.physicalRate)"></b></i>
+        </div>
+        <div>
+          <dt>Activités achevées</dt>
+          <dd>
+            {{ c.completed }} <small>/ {{ c.activities }}</small>
+          </dd>
+        </div>
+        <div>
+          <dt>Bénéficiaires</dt>
+          <dd>{{ dossier()?.beneficiaries ? count(dossier()!.beneficiaries!.unique) : '—' }}</dd>
+        </div>
+        <div>
+          <dt>Jalons atteints</dt>
+          <dd>
+            {{ milestonesDone() }} <small>/ {{ dossier()?.milestones?.length ?? 0 }}</small>
+          </dd>
+        </div>
+        <div>
+          <dt>Budget alloué</dt>
+          <dd>
+            {{ money(c.budget) }} <small>{{ data()!.currency }}</small>
+          </dd>
+        </div>
+        <div>
+          <dt>Dépensé</dt>
+          <dd>
+            {{ money(c.spent) }} <small class="fin-text">{{ pct(c.financialRate) }}</small>
+          </dd>
+          <i class="bar"
+            ><b
+              class="fin"
+              [class.over]="c.financialRate > 100"
+              [style.width.%]="width(c.financialRate)"
+            ></b
+          ></i>
+        </div>
+      </dl>
+    </section>
+
+    <!-- Onglets : un seul bloc d'information à la fois, dans l'ordre de lecture. -->
+    <nav class="tabs" role="tablist">
+      @for (t of tabs(); track t.key) {
+        <button
+          type="button"
+          role="tab"
+          [class.active]="tab() === t.key"
+          [attr.aria-selected]="tab() === t.key"
+          (click)="selectTab(t.key)"
+        >
+          {{ t.label }}
+          @if (t.count !== null) {
+            <span>{{ t.count }}</span>
+          }
+        </button>
+      }
+    </nav>
+
+    @switch (tab()) {
+      @case ('apercu') {
+        <div class="charts">
+          <!-- Avancement physique de chaque activité, avec les quantités. -->
+          <section class="surface chart">
+            <h3>Avancement par activité</h3>
+            <p class="hint">Part réalisée de la quantité prévue. Cliquez pour ouvrir la fiche.</p>
+            @for (a of activities(); track a.id) {
+              <button type="button" class="pair" (click)="openActivity(a.id)">
+                <span class="label"
+                  ><b>{{ a.code }}</b> {{ a.name }}</span
+                >
+                <i class="bar"><b class="phy" [style.width.%]="width(a.physicalRate)"></b></i>
+                <span class="values">
+                  <em class="phy-text">{{ pct(a.physicalRate) }}</em>
+                  @if (a.plannedQuantity) {
+                    <small>{{ count(a.achievedQuantity) }} / {{ count(a.plannedQuantity) }}</small>
+                  }
+                </span>
+              </button>
+            } @empty {
+              <p class="muted">Aucune activité.</p>
+            }
+          </section>
+
+          <!-- Ce qui demande de l'attention. -->
+          <section class="surface chart">
+            <h3>À surveiller</h3>
+            <p class="hint">Retards, prochains jalons et risques ouverts.</p>
+            <ul class="watch">
+              @for (w of watchList(); track w.text) {
+                <li [class]="w.level">
+                  <button type="button" (click)="selectTab(w.tab)">
+                    <b>{{ w.title }}</b>
+                    <span>{{ w.text }}</span>
+                  </button>
+                </li>
+              } @empty {
+                <li class="muted">Rien à signaler.</li>
+              }
+            </ul>
+          </section>
+        </div>
+      }
+
+      @case ('activites') {
+        <section class="surface panel">
+          <h3>
+            Activités <span>{{ c.activities }}</span>
+          </h3>
+          <p class="hint">Cliquez sur une activité pour ouvrir sa fiche complète.</p>
+          <binov-activity-list
+            [groups]="groups()"
+            [details]="dossier()?.activities ?? []"
+            [milestones]="dossier()?.milestones ?? []"
+            [selected]="openActivityId()"
+            (open)="openActivity($event)"
+          />
+        </section>
+      }
+
+      @case ('beneficiaires') {
+        @if (dossier()?.beneficiaries; as b) {
+          <binov-dossier-beneficiaries [data]="b" [activities]="dossier()!.activities" />
+        }
+        <!-- Le serveur applique les droits : refus = message, noms masqués = « *** ». -->
+        <section class="surface panel">
+          <h3>Liste des bénéficiaires</h3>
+          <p class="hint">Personnes servies par au moins une activité de la composante.</p>
+          <binov-beneficiary-list [projectId]="projectId()!" [componentId]="c.id!" />
+        </section>
+      }
+
+      @case ('indicateurs') {
+        @if (dossier()?.indicators; as indicators) {
+          <binov-dossier-indicators [indicators]="indicators" />
+        }
+      }
+
+      @case ('suivi') {
+        @if (dossier(); as d) {
+          <binov-dossier-follow-up
+            [milestones]="d.milestones"
+            [risks]="d.risks"
+            [actions]="d.correctiveActions"
+          />
+        }
+      }
+
+      @case ('finances') {
+        <div class="charts">
+          <section class="surface chart">
+            <h3>Budget et dépense par sous-composante</h3>
+            <p class="hint">Barre claire : budget alloué · barre bleue : dépensé.</p>
+            @for (bar of subBars(); track bar.label) {
+              <div class="sub-bar">
+                <span class="label">{{ bar.label }}</span>
+                <span class="track">
+                  <i class="budget" [style.width.%]="bar.budgetWidth"></i>
+                  <i class="spent" [style.width.%]="bar.spentWidth"></i>
+                  @if (bar.overWidth) {
+                    <i
+                      class="over"
+                      [style.left.%]="bar.budgetWidth"
+                      [style.width.%]="bar.overWidth"
+                    ></i>
+                  }
+                </span>
+                <span class="value">{{ money(bar.spent) }} / {{ money(bar.budget) }}</span>
+              </div>
+            } @empty {
+              <p class="muted">Aucune sous-composante.</p>
+            }
+          </section>
+
+          <section class="surface chart">
+            <h3>Dépense et réalisation par activité</h3>
+            <p class="hint">
+              <span class="fin-text">■</span> Dépensé · <span class="phy-text">■</span> Réalisé
+            </p>
+            @for (a of activities(); track a.id) {
+              <div class="pair">
+                <span class="label"
+                  ><b>{{ a.code }}</b> {{ a.name }}</span
+                >
+                <span class="bars">
+                  <i class="bar"
+                    ><b
+                      class="fin"
+                      [class.over]="spentRate(a) > 100"
+                      [style.width.%]="width(spentRate(a))"
+                    ></b
+                  ></i>
+                  <i class="bar"><b class="phy" [style.width.%]="width(a.physicalRate)"></b></i>
+                </span>
+                <span class="values">
+                  <em class="fin-text" [class.neg]="spentRate(a) > 100">{{ pct(spentRate(a)) }}</em>
+                  <em class="phy-text">{{ pct(a.physicalRate) }}</em>
+                </span>
+              </div>
+            }
+          </section>
+        </div>
+        @if (dossier()?.expenses; as expenses) {
+          <binov-dossier-expenses [expenses]="expenses" [currency]="data()!.currency" />
+        }
+      }
+
+      @case ('documents') {
+        <binov-dossier-documents
+          [component]="c"
+          [documents]="documents()"
+          [activities]="activities()"
+        />
+      }
+    }
+
+    <!-- Fiche de l'activité ouverte (?activite=), par-dessus la page. -->
+    @if (selectedActivity(); as a) {
+      <binov-activity-sheet
+        [activity]="a"
+        [info]="activityInfo(a.id)"
+        [milestones]="dossier()?.milestones ?? []"
+        [team]="dossier()?.team ?? []"
+        [documents]="documents()"
+        [currency]="data()!.currency"
+        [projectId]="projectId()!"
+        [componentId]="c.id!"
+        (closed)="openActivity(null)"
+      />
+    }
+  } @else {
+    <section class="surface empty">
+      <p>Cette composante n’existe pas dans le projet actif.</p>
+    </section>
+  }
+</div>

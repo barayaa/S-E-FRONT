@@ -6,7 +6,7 @@ export const BINOV_USER_ROUTES: Routes = [
     path: '',
     pathMatch: 'full',
     loadComponent: () =>
-      import('./binov-user-list.component').then((m) => m.BinovUserListComponent),
+      import('./binov-user-list/binov-user-list.component').then((m) => m.BinovUserListComponent),
   },
   {
     path: 'nouveau',
@@ -14,13 +14,14 @@ export const BINOV_USER_ROUTES: Routes = [
     data: { breadcrumb: 'Inviter un utilisateur' },
     canDeactivate: [binovUserUnsavedGuard],
     loadComponent: () =>
-      import('./binov-user-form.component').then((m) => m.BinovUserFormComponent),
+      import('./binov-user-form/binov-user-form.component').then((m) => m.BinovUserFormComponent),
   },
   {
     path: 'roles',
     title: 'Rôles BINOV | BINOV',
     data: { breadcrumb: 'Rôles et permissions' },
-    loadComponent: () => import('./binov-roles.component').then((m) => m.BinovRolesComponent),
+    loadComponent: () =>
+      import('./binov-roles/binov-roles.component').then((m) => m.BinovRolesComponent),
   },
   {
     path: ':id/modifier',
@@ -28,7 +29,7 @@ export const BINOV_USER_ROUTES: Routes = [
     data: { breadcrumb: 'Modifier l’utilisateur' },
     canDeactivate: [binovUserUnsavedGuard],
     loadComponent: () =>
-      import('./binov-user-form.component').then((m) => m.BinovUserFormComponent),
+      import('./binov-user-form/binov-user-form.component').then((m) => m.BinovUserFormComponent),
   },
   {
     path: ':id',
@@ -36,6 +37,8 @@ export const BINOV_USER_ROUTES: Routes = [
     data: { breadcrumb: 'Fiche utilisateur' },
     canDeactivate: [binovUserUnsavedGuard],
     loadComponent: () =>
-      import('./binov-user-detail.component').then((m) => m.BinovUserDetailComponent),
+      import('./binov-user-detail/binov-user-detail.component').then(
+        (m) => m.BinovUserDetailComponent,
+      ),
   },
 ];

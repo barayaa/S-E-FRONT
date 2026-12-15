@@ -245,6 +245,7 @@
         <a class="text-link" routerLink="/platform-admin/organisations">Tout voir</a>
       </div>
       <div class="table-scroll" tabindex="0" aria-label="Organisations récentes, tableau défilant">
+        <binov-page-size [pager]="organizationPager" />
         <table>
           <caption class="sr-only">
             Cinq dernières organisations, statut et date d’enregistrement

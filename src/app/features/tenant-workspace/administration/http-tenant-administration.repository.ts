@@ -7,7 +7,7 @@ import { zoneKey } from '../projects/project-zones';
 import {
   DEFAULT_SETTINGS,
   OrganizationSettingsService,
-} from './settings/organization-settings.service';
+} from './tenant-settings/organization-settings.service';
 import type { TenantAdministrationRepository } from './tenant-administration.repository';
 import {
   TenantValidationError,

@@ -1,0 +1,47 @@
+// Dépenses de la composante : tableau paginé, total en tête.
+@use '../synthesis' as *;
+
+@include panel;
+@include bars;
+@include table;
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.total {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  color: $fin;
+
+  small {
+    font-size: 12px;
+    color: $muted;
+  }
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+tbody tr {
+  cursor: pointer;
+
+  &:hover td {
+    background: #f8fbff;
+  }
+}
+
+.ref {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.act {
+  color: #1846a3;
+}

@@ -68,6 +68,7 @@
         />
       </div>
       <button type="button" class="text-action" (click)="reset()">Réinitialiser</button>
+      <binov-list-tools [pager]="pager" [(reversed)]="reversed" />
     </form>
     @if (rangeInvalid()) {
       <p class="notice error range" role="alert">La date de début doit précéder la date de fin.</p>

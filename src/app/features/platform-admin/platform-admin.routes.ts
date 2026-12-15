@@ -16,7 +16,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
     title: 'Organisations | BINOV',
     data: { breadcrumb: 'Organisations' },
     loadComponent: () =>
-      import('./organizations/organization-list.component').then(
+      import('./organizations/organization-list/organization-list.component').then(
         (m) => m.OrganizationListComponent,
       ),
   },
@@ -25,7 +25,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
     title: 'Nouvelle organisation | BINOV',
     data: { breadcrumb: 'Nouvelle organisation' },
     loadComponent: () =>
-      import('./organizations/organization-form.component').then(
+      import('./organizations/organization-form/organization-form.component').then(
         (m) => m.OrganizationFormComponent,
       ),
   },
@@ -34,7 +34,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
     title: 'Modifier l’organisation | BINOV',
     data: { breadcrumb: 'Modifier l’organisation' },
     loadComponent: () =>
-      import('./organizations/organization-form.component').then(
+      import('./organizations/organization-form/organization-form.component').then(
         (m) => m.OrganizationFormComponent,
       ),
   },
@@ -43,7 +43,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
     title: 'Ouverture de l’organisation | BINOV',
     data: { breadcrumb: 'Ouverture de l’organisation' },
     loadComponent: () =>
-      import('./organizations/organization-opening.component').then(
+      import('./organizations/organization-opening/organization-opening.component').then(
         (m) => m.OrganizationOpeningComponent,
       ),
   },
@@ -53,7 +53,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
     title: 'Dossier organisation | BINOV',
     data: { breadcrumb: 'Dossier organisation' },
     loadComponent: () =>
-      import('./organizations/organization-detail.component').then(
+      import('./organizations/organization-detail/organization-detail.component').then(
         (m) => m.OrganizationDetailComponent,
       ),
   },
@@ -62,63 +62,67 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
     title: 'Licences | BINOV',
     data: { breadcrumb: 'Licences' },
     loadComponent: () =>
-      import('./licenses/license-list.component').then((m) => m.LicenseListComponent),
+      import('./licenses/license-list/license-list.component').then((m) => m.LicenseListComponent),
   },
   {
     path: 'licences/nouvelle',
     title: 'Nouvelle licence | BINOV',
     data: { breadcrumb: 'Nouvelle licence' },
     loadComponent: () =>
-      import('./licenses/license-form.component').then((m) => m.LicenseFormComponent),
+      import('./licenses/license-form/license-form.component').then((m) => m.LicenseFormComponent),
   },
   {
     path: 'licences/:id/modifier',
     title: 'Modifier la licence | BINOV',
     data: { breadcrumb: 'Modifier la licence' },
     loadComponent: () =>
-      import('./licenses/license-form.component').then((m) => m.LicenseFormComponent),
+      import('./licenses/license-form/license-form.component').then((m) => m.LicenseFormComponent),
   },
   {
     path: 'licences/:id',
     title: 'Fiche licence | BINOV',
     data: { breadcrumb: 'Fiche licence' },
     loadComponent: () =>
-      import('./licenses/license-detail.component').then((m) => m.LicenseDetailComponent),
+      import('./licenses/license-detail/license-detail.component').then(
+        (m) => m.LicenseDetailComponent,
+      ),
   },
   {
     path: 'catalogue',
     title: 'Catalogue des modules | BINOV',
     data: { breadcrumb: 'Catalogue des modules' },
     loadComponent: () =>
-      import('./catalog/catalog-list.component').then((m) => m.CatalogListComponent),
+      import('./catalog/catalog-list/catalog-list.component').then((m) => m.CatalogListComponent),
   },
   {
     path: 'catalogue/nouveau',
     title: 'Nouveau module | BINOV',
     data: { breadcrumb: 'Nouveau module' },
     loadComponent: () =>
-      import('./catalog/catalog-form.component').then((m) => m.CatalogFormComponent),
+      import('./catalog/catalog-form/catalog-form.component').then((m) => m.CatalogFormComponent),
   },
   {
     path: 'catalogue/:id/modifier',
     title: 'Modifier le module | BINOV',
     data: { breadcrumb: 'Modifier le module' },
     loadComponent: () =>
-      import('./catalog/catalog-form.component').then((m) => m.CatalogFormComponent),
+      import('./catalog/catalog-form/catalog-form.component').then((m) => m.CatalogFormComponent),
   },
   {
     path: 'catalogue/:id',
     title: 'Fiche module | BINOV',
     data: { breadcrumb: 'Fiche module' },
     loadComponent: () =>
-      import('./catalog/catalog-detail.component').then((m) => m.CatalogDetailComponent),
+      import('./catalog/catalog-detail/catalog-detail.component').then(
+        (m) => m.CatalogDetailComponent,
+      ),
   },
   {
     path: 'provisionnement',
     title: 'Provisionnement | BINOV',
     data: { breadcrumb: 'Provisionnement' },
     loadComponent: () =>
-      import('./provisioning/provisioning-list.component').then(
+      import('./provisioning/provisioning-list/provisioning-list.component').then(
         (module) => module.ProvisioningListComponent,
       ),
   },
@@ -127,7 +131,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
     title: 'Préparation de l’organisation | BINOV',
     data: { breadcrumb: 'Préparation de l’organisation' },
     loadComponent: () =>
-      import('./provisioning/provisioning-detail.component').then(
+      import('./provisioning/provisioning-detail/provisioning-detail.component').then(
         (module) => module.ProvisioningDetailComponent,
       ),
   },
@@ -136,7 +140,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
     title: 'Opération de provisionnement | BINOV',
     data: { breadcrumb: 'Opération de provisionnement' },
     loadComponent: () =>
-      import('./provisioning/provisioning-detail.component').then(
+      import('./provisioning/provisioning-detail/provisioning-detail.component').then(
         (module) => module.ProvisioningDetailComponent,
       ),
   },
@@ -145,7 +149,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
     title: 'Invitations | BINOV',
     data: { breadcrumb: 'Invitations' },
     loadComponent: () =>
-      import('./invitations/invitation.component').then(
+      import('./invitations/invitation/invitation.component').then(
         (module) => module.CentralInvitationComponent,
       ),
   },
@@ -155,7 +159,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
     data: { breadcrumb: 'Inviter un administrateur', create: true },
     canDeactivate: [invitationUnsavedGuard],
     loadComponent: () =>
-      import('./invitations/invitation.component').then(
+      import('./invitations/invitation/invitation.component').then(
         (module) => module.CentralInvitationComponent,
       ),
   },
@@ -165,7 +169,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
     data: { breadcrumb: 'Invitation de l’organisation' },
     canDeactivate: [invitationUnsavedGuard],
     loadComponent: () =>
-      import('./invitations/invitation.component').then(
+      import('./invitations/invitation/invitation.component').then(
         (module) => module.CentralInvitationComponent,
       ),
   },
@@ -175,7 +179,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
     data: { breadcrumb: 'Dossier d’invitation' },
     canDeactivate: [invitationUnsavedGuard],
     loadComponent: () =>
-      import('./invitations/invitation.component').then(
+      import('./invitations/invitation/invitation.component').then(
         (module) => module.CentralInvitationComponent,
       ),
   },
@@ -197,7 +201,7 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
     title: 'Notifications | BINOV',
     data: { breadcrumb: 'Notifications' },
     loadComponent: () =>
-      import('./audit/notifications.component').then(
+      import('./audit/notifications/notifications.component').then(
         (module) => module.CentralNotificationsComponent,
       ),
   },
@@ -207,6 +211,8 @@ export const PLATFORM_ADMIN_ROUTES: Routes = [
     data: { breadcrumb: 'Paramètres' },
     canDeactivate: [binovUserUnsavedGuard],
     loadComponent: () =>
-      import('./audit/settings.component').then((module) => module.CentralSettingsComponent),
+      import('./audit/settings/settings.component').then(
+        (module) => module.CentralSettingsComponent,
+      ),
   },
 ];

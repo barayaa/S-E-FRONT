@@ -1,0 +1,322 @@
+<binov-page-header
+  title="Bailleurs, partenaires et secteurs"
+  description="Référentiels utilisés dans les fiches projet"
+>
+  <a nz-button routerLink="/tenant-workspace/modules/M01">Retour au portefeuille</a>
+</binov-page-header>
+
+<div class="kind-tabs" role="tablist">
+  @for (item of kinds; track item) {
+    <button
+      type="button"
+      role="tab"
+      [class.active]="kind() === item"
+      [attr.aria-selected]="kind() === item"
+      (click)="select(item)"
+    >
+      {{ labels[item].plural }}
+    </button>
+  }
+</div>
+
+<section class="pt-stats" aria-label="Chiffres clés">
+  <div class="pt-stat">
+    <span>{{ labels[kind()].plural }} actifs</span><strong>{{ stats().active }}</strong>
+  </div>
+  @if (kind() === 'donors') {
+    <div class="pt-stat">
+      <span>Projets financés</span><strong>{{ stats().projects }}</strong>
+    </div>
+  }
+  @if (kind() !== 'sectors') {
+    <div class="pt-stat">
+      <span>Pays représentés</span><strong>{{ stats().countries }}</strong>
+    </div>
+  }
+  <div class="pt-stat muted">
+    <span>Archivés</span><strong>{{ stats().archived }}</strong>
+  </div>
+</section>
+
+<section class="detail-section">
+  <div class="pt-toolbar">
+    <div>
+      <h2>{{ labels[kind()].plural }}</h2>
+      <p>{{ visible().length }} {{ labels[kind()].singular }}(s) affiché(s)</p>
+    </div>
+    <div class="row-actions">
+      <input
+        nz-input
+        class="pt-search"
+        type="search"
+        placeholder="Rechercher un nom, un code, un pays…"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+      />
+      <binov-list-tools [pager]="partnerPager" [(reversed)]="reversed" />
+      <span class="pt-view" role="group" aria-label="Affichage">
+        <button
+          type="button"
+          [class.on]="view() === 'cards'"
+          (click)="view.set('cards')"
+          title="Fiches"
+        >
+          ▦ Fiches
+        </button>
+        <button
+          type="button"
+          [class.on]="view() === 'table'"
+          (click)="view.set('table')"
+          title="Tableau"
+        >
+          ☰ Tableau
+        </button>
+      </span>
+      <label class="archived-toggle">
+        <input
+          type="checkbox"
+          [checked]="showArchived()"
+          (change)="showArchived.set(!showArchived())"
+        />
+        Archivés
+      </label>
+      @if (canEdit() && !formOpen()) {
+        <button nz-button nzType="primary" type="button" (click)="openCreate()">
+          + Nouveau {{ labels[kind()].singular }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (error()) {
+    <p class="feedback error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="feedback success" role="status">{{ success() }}</p>
+  }
+
+  @if (formOpen()) {
+    <form class="inline-form" [formGroup]="form" (ngSubmit)="save()">
+      <label>
+        Nom
+        <input nz-input formControlName="name" />
+      </label>
+      <label>
+        Code
+        <input
+          nz-input
+          formControlName="code"
+          [placeholder]="kind() === 'sectors' ? 'Ex. SANTE' : 'Ex. UE'"
+        />
+      </label>
+      @if (kind() === 'sectors') {
+        <label>
+          Description
+          <input nz-input formControlName="description" />
+        </label>
+      } @else {
+        <label>
+          Type
+          <select formControlName="type">
+            <option value="">Non précisé</option>
+            @for (option of typeOptions(); track option[0]) {
+              <option [value]="option[0]">{{ option[1] }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Pays
+          <input nz-input formControlName="country" />
+        </label>
+        <label>
+          Contact
+          <input nz-input formControlName="contactName" />
+        </label>
+        <label>
+          E-mail du contact
+          <input nz-input type="email" formControlName="contactEmail" />
+        </label>
+        <label>
+          Téléphone
+          <input nz-input formControlName="contactPhone" />
+        </label>
+        <label>
+          Site web
+          <input nz-input formControlName="website" />
+        </label>
+      }
+      <div class="row-actions">
+        <button nz-button type="button" (click)="cancel()">Annuler</button>
+        <button nz-button nzType="primary" type="submit" [nzLoading]="saving()">Enregistrer</button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <p class="empty">Chargement…</p>
+  } @else {
+    @if (view() === 'table') {
+      <table class="partners">
+        <thead>
+          <tr>
+            <th>Nom</th>
+            @if (kind() === 'sectors') {
+              <th>Description</th>
+            } @else {
+              <th>Type</th>
+              <th>Pays</th>
+              <th>Contact</th>
+            }
+            @if (kind() === 'donors') {
+              <th>Projets</th>
+            }
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of partnerPager.items(); track item.id) {
+            <tr [class.archived]="!item.active">
+              <td>
+                <strong>{{ item.name }}</strong>
+                @if (item.code) {
+                  <small>{{ item.code }}</small>
+                }
+                @if (!item.active) {
+                  <small>
+                    {{ kind() === 'sectors' ? 'Inactif' : 'Archivé'
+                    }}{{ item.archiveReason ? ' · ' + item.archiveReason : '' }}
+                  </small>
+                }
+              </td>
+              @if (kind() === 'sectors') {
+                <td>{{ item.description || '—' }}</td>
+              } @else {
+                <td>{{ item.type ? (types[kind()][item.type] ?? item.type) : '—' }}</td>
+                <td>{{ item.country || '—' }}</td>
+                <td>
+                  {{ item.contactName || '—' }}
+                  @if (item.contactEmail) {
+                    <small>{{ item.contactEmail }}</small>
+                  }
+                </td>
+              }
+              @if (kind() === 'donors') {
+                <td>{{ item.projectCount ?? 0 }}</td>
+              }
+              <td class="actions">
+                @if (canEdit()) {
+                  @if (item.active) {
+                    <button nz-button nzType="link" type="button" (click)="openEdit(item)">
+                      Modifier
+                    </button>
+                    <button nz-button nzType="link" nzDanger type="button" (click)="archive(item)">
+                      {{ kind() === 'sectors' ? 'Désactiver' : 'Archiver' }}
+                    </button>
+                  } @else {
+                    <button nz-button nzType="link" type="button" (click)="restore(item)">
+                      {{ kind() === 'sectors' ? 'Réactiver' : 'Restaurer' }}
+                    </button>
+                  }
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="empty">Aucun {{ labels[kind()].singular }} enregistré.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <div class="pt-grid">
+        @for (item of partnerPager.items(); track item.id) {
+          <article class="pt-card" [class.archived]="!item.active">
+            <header>
+              <span class="pt-avatar" [style.background]="hue(item.name)">{{
+                initials(item.name)
+              }}</span>
+              <div class="pt-title">
+                <strong [title]="item.name">{{ item.name }}</strong>
+                <span class="pt-chips">
+                  @if (item.code) {
+                    <span class="chip code">{{ item.code }}</span>
+                  }
+                  @if (kind() !== 'sectors' && item.type) {
+                    <span class="chip">{{ types[kind()][item.type] ?? item.type }}</span>
+                  }
+                  @if (!item.active) {
+                    <span class="chip off">{{ kind() === 'sectors' ? 'Inactif' : 'Archivé' }}</span>
+                  }
+                </span>
+              </div>
+              @if (kind() === 'donors') {
+                <span class="pt-count" [class.zero]="!item.projectCount">
+                  <b>{{ item.projectCount ?? 0 }}</b> projet{{
+                    (item.projectCount ?? 0) > 1 ? 's' : ''
+                  }}
+                </span>
+              }
+            </header>
+
+            <dl class="pt-facts">
+              @if (kind() === 'sectors') {
+                <div class="wide">
+                  <dt>Description</dt>
+                  <dd>{{ item.description || 'Non renseignée' }}</dd>
+                </div>
+              } @else {
+                <div>
+                  <dt>Pays</dt>
+                  <dd>{{ item.country || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>Contact</dt>
+                  <dd>{{ item.contactName || item.contactEmail || '—' }}</dd>
+                </div>
+                @if (item.contactEmail && item.contactName) {
+                  <div class="wide">
+                    <dt>E-mail</dt>
+                    <dd>{{ item.contactEmail }}</dd>
+                  </div>
+                }
+              }
+              @if (!item.active && item.archiveReason) {
+                <div class="wide">
+                  <dt>Motif</dt>
+                  <dd>{{ item.archiveReason }}</dd>
+                </div>
+              }
+            </dl>
+
+            @if (canEdit()) {
+              <footer>
+                @if (item.active) {
+                  <button nz-button nzSize="small" type="button" (click)="openEdit(item)">
+                    Modifier
+                  </button>
+                  <button
+                    nz-button
+                    nzSize="small"
+                    nzType="text"
+                    nzDanger
+                    type="button"
+                    (click)="archive(item)"
+                  >
+                    {{ kind() === 'sectors' ? 'Désactiver' : 'Archiver' }}
+                  </button>
+                } @else {
+                  <button nz-button nzSize="small" type="button" (click)="restore(item)">
+                    {{ kind() === 'sectors' ? 'Réactiver' : 'Restaurer' }}
+                  </button>
+                }
+              </footer>
+            }
+          </article>
+        } @empty {
+          <p class="empty">Aucun {{ labels[kind()].singular }} trouvé.</p>
+        }
+      </div>
+    }
+    <binov-table-pager [pager]="partnerPager" />
+  }
+</section>

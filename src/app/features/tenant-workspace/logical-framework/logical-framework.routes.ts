@@ -6,6 +6,8 @@ export const LOGICAL_FRAMEWORK_ROUTES: Routes = [
     path: '',
     canDeactivate: [tenantUnsavedGuard],
     loadComponent: () =>
-      import('./logframe-page.component').then((module) => module.LogframePageComponent),
+      import('./logframe-page/logframe-page.component').then(
+        (module) => module.LogframePageComponent,
+      ),
   },
 ];

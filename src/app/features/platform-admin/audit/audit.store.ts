@@ -1,6 +1,6 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { CatalogStore } from '../catalog/catalog.store';
-import { CentralInvitationStore } from '../invitations/invitation.store';
+import { CentralInvitationStore } from '../invitations/invitation/invitation.store';
 import type { LicenseSnapshot } from '../licenses/license.model';
 import { OrganizationStore } from '../organizations/organization.store';
 import { ProvisioningStore } from '../provisioning/provisioning.store';

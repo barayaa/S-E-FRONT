@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { map } from 'rxjs';
 import type { AdministratorInvitationAccess } from './core/models/administrator-invitation';
-import { CENTRAL_INVITATION_REPOSITORY } from './features/platform-admin/invitations/invitation.repository';
+import { CENTRAL_INVITATION_REPOSITORY } from './features/platform-admin/invitations/invitation/invitation.repository';
 
 /** Composition du parcours destinataire sans importer l'administration dans auth. */
 export function createAdministratorInvitationAccess(): AdministratorInvitationAccess {

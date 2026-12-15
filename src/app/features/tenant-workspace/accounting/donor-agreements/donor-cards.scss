@@ -1,0 +1,196 @@
+// Fiches des conventions bailleurs.
+
+// En-tête du détail d'une convention.
+.detail-head {
+  display: grid;
+  gap: 16px;
+  padding: 18px 24px 20px;
+}
+
+.back {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f5fd6;
+  cursor: pointer;
+}
+
+.detail-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 24px;
+
+  h3 {
+    margin: 6px 0 2px;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--binov-text);
+  }
+
+  p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--binov-text-secondary);
+  }
+}
+
+// Onglets du détail.
+.detail-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 20px;
+  border-top: 1px solid var(--binov-border);
+
+  button {
+    padding: 12px 14px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--binov-text-secondary);
+    cursor: pointer;
+
+    &.active {
+      border-bottom-color: #1f5fd6;
+      color: #1f5fd6;
+    }
+
+    span {
+      margin-left: 6px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #eef2f7;
+      font-size: 11.5px;
+    }
+  }
+}
+
+.agreement-ref {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #eef4ff;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1f5fd6;
+}
+
+.agreement-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+
+  div {
+    display: grid;
+    gap: 4px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #f8fafd;
+  }
+
+  div > span {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--binov-text-secondary);
+  }
+
+  strong {
+    font-size: 17px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--binov-text);
+  }
+}
+
+.agreement-meter {
+  width: 100%;
+
+  .meter-bar {
+    flex: 1;
+  }
+
+  strong {
+    white-space: nowrap;
+  }
+}
+
+.agreement-tranches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 2px 12px;
+    min-width: 170px;
+    padding: 8px 12px;
+    border: 1px solid var(--binov-border);
+    border-left-width: 4px;
+    border-radius: 10px;
+    background: #fff;
+  }
+
+  b {
+    font-size: 13.5px;
+  }
+
+  span {
+    justify-self: end;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--binov-text-secondary);
+  }
+
+  em {
+    grid-column: 1 / -1;
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  .is-received {
+    border-left-color: #16a34a;
+
+    em {
+      color: #15803d;
+    }
+  }
+
+  .is-requested {
+    border-left-color: #1f5fd6;
+
+    em {
+      color: #1f5fd6;
+    }
+  }
+
+  .is-late {
+    border-left-color: #dc2626;
+
+    em {
+      color: #b91c1c;
+    }
+  }
+
+  .is-pending {
+    border-left-color: #94a3b8;
+
+    em {
+      color: var(--binov-text-secondary);
+    }
+  }
+}

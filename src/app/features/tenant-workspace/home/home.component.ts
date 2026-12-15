@@ -24,19 +24,22 @@ import { IconComponent, type IconName } from '../../../shared/components/icon/ic
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
-import { ProjectQuickCreateComponent } from '../projects/project-quick-create.component';
+import { ProjectQuickCreateComponent } from '../projects/project-quick-create/project-quick-create.component';
 import { PROJECT_STATUSES, type ProjectStatus } from '../projects/project.model';
 import { ProjectStore } from '../projects/project.store';
-import { BreakdownBarsComponent } from './charts/breakdown-bars.component';
-import { KpiCardComponent, type KpiTone } from './charts/kpi-card.component';
-import { RiskHeatmapComponent } from './charts/risk-heatmap.component';
-import { StatusDonutComponent, type StatusSlice } from './charts/status-donut.component';
-import { TrendChartComponent } from './charts/trend-chart.component';
-import { ExecutionSynthesisComponent } from './project-synthesis.component';
-import { PortfolioOverviewComponent } from './portfolio-overview.component';
+import { BreakdownBarsComponent } from './charts/breakdown-bars/breakdown-bars.component';
+import { KpiCardComponent, type KpiTone } from './charts/kpi-card/kpi-card.component';
+import { RiskHeatmapComponent } from './charts/risk-heatmap/risk-heatmap.component';
+import {
+  StatusDonutComponent,
+  type StatusSlice,
+} from './charts/status-donut/status-donut.component';
+import { TrendChartComponent } from './charts/trend-chart/trend-chart.component';
+import { ExecutionSynthesisComponent } from './project-synthesis/project-synthesis.component';
+import { PortfolioOverviewComponent } from './portfolio-overview/portfolio-overview.component';
 import { DashboardApiClient } from './dashboard/dashboard-api.client';
 import type { BudgetView, ProjectDashboard } from './dashboard/project-dashboard.model';
-import { IndicatorAchievementChartComponent } from './indicator-achievement-chart.component';
+import { IndicatorAchievementChartComponent } from './indicator-achievement-chart/indicator-achievement-chart.component';
 import {
   compactMoney,
   compactNumber,

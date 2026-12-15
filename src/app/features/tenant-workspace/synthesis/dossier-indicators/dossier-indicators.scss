@@ -1,0 +1,47 @@
+// Indicateurs : une ligne par indicateur, barre d'atteinte de la cible.
+@use '../synthesis' as *;
+
+@include panel;
+@include bars;
+
+.indicator {
+  display: grid;
+  gap: 6px;
+  padding: 10px 0;
+
+  & + .indicator {
+    border-top: 1px solid #f1f4f9;
+  }
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title {
+  font-size: 13px;
+  color: $ink;
+
+  b {
+    margin-right: 4px;
+    color: #1846a3;
+  }
+}
+
+.rate {
+  font-size: 14px;
+  font-weight: 750;
+  color: $phy;
+}
+
+.figures {
+  margin: 0;
+  font-size: 12px;
+  color: $muted;
+
+  b {
+    color: $ink;
+  }
+}

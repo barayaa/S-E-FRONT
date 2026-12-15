@@ -6,25 +6,31 @@ export const FINANCE_ROUTES: Routes = [
     path: '',
     providers: [FinanceStore],
     loadComponent: () =>
-      import('./finance-shell.component').then((module) => module.FinanceShellComponent),
+      import('./finance-shell/finance-shell.component').then(
+        (module) => module.FinanceShellComponent,
+      ),
     children: [
       {
         path: '',
         pathMatch: 'full',
         loadComponent: () =>
-          import('./finance-overview.component').then((module) => module.FinanceOverviewComponent),
+          import('./finance-overview/finance-overview.component').then(
+            (module) => module.FinanceOverviewComponent,
+          ),
       },
       {
         path: 'lignes',
         canDeactivate: [tenantUnsavedGuard],
         loadComponent: () =>
-          import('./finance-lines.component').then((module) => module.FinanceLinesComponent),
+          import('./finance-lines/finance-lines.component').then(
+            (module) => module.FinanceLinesComponent,
+          ),
       },
       {
         path: 'engagements',
         canDeactivate: [tenantUnsavedGuard],
         loadComponent: () =>
-          import('./finance-commitments.component').then(
+          import('./finance-commitments/finance-commitments.component').then(
             (module) => module.FinanceCommitmentsComponent,
           ),
       },
@@ -32,18 +38,24 @@ export const FINANCE_ROUTES: Routes = [
         path: 'depenses',
         canDeactivate: [tenantUnsavedGuard],
         loadComponent: () =>
-          import('./finance-expenses.component').then((module) => module.FinanceExpensesComponent),
+          import('./finance-expenses/finance-expenses.component').then(
+            (module) => module.FinanceExpensesComponent,
+          ),
       },
       {
         path: 'bailleurs',
         canDeactivate: [tenantUnsavedGuard],
         loadComponent: () =>
-          import('./finance-funders.component').then((module) => module.FinanceFundersComponent),
+          import('./finance-funders/finance-funders.component').then(
+            (module) => module.FinanceFundersComponent,
+          ),
       },
       {
         path: 'etats',
         loadComponent: () =>
-          import('./finance-reports.component').then((module) => module.FinanceReportsComponent),
+          import('./finance-reports/finance-reports.component').then(
+            (module) => module.FinanceReportsComponent,
+          ),
       },
     ],
   },

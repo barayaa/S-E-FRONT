@@ -1,0 +1,59 @@
+// Liste paginée des bénéficiaires d'une composante ou d'une activité.
+@use '../synthesis' as *;
+
+@include bars;
+@include table;
+
+:host {
+  display: block;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  input {
+    width: 240px;
+    padding: 7px 12px;
+    border: 1px solid #dbe3ee;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 13px;
+  }
+}
+
+.total {
+  font-size: 13px;
+  font-weight: 700;
+  color: $ink;
+}
+
+.notice {
+  font-size: 12px;
+  color: $muted;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.pill + .pill {
+  margin-left: 4px;
+}
+
+.loading {
+  opacity: 0.5;
+}

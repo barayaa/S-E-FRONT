@@ -1,10 +1,11 @@
 import { computed, signal, type Signal, type WritableSignal } from '@angular/core';
 
 /** Tailles proposées partout ; la première sert de seuil d'affichage de la pagination. */
-export const PAGE_SIZES: readonly number[] = [10, 15, 20, 25, 30, 50, 100];
+export const PAGE_SIZES: readonly number[] = [5, 10, 15, 20, 25, 30, 50, 100];
 
-const STORAGE_KEY = 'binov.pageSize';
-const DEFAULT_SIZE = 10;
+// Clé v2 : la taille par défaut est passée de 10 à 5 ; l'ancienne valeur retenue est ignorée.
+const STORAGE_KEY = 'binov.pageSize.v2';
+const DEFAULT_SIZE = 5;
 
 function storedSize(): number {
   try {

@@ -16,7 +16,9 @@ import { EXECUTION_REPOSITORY } from './execution/execution.repository';
 import { FINANCE_REPOSITORY } from './finance/finance.repository';
 
 const users = () =>
-  import('./administration/tenant-users.component').then((module) => module.TenantUsersComponent);
+  import('./administration/tenant-users/tenant-users.component').then(
+    (module) => module.TenantUsersComponent,
+  );
 export const TENANT_WORKSPACE_ROUTES: Routes = [
   {
     path: '',
@@ -52,8 +54,17 @@ export const TENANT_WORKSPACE_ROUTES: Routes = [
         title: 'Synthèse du projet | BINOV',
         data: { breadcrumb: 'Synthèse du projet' },
         loadComponent: () =>
-          import('./synthesis/project-synthesis.component').then(
+          import('./synthesis/project-synthesis/project-synthesis.component').then(
             (module) => module.ProjectSynthesisComponent,
+          ),
+      },
+      {
+        path: 'synthese/composantes/:componentKey',
+        title: 'Composante | BINOV',
+        data: { breadcrumb: 'Composante' },
+        loadComponent: () =>
+          import('./synthesis/component-synthesis/component-synthesis.component').then(
+            (module) => module.ComponentSynthesisComponent,
           ),
       },
       {
@@ -62,14 +73,16 @@ export const TENANT_WORKSPACE_ROUTES: Routes = [
         title: 'Projets et programmes | BINOV',
         data: { permission: 'module.M01.read', breadcrumb: 'Projets et programmes' },
         loadComponent: () =>
-          import('./projects/portfolio-list.component').then((m) => m.PortfolioListComponent),
+          import('./projects/portfolio-list/portfolio-list.component').then(
+            (m) => m.PortfolioListComponent,
+          ),
       },
       {
         path: 'modules/M01/bailleurs-et-partenaires',
         title: 'Bailleurs, partenaires et secteurs | BINOV',
         data: { permission: 'module.M01.read', breadcrumb: 'Bailleurs, partenaires et secteurs' },
         loadComponent: () =>
-          import('./projects/partners/funding-partners.component').then(
+          import('./projects/partners/funding-partners/funding-partners.component').then(
             (m) => m.FundingPartnersComponent,
           ),
       },
@@ -89,7 +102,9 @@ export const TENANT_WORKSPACE_ROUTES: Routes = [
           },
           canDeactivate: [tenantUnsavedGuard],
           loadComponent: () =>
-            import('./projects/portfolio-editor.component').then((m) => m.PortfolioEditorComponent),
+            import('./projects/portfolio-editor/portfolio-editor.component').then(
+              (m) => m.PortfolioEditorComponent,
+            ),
         },
         {
           path: `modules/M01/${segment}/:id`,
@@ -101,7 +116,9 @@ export const TENANT_WORKSPACE_ROUTES: Routes = [
           },
           canDeactivate: [tenantUnsavedGuard],
           loadComponent: () =>
-            import('./projects/portfolio-detail.component').then((m) => m.PortfolioDetailComponent),
+            import('./projects/portfolio-detail/portfolio-detail.component').then(
+              (m) => m.PortfolioDetailComponent,
+            ),
         },
       ]),
       {
@@ -186,7 +203,7 @@ export const TENANT_WORKSPACE_ROUTES: Routes = [
         title: 'Module | BINOV',
         data: { breadcrumb: 'Module' },
         loadComponent: () =>
-          import('./pending/tenant-pending.component').then(
+          import('./pending/tenant-pending/tenant-pending.component').then(
             (module) => module.TenantPendingComponent,
           ),
       },
@@ -222,7 +239,7 @@ export const TENANT_WORKSPACE_ROUTES: Routes = [
         data: { breadcrumb: 'Rôles et permissions', permission: 'roles.read' },
         canDeactivate: [tenantUnsavedGuard],
         loadComponent: () =>
-          import('./administration/tenant-roles.component').then(
+          import('./administration/tenant-roles/tenant-roles.component').then(
             (module) => module.TenantRolesComponent,
           ),
       },
@@ -232,7 +249,7 @@ export const TENANT_WORKSPACE_ROUTES: Routes = [
         data: { breadcrumb: 'Structure et référentiels', permission: 'references.read' },
         canDeactivate: [tenantUnsavedGuard],
         loadComponent: () =>
-          import('./administration/tenant-references.component').then(
+          import('./administration/tenant-references/tenant-references.component').then(
             (module) => module.TenantReferencesComponent,
           ),
       },
@@ -242,7 +259,7 @@ export const TENANT_WORKSPACE_ROUTES: Routes = [
         data: { breadcrumb: 'Paramètres', permission: 'settings.read' },
         canDeactivate: [tenantUnsavedGuard],
         loadComponent: () =>
-          import('./administration/tenant-settings.component').then(
+          import('./administration/tenant-settings/tenant-settings.component').then(
             (module) => module.TenantSettingsComponent,
           ),
       },
@@ -252,7 +269,7 @@ export const TENANT_WORKSPACE_ROUTES: Routes = [
         data: { breadcrumb: 'Mon profil' },
         canDeactivate: [tenantUnsavedGuard],
         loadComponent: () =>
-          import('./administration/tenant-profile.component').then(
+          import('./administration/tenant-profile/tenant-profile.component').then(
             (module) => module.TenantProfileComponent,
           ),
       },
@@ -261,7 +278,7 @@ export const TENANT_WORKSPACE_ROUTES: Routes = [
         title: 'Journal d’audit | BINOV',
         data: { breadcrumb: 'Journal d’audit', permission: 'audit.read' },
         loadComponent: () =>
-          import('./administration/tenant-audit.component').then(
+          import('./administration/tenant-audit/tenant-audit.component').then(
             (module) => module.TenantAuditComponent,
           ),
       },
@@ -270,7 +287,7 @@ export const TENANT_WORKSPACE_ROUTES: Routes = [
         title: 'Notifications | BINOV',
         data: { breadcrumb: 'Notifications' },
         loadComponent: () =>
-          import('./administration/tenant-notifications.component').then(
+          import('./administration/tenant-notifications/tenant-notifications.component').then(
             (module) => module.TenantNotificationsComponent,
           ),
       },
@@ -279,7 +296,7 @@ export const TENANT_WORKSPACE_ROUTES: Routes = [
         title: 'Accès refusé | BINOV',
         data: { breadcrumb: 'Accès refusé', denied: true },
         loadComponent: () =>
-          import('./pending/tenant-pending.component').then(
+          import('./pending/tenant-pending/tenant-pending.component').then(
             (module) => module.TenantPendingComponent,
           ),
       },

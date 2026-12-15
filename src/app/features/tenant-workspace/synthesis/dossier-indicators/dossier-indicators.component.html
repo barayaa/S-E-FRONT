@@ -1,0 +1,29 @@
+<section class="surface panel">
+  <h3>
+    Indicateurs <span>{{ indicators().length }}</span>
+  </h3>
+  <p class="hint">Rattachés aux activités de la composante par le cadre logique.</p>
+
+  <binov-page-size [pager]="pager" />
+  @for (ind of pager.items(); track ind.id) {
+    <div class="indicator">
+      <div class="top">
+        <span class="title"
+          ><b>{{ ind.code }}</b> {{ ind.title }}</span
+        >
+        <span class="rate">{{ ind.rate === null ? '—' : pct(ind.rate) }}</span>
+      </div>
+      <i class="bar"><b class="phy" [style.width.%]="width(ind.rate ?? 0)"></b></i>
+      <p class="figures">
+        Réalisé <b>{{ ind.realised === null ? '—' : count(ind.realised) }}</b> sur une cible de
+        <b>{{ ind.target === null ? '—' : count(ind.target) }}</b> {{ ind.unit }}
+        @if (ind.baseline !== null) {
+          · référence {{ count(ind.baseline) }}
+        }
+      </p>
+    </div>
+  } @empty {
+    <p class="muted">Aucun indicateur n’est rattaché à ces activités dans le cadre logique.</p>
+  }
+  <binov-table-pager [pager]="pager" />
+</section>

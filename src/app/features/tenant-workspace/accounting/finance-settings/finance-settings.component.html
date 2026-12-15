@@ -1,0 +1,264 @@
+@if (error()) {
+  <p class="notice-box is-error" role="alert">{{ error() }}</p>
+}
+@if (success()) {
+  <p class="notice-box is-success" role="status">{{ success() }}</p>
+}
+
+<!-- Règles des dépenses ---------------------------------------------------------------------- -->
+<form class="surface settings" [formGroup]="settings" (ngSubmit)="saveSettings()">
+  <header class="settings-head">
+    <div>
+      <h3>Règles des dépenses</h3>
+      <p>Appliquées à chaque dépense, de la demande à la justification.</p>
+    </div>
+    @if (canSettle()) {
+      <div class="head-actions">
+        <span class="muted" [class.dirty]="settings.dirty">
+          {{ settings.dirty ? 'Modifications non enregistrées' : 'Règles à jour' }}
+        </span>
+        <button
+          nz-button
+          type="button"
+          [disabled]="!settings.dirty || busy()"
+          (click)="resetSettings()"
+        >
+          Annuler
+        </button>
+        <button
+          nz-button
+          nzType="primary"
+          type="submit"
+          [disabled]="!settings.dirty"
+          [nzLoading]="busy()"
+        >
+          Enregistrer
+        </button>
+      </div>
+    } @else {
+      <span class="readonly-tag" title="Seuls le financier et la direction modifient ces règles.">
+        Lecture seule
+      </span>
+    }
+  </header>
+
+  <div class="rules">
+    <!-- 1. Petites dépenses -->
+    <section class="rule">
+      <header>
+        <span class="step">1</span>
+        <div>
+          <h4>Petites dépenses</h4>
+          <p>Payées en espèces, sans bon de commande ni devis.</p>
+        </div>
+      </header>
+      <div class="fields">
+        <label>
+          Plafond
+          <span class="affix">
+            <input nz-input type="number" min="1" formControlName="pettyExpenseCeiling" />
+            <span>FCFA</span>
+          </span>
+        </label>
+        <label>
+          Justification sous
+          <span class="affix">
+            <input
+              nz-input
+              type="number"
+              min="1"
+              max="60"
+              formControlName="pettyJustificationDays"
+            />
+            <span>jours</span>
+          </span>
+        </label>
+      </div>
+    </section>
+
+    <!-- 2. Contrôle de l'achat -->
+    <section class="rule">
+      <header>
+        <span class="step">2</span>
+        <div>
+          <h4>Contrôle de l’achat</h4>
+          <p>Ce qui est vérifié entre la commande, la facture et le paiement.</p>
+        </div>
+      </header>
+      <div class="fields">
+        <label>
+          Écart toléré facture / commande
+          <span class="affix">
+            <input
+              nz-input
+              type="number"
+              min="0"
+              max="50"
+              formControlName="invoiceGapTolerancePercent"
+            />
+            <span>%</span>
+          </span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" formControlName="cpEndorsementRequired" />
+          <span>
+            <strong>Visa du chef de projet</strong>
+            <small>exigé sur chaque bon de commande</small>
+          </span>
+        </label>
+      </div>
+    </section>
+
+    <!-- 3. Avances -->
+    <section class="rule">
+      <header>
+        <span class="step">3</span>
+        <div>
+          <h4>Avances</h4>
+          <p>Argent remis à un agent avant la dépense, à justifier ensuite.</p>
+        </div>
+      </header>
+      <div class="fields">
+        <label>
+          Justification sous
+          <span class="affix">
+            <input
+              nz-input
+              type="number"
+              min="1"
+              max="90"
+              formControlName="advanceJustificationDays"
+            />
+            <span>jours</span>
+          </span>
+        </label>
+      </div>
+    </section>
+  </div>
+
+  <!-- Résumé lisible : ce que les règles veulent dire concrètement -->
+  @if (summary(); as lines) {
+    <div class="summary">
+      <strong>Concrètement</strong>
+      <ul>
+        @for (line of lines; track line) {
+          <li>{{ line }}</li>
+        }
+      </ul>
+    </div>
+  }
+</form>
+
+<!-- Fournisseurs ----------------------------------------------------------------------------- -->
+<section class="surface surface--flush suppliers">
+  <div class="section-head">
+    <div>
+      <h3>Fournisseurs</h3>
+      <p class="muted">
+        {{ activeCount() }} actif{{ activeCount() > 1 ? 's' : '' }} · seuls les fournisseurs actifs
+        sont proposés sur les bons de commande.
+      </p>
+    </div>
+    <div class="row-actions">
+      <input
+        nz-input
+        class="search"
+        type="search"
+        placeholder="Rechercher un fournisseur"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+      />
+      <binov-list-tools [pager]="supplierPager" [(reversed)]="reversed" />
+      @if (canManageSuppliers()) {
+        <button nz-button nzType="primary" type="button" (click)="toggleSupplierForm()">
+          {{ showSupplierForm() ? 'Fermer' : 'Nouveau fournisseur' }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (showSupplierForm()) {
+    <form class="supplier-form" [formGroup]="supplier" (ngSubmit)="addSupplier()">
+      <label class="wide">
+        Raison sociale *
+        <input nz-input formControlName="name" placeholder="Ex. Semences du Sahel SARL" />
+        @if (supplier.controls.name.touched && supplier.controls.name.invalid) {
+          <small class="field-error">La raison sociale est obligatoire.</small>
+        }
+      </label>
+      <label>
+        NIF
+        <input nz-input formControlName="taxId" placeholder="Numéro d’identification fiscale" />
+      </label>
+      <label>
+        Téléphone
+        <input nz-input formControlName="phone" placeholder="Ex. +227 90 00 00 00" />
+      </label>
+      <label class="wide">
+        Adresse
+        <input nz-input formControlName="address" placeholder="Ville, quartier, rue" />
+      </label>
+      <div class="form-actions">
+        <button nz-button type="button" (click)="toggleSupplierForm()">Annuler</button>
+        <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+          Ajouter le fournisseur
+        </button>
+      </div>
+    </form>
+  }
+
+  <table class="ledger-table">
+    <thead>
+      <tr>
+        <th>Fournisseur</th>
+        <th>NIF</th>
+        <th>Téléphone</th>
+        <th>État</th>
+        @if (canManageSuppliers()) {
+          <th class="actions"></th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (item of supplierPager.items(); track item.id) {
+        <tr [class.inactive]="!item.active">
+          <td>
+            <strong>{{ item.name }}</strong>
+            @if (item.address) {
+              <small class="sub">{{ item.address }}</small>
+            }
+          </td>
+          <td>{{ item.taxId ?? '—' }}</td>
+          <td>{{ item.phone ?? '—' }}</td>
+          <td>
+            <span class="state" [class.on]="item.active">
+              {{ item.active ? 'Actif' : 'Inactif' }}
+            </span>
+          </td>
+          @if (canManageSuppliers()) {
+            <td class="actions">
+              <button nz-button nzType="link" nzSize="small" (click)="toggleSupplier(item)">
+                {{ item.active ? 'Désactiver' : 'Réactiver' }}
+              </button>
+            </td>
+          }
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="5" class="empty">
+            @if (query()) {
+              Aucun fournisseur ne correspond à « {{ query() }} ».
+            } @else {
+              Aucun fournisseur pour l’instant.
+              @if (canManageSuppliers()) {
+                Ajoutez-en un avec « Nouveau fournisseur » : il sera proposé sur les bons de
+                commande.
+              }
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+  <binov-table-pager [pager]="supplierPager" />
+</section>

@@ -1,0 +1,86 @@
+<section class="surface surface--flush">
+  <div class="toolbar">
+    <div class="sorts" role="group" aria-label="Trier les composantes">
+      @for (item of sorts; track item.code) {
+        <button type="button" [class.active]="sort() === item.code" (click)="sort.set(item.code)">
+          {{ item.label }}
+        </button>
+      }
+    </div>
+    <div class="tools">
+      <input
+        type="search"
+        aria-label="Rechercher une composante"
+        placeholder="Rechercher une composante…"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+      />
+      <binov-sort-order [(reversed)]="reversed" />
+      <binov-page-size [pager]="pager" [inline]="true" />
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Composante</th>
+          <th class="num">Activités</th>
+          <th class="num">Terminées</th>
+          <th class="num">En cours</th>
+          <th class="num">En retard</th>
+          <th class="num">Bloquées</th>
+          <th class="rate-col">Avancement validé</th>
+          <th><span class="sr-only">Ouvrir</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of pager.items(); track row.component.componentId) {
+          <tr
+            [class.alert]="row.late || row.blocked"
+            tabindex="0"
+            (click)="select.emit(row.component.componentId)"
+            (keydown.enter)="select.emit(row.component.componentId)"
+          >
+            <td>
+              <span class="name">
+                <b class="code">{{ row.component.code }}</b>
+                <span>{{ row.component.name }}</span>
+              </span>
+            </td>
+            <td class="num">{{ row.component.totalActivities }}</td>
+            <!-- Les zéros sont grisés : l'œil ne s'arrête que sur ce qui compte. -->
+            <td class="num" [class.zero]="!row.done" [class.ok]="row.done">{{ row.done }}</td>
+            <td class="num" [class.zero]="!row.running">{{ row.running }}</td>
+            <td class="num" [class.zero]="!row.late">
+              @if (row.late) {
+                <span class="pill bad">{{ row.late }}</span>
+              } @else {
+                0
+              }
+            </td>
+            <td class="num" [class.zero]="!row.blocked">
+              @if (row.blocked) {
+                <span class="pill warn">{{ row.blocked }}</span>
+              } @else {
+                0
+              }
+            </td>
+            <td>
+              <span class="rate">
+                <i class="bar"><b [style.width.%]="width(row.rate)"></b></i>
+                <strong>{{ row.rate === null ? '—' : width(row.rate).toFixed(0) + ' %' }}</strong>
+              </span>
+            </td>
+            <td class="go">›</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="8" class="empty">Aucune composante ne correspond.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <binov-table-pager [pager]="pager" />
+  </div>
+</section>

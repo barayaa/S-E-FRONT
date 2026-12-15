@@ -1,0 +1,355 @@
+@if (data(); as s) {
+  <section class="syn" [class.is-compact]="mode() === 'compact'">
+    @if (mode() === 'compact') {
+      <div class="compact">
+        <div class="ctable" role="table" aria-label="Exécution par composante">
+          <div class="crow chead" role="row">
+            <span role="columnheader">Composante</span>
+            <span role="columnheader" class="num">Budget</span>
+            <span role="columnheader">Financier</span>
+            <span role="columnheader">Physique</span>
+          </div>
+          @for (component of s.components; track component.code) {
+            <div class="crow is-component" role="row">
+              <span class="name" [title]="component.name"
+                ><b>{{ component.code }}</b> {{ component.name }}</span
+              >
+              <span class="num">{{ short(component.budget) }}</span>
+              <span class="meter">
+                <span class="mini"
+                  ><span
+                    [class.over]="component.financialRate > 100"
+                    [style.width.%]="width(component.financialRate)"
+                  ></span
+                ></span>
+                <em>{{ pct(component.financialRate) }} %</em>
+              </span>
+              <span class="meter">
+                <span class="mini phy"
+                  ><span [style.width.%]="width(component.physicalRate)"></span
+                ></span>
+                <em>{{ pct(component.physicalRate) }} %</em>
+              </span>
+            </div>
+            @for (sub of component.children; track sub.code) {
+              <div class="crow" role="row">
+                <span class="name sub" [title]="sub.name"
+                  ><b>{{ sub.code }}</b> {{ sub.name }}</span
+                >
+                <span class="num">{{ short(sub.budget) }}</span>
+                <span class="meter">
+                  <span class="mini"
+                    ><span
+                      [class.over]="sub.financialRate > 100"
+                      [style.width.%]="width(sub.financialRate)"
+                    ></span
+                  ></span>
+                  <em>{{ pct(sub.financialRate) }} %</em>
+                </span>
+                <span class="meter">
+                  <span class="mini phy"
+                    ><span [style.width.%]="width(sub.physicalRate)"></span
+                  ></span>
+                  <em>{{ pct(sub.physicalRate) }} %</em>
+                </span>
+              </div>
+            }
+          }
+          <div class="crow ctotal" role="row">
+            <span class="name"><b>Projet</b></span>
+            <span class="num">{{ short(s.budget) }}</span>
+            <span class="meter">
+              <span class="mini"><span [style.width.%]="width(s.financialRate)"></span></span>
+              <em>{{ pct(s.financialRate) }} %</em>
+            </span>
+            <span class="meter">
+              <span class="mini phy"><span [style.width.%]="width(s.physicalRate)"></span></span>
+              <em>{{ pct(s.physicalRate) }} %</em>
+            </span>
+          </div>
+        </div>
+        <p class="compact-verdict" [class.is-warn]="gap() > 25">
+          @if (gap() > 25) {
+            La dépense devance les réalisations de <b>{{ gap() }} points</b>.
+          } @else if (gap() < -10) {
+            Réalisations en avance sur la dépense :
+            <b>{{ short(s.received - s.spent) }} {{ s.currency }}</b> de fonds reçus non dépensés.
+          } @else {
+            Dépense et réalisations avancent au même rythme.
+          }
+        </p>
+      </div>
+    } @else {
+      @switch (view()) {
+        @case ('cards') {
+          @if (s.axes.length) {
+            <div class="axes">
+              @for (axis of s.axes; track axis.code) {
+                <div class="axis">
+                  <b>{{ axis.code }}</b> {{ axis.name }}
+                  <span
+                    >{{ pct(axis.financialRate) }} % dépensé · {{ pct(axis.physicalRate) }} %
+                    réalisé</span
+                  >
+                </div>
+              }
+            </div>
+          }
+
+          <div class="components">
+            @for (component of s.components; track component.code) {
+              <article class="component" [class]="'is-' + tone(component)">
+                <header>
+                  <span class="code">{{ component.code }}</span>
+                  <h3>{{ component.name }}</h3>
+                  <span class="count"
+                    >{{ component.completed }}/{{ component.activities }} activités achevées</span
+                  >
+                </header>
+                <div class="figures">
+                  <div>
+                    <span>Budget</span><strong>{{ short(component.budget) }}</strong>
+                  </div>
+                  <div>
+                    <span>Dépensé</span><strong>{{ short(component.spent) }}</strong>
+                  </div>
+                  <div>
+                    <span>Reste</span
+                    ><strong [class.neg]="component.budget - component.spent < 0">{{
+                      short(component.budget - component.spent)
+                    }}</strong>
+                  </div>
+                </div>
+                <div class="dual">
+                  <label
+                    >Financier <b>{{ pct(component.financialRate) }} %</b></label
+                  >
+                  <span class="bar"
+                    ><span
+                      class="fin"
+                      [class.over]="component.financialRate > 100"
+                      [style.width.%]="width(component.financialRate)"
+                    ></span
+                  ></span>
+                  <label
+                    >Physique <b>{{ pct(component.physicalRate) }} %</b></label
+                  >
+                  <span class="bar"
+                    ><span class="phy" [style.width.%]="width(component.physicalRate)"></span
+                  ></span>
+                </div>
+                @if (component.children.length) {
+                  <ul class="subs">
+                    @for (sub of component.children; track sub.code) {
+                      <li>
+                        <span class="sub-name"
+                          ><b>{{ sub.code }}</b> {{ sub.name }}</span
+                        >
+                        <span class="mini"
+                          ><span
+                            [class.over]="sub.financialRate > 100"
+                            [style.width.%]="width(sub.financialRate)"
+                          ></span
+                        ></span>
+                        <span class="sub-rate" [class.neg]="sub.financialRate > 100"
+                          >{{ pct(sub.financialRate) }} %</span
+                        >
+                      </li>
+                    }
+                  </ul>
+                }
+              </article>
+            }
+          </div>
+        }
+        @case ('charts') {
+          <div class="charts">
+            <section class="chart wide">
+              <h4>Budget et dépenses par sous-composante</h4>
+              <binov-breakdown-bars [bars]="subcomponentBars()" [limit]="12" />
+            </section>
+            <section class="chart">
+              <h4>Répartition des dépenses</h4>
+              @if (spendingSlices().length) {
+                <binov-status-donut [slices]="spendingSlices()" caption="dépensés" />
+              } @else {
+                <p class="empty">Aucune dépense payée.</p>
+              }
+            </section>
+            <section class="chart curve-box">
+              <h4>Rythme des dépenses face aux fonds reçus (cumul)</h4>
+              @if (curve(); as c) {
+                <svg
+                  viewBox="0 0 600 205"
+                  class="curve"
+                  role="img"
+                  aria-label="Dépenses et fonds reçus cumulés"
+                >
+                  @for (tick of c.ticks; track tick.y) {
+                    <line x1="40" x2="585" [attr.y1]="tick.y" [attr.y2]="tick.y" class="grid" />
+                    <text x="34" [attr.y]="tick.y + 3" class="axis-label end">
+                      {{ tick.label }}
+                    </text>
+                  }
+                  <path [attr.d]="c.spentArea" class="area" />
+                  <path [attr.d]="c.received" class="line rec" />
+                  <path [attr.d]="c.spent" class="line fin" />
+                  @for (label of c.labels; track $index) {
+                    <text [attr.x]="label.x" y="198" class="axis-label mid">{{ label.text }}</text>
+                  }
+                </svg>
+                <div class="legend small">
+                  <span><i class="fin"></i> Dépenses payées</span>
+                  <span><i class="rec"></i> Fonds reçus</span>
+                </div>
+              } @else {
+                <p class="empty">Pas encore assez de mouvements pour tracer une courbe.</p>
+              }
+            </section>
+          </div>
+        }
+        @case ('detail') {
+          <section class="chart tree-box">
+            <h4>Détail par composante, sous-composante et activité</h4>
+            <table class="tree">
+              <thead>
+                <tr>
+                  <th>Structure</th>
+                  <th class="num">Budget</th>
+                  <th class="num">Dépensé</th>
+                  <th class="rate">Financier</th>
+                  <th class="rate">Physique</th>
+                  <th>État</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (component of s.components; track component.code) {
+                  <tr class="lvl-1" (click)="toggle(component)">
+                    <td>
+                      <span class="caret" [class.open]="open().has(key(component))">›</span>
+                      <b>{{ component.code }}</b> {{ component.name }}
+                    </td>
+                    <td class="num">{{ money(component.budget) }}</td>
+                    <td class="num">{{ money(component.spent) }}</td>
+                    <td class="rate">
+                      <span class="cell"
+                        ><span class="mini"
+                          ><span
+                            [class.over]="component.financialRate > 100"
+                            [style.width.%]="width(component.financialRate)"
+                          ></span></span
+                        >{{ pct(component.financialRate) }} %</span
+                      >
+                    </td>
+                    <td class="rate">
+                      <span class="cell"
+                        ><span class="mini phy"
+                          ><span [style.width.%]="width(component.physicalRate)"></span></span
+                        >{{ pct(component.physicalRate) }} %</span
+                      >
+                    </td>
+                    <td>{{ component.completed }}/{{ component.activities }} achevées</td>
+                  </tr>
+                  @if (open().has(key(component))) {
+                    @for (sub of component.children; track sub.code) {
+                      <tr class="lvl-2">
+                        <td>
+                          <b>{{ sub.code }}</b> {{ sub.name }}
+                        </td>
+                        <td class="num">{{ money(sub.budget) }}</td>
+                        <td class="num">{{ money(sub.spent) }}</td>
+                        <td class="rate">
+                          <span class="cell"
+                            ><span class="mini"
+                              ><span
+                                [class.over]="sub.financialRate > 100"
+                                [style.width.%]="width(sub.financialRate)"
+                              ></span></span
+                            >{{ pct(sub.financialRate) }} %</span
+                          >
+                        </td>
+                        <td class="rate">
+                          <span class="cell"
+                            ><span class="mini phy"
+                              ><span [style.width.%]="width(sub.physicalRate)"></span></span
+                            >{{ pct(sub.physicalRate) }} %</span
+                          >
+                        </td>
+                        <td>{{ sub.completed }}/{{ sub.activities }} achevées</td>
+                      </tr>
+                      @for (activity of sub.items; track activity.id) {
+                        <tr class="lvl-3">
+                          <td>
+                            <b>{{ activity.code }}</b> {{ activity.name }}
+                            @if (activity.plannedQuantity) {
+                              <small
+                                >{{ activity.achievedQuantity }} / {{ activity.plannedQuantity }}
+                                {{ activity.unit }}</small
+                              >
+                            }
+                          </td>
+                          <td class="num">{{ money(activity.budget) }}</td>
+                          <td class="num">{{ money(activity.spent) }}</td>
+                          <td class="rate">
+                            <span class="cell"
+                              ><span class="mini"
+                                ><span
+                                  [class.over]="rate(activity.spent, activity.budget) > 100"
+                                  [style.width.%]="width(rate(activity.spent, activity.budget))"
+                                ></span></span
+                              >{{ pct(rate(activity.spent, activity.budget)) }} %</span
+                            >
+                          </td>
+                          <td class="rate">
+                            <span class="cell"
+                              ><span class="mini phy"
+                                ><span [style.width.%]="width(activity.physicalRate)"></span></span
+                              >{{ pct(activity.physicalRate) }} %</span
+                            >
+                          </td>
+                          <td>
+                            <span class="pill" [class]="'pill ' + status(activity.status).tone">{{
+                              activity.blocked ? 'Bloquée' : status(activity.status).label
+                            }}</span>
+                          </td>
+                        </tr>
+                      }
+                    }
+                    @for (activity of component.items; track activity.id) {
+                      <tr class="lvl-3">
+                        <td>
+                          <b>{{ activity.code }}</b> {{ activity.name }}
+                        </td>
+                        <td class="num">{{ money(activity.budget) }}</td>
+                        <td class="num">{{ money(activity.spent) }}</td>
+                        <td class="rate">{{ pct(rate(activity.spent, activity.budget)) }} %</td>
+                        <td class="rate">{{ pct(activity.physicalRate) }} %</td>
+                        <td>
+                          <span [class]="'pill ' + status(activity.status).tone">{{
+                            status(activity.status).label
+                          }}</span>
+                        </td>
+                      </tr>
+                    }
+                  }
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>Projet</td>
+                  <td class="num">{{ money(s.budget) }}</td>
+                  <td class="num">{{ money(s.spent) }}</td>
+                  <td class="rate">{{ pct(s.financialRate) }} %</td>
+                  <td class="rate">{{ pct(s.physicalRate) }} %</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </section>
+        }
+      }
+    }
+  </section>
+} @else if (failed()) {
+  <p class="syn-empty">Synthèse indisponible pour ce projet.</p>
+}
