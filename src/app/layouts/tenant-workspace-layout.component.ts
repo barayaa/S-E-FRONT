@@ -9,7 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { filter, startWith } from 'rxjs';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzDropdownModule } from 'ng-zorro-antd/dropdown';
@@ -24,6 +24,7 @@ import { LoadingStateComponent } from '../shared/components/loading-state/loadin
 import { TenantWorkspaceContext } from '../core/services/tenant-workspace-context';
 import { AuthSessionService } from '../core/services/auth-session.service';
 import { NotificationInboxService } from '../core/services/notification-inbox.service';
+import { PendingValidationsStore } from '../core/services/pending-validations.store';
 
 @Component({
   selector: 'binov-tenant-workspace-layout',
@@ -47,6 +48,7 @@ import { NotificationInboxService } from '../core/services/notification-inbox.se
 export class TenantWorkspaceLayoutComponent {
   readonly context = inject(TenantWorkspaceContext);
   readonly inbox = inject(NotificationInboxService);
+  readonly pending = inject(PendingValidationsStore);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthSessionService);
   readonly collapsed = signal(false);
@@ -104,6 +106,7 @@ export class TenantWorkspaceLayoutComponent {
             label: module.name,
             path: `/tenant-workspace/modules/${module.code}`,
             icon: module.icon,
+            badge: module.code === 'M03' ? this.pending.count() : 0,
           }));
         return items.length
           ? [
@@ -155,6 +158,17 @@ export class TenantWorkspaceLayoutComponent {
   private noProjectByChoice = false;
   constructor() {
     this.inbox.watch(inject(DestroyRef));
+    // « À valider » : recalculé à chaque changement de page et à chaque nouvelle notification.
+    effect(() => {
+      this.inbox.unreadCount();
+      untracked(() => this.pending.refresh());
+    });
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.pending.refresh());
     this.context.load();
     // Projet par défaut : les pages de modules s'ouvrent directement sur des données.
     effect(() => {

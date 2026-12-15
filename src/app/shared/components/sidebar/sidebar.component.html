@@ -32,8 +32,13 @@
             ariaCurrentWhenActive="page"
             [attr.title]="collapsed() ? item.label : null"
             (click)="navigate.emit()"
-            ><binov-icon [name]="item.icon" /><span>{{ item.label }}</span
-            ><i aria-hidden="true"></i
+            ><binov-icon [name]="item.icon" /><span>{{ item.label }}</span>
+            @if (item.badge) {
+              <b class="nav-badge" [attr.aria-label]="item.badge + ' à valider'">{{
+                item.badge
+              }}</b>
+            }
+            <i aria-hidden="true"></i
           ></a>
         }
       </div>

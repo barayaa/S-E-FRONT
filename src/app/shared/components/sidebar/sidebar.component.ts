@@ -21,6 +21,8 @@ export interface NavigationGroup {
     readonly path: string;
     readonly icon: IconName;
     readonly exact?: boolean;
+    /** Pastille (ex. nombre de choses à valider) ; masquée si 0. */
+    readonly badge?: number;
   }[];
 }
 @Component({

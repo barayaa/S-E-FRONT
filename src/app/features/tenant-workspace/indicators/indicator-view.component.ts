@@ -1,4 +1,5 @@
 import { toSignal } from '@angular/core/rxjs-interop';
+import { PendingValidationsStore } from '../../../core/services/pending-validations.store';
 import { paginate } from '../../../shared/table/paginate';
 import { TablePagerComponent } from '../../../shared/table/table-pager.component';
 import { DateBoundsDirective } from '../../../shared/directives/date-bounds.directive';
@@ -61,6 +62,7 @@ export class IndicatorViewComponent {
   readonly targetPager = paginate(() => this.activeTargets());
   readonly measurePager = paginate(() => this.realisations());
   readonly context = inject(TenantWorkspaceContext);
+  private readonly pendingStore = inject(PendingValidationsStore);
   readonly admin = inject(TenantAdministrationStore);
   private readonly api = inject(IndicatorApiService);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
@@ -622,6 +624,7 @@ export class IndicatorViewComponent {
         this.success.set(message);
         done?.();
         this.load();
+        this.pendingStore.refresh();
       },
       error: (error: unknown) => {
         this.busy.set(false);

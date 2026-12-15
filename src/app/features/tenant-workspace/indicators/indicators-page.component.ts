@@ -27,6 +27,7 @@ import {
   type IndicatorSummary,
   type Performance,
 } from './indicator-api.model';
+import { PendingValidationsComponent } from './pending-validations.component';
 import { IndicatorApiService } from './indicator-api.service';
 
 type Band = 'reached' | 'good' | 'watch' | 'critical' | 'none';
@@ -62,6 +63,7 @@ interface Row {
     NzInputModule,
     IconComponent,
     PageHeaderComponent,
+    PendingValidationsComponent,
   ],
   templateUrl: './indicators-page.component.html',
   styleUrl: './indicators-page.scss',
