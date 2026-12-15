@@ -30,6 +30,7 @@ import {
   type Supplier,
 } from './expenses-api.model';
 import { ExpensesApiService } from './expenses-api.service';
+import { AuthSessionService } from '../../../core/services/auth-session.service';
 
 const BASE = '/tenant-workspace/modules/M11';
 
@@ -51,7 +52,13 @@ const BASE = '/tenant-workspace/modules/M11';
     EvidenceFieldComponent,
   ],
   templateUrl: './expense-form.component.html',
-  styleUrls: ['../workspace-common.scss', './accounting.scss', './expenses.scss'],
+  styleUrls: [
+    '../workspace-common.scss',
+    './accounting.scss',
+    './expenses.scss',
+    './expense-form.scss',
+    './expense-summary.scss',
+  ],
 })
 export class ExpenseFormComponent {
   readonly context = inject(TenantWorkspaceContext);
@@ -106,18 +113,115 @@ export class ExpenseFormComponent {
    * Valeurs brutes : en modification, le circuit et le projet sont désactivés, et
    * `valueChanges` les omettrait (champ Devis masqué, lignes budgétaires vidées).
    */
-  private readonly values = toSignal(
-    this.form.valueChanges.pipe(map(() => this.form.getRawValue())),
-    {
-      initialValue: this.form.getRawValue(),
-    },
-  );
+  readonly values = toSignal(this.form.valueChanges.pipe(map(() => this.form.getRawValue())), {
+    initialValue: this.form.getRawValue(),
+  });
 
   readonly kind = computed(() => this.values().kind ?? 'PURCHASE_ORDER');
   readonly projectId = computed(() => this.values().projectId ?? '');
   readonly selectedLine = computed(
     () => this.lines().find((line) => line.budgetLineId === this.values().budgetLineId) ?? null,
   );
+
+  readonly kindCards = [
+    {
+      code: 'PURCHASE_ORDER' as ExpenseKind,
+      icon: '🧾',
+      title: 'Achat avec bon de commande',
+      text: 'Fournitures, prestations, travaux. Payé sur facture.',
+    },
+    {
+      code: 'PETTY' as ExpenseKind,
+      icon: '🪙',
+      title: 'Petite dépense',
+      text: 'Frais courants payés en caisse, sous le plafond.',
+    },
+    {
+      code: 'ADVANCE' as ExpenseKind,
+      icon: '🧳',
+      title: 'Avance pour une mission',
+      text: 'Argent remis avant, justifié avec les pièces après.',
+    },
+  ];
+  readonly kindTitle = computed(
+    () => this.kindCards.find((card) => card.code === this.kind())?.title ?? '',
+  );
+
+  // Fournisseur : recherche, choix, ajout rapide (comptable ou réglages finance).
+  private readonly session = inject(AuthSessionService);
+  readonly supplierQuery = signal('');
+  readonly addingSupplier = signal(false);
+  readonly canAddSupplier = computed(
+    () => this.session.has('expense:impute') || this.session.has('finance:settings'),
+  );
+  readonly selectedSupplier = computed(
+    () => this.suppliers().find((item) => item.id === this.values().supplierId) ?? null,
+  );
+  readonly filteredSuppliers = computed(() => {
+    const query = this.supplierQuery().trim().toLowerCase();
+    const list = [...this.suppliers()].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    if (!query) return list.slice(0, 6);
+    return list.filter((item) =>
+      [item.name, item.taxId, item.phone, item.address].some((field) =>
+        (field ?? '').toLowerCase().includes(query),
+      ),
+    );
+  });
+
+  chooseSupplier(id: string): void {
+    this.form.controls.supplierId.setValue(id);
+    this.supplierQuery.set('');
+  }
+
+  createSupplier(name: string, taxId: string, phone: string, address: string): void {
+    if (!name.trim()) {
+      this.error.set('Indiquez au moins le nom du fournisseur.');
+      return;
+    }
+    this.api
+      .createSupplier({
+        name: name.trim(),
+        taxId: taxId.trim() || null,
+        phone: phone.trim() || null,
+        address: address.trim() || null,
+      })
+      .subscribe({
+        next: (supplier) => {
+          this.suppliers.update((list) => [...list, supplier]);
+          this.addingSupplier.set(false);
+          this.chooseSupplier(supplier.id);
+        },
+        error: (error: unknown) => this.error.set(ApiError.from(error).message),
+      });
+  }
+
+  initials(name: string): string {
+    return name
+      .split(/\s+/)
+      .filter((word) => word.length > 2)
+      .slice(0, 2)
+      .map((word) => word[0]!.toUpperCase())
+      .join('');
+  }
+
+  supplierLine(supplier: Supplier): string {
+    return (
+      [supplier.address, supplier.phone, supplier.taxId ? 'NIF ' + supplier.taxId : null]
+        .filter(Boolean)
+        .join(' · ') || 'Coordonnées non renseignées'
+    );
+  }
+
+  /** Disponible de la ligne une fois cette demande engagée. */
+  readonly afterRequest = computed(() => {
+    const line = this.selectedLine();
+    return line ? line.available - (this.values().estimatedAmount ?? 0) : null;
+  });
+
+  share(value: number): number {
+    const budget = this.selectedLine()?.budget ?? 0;
+    return budget > 0 ? Math.max(0, Math.min(100, (value / budget) * 100)) : 0;
+  }
 
   /** Avertissements affichés avant l'envoi (le serveur décide). */
   readonly warnings = computed(() => {

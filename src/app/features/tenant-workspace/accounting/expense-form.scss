@@ -1,0 +1,302 @@
+// Demande de dépense : blocs numérotés à gauche, récapitulatif budgétaire fixe à droite.
+
+.ef-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  align-items: start;
+  gap: 20px;
+}
+
+.ef-main {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.ef-card {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid #e3e8f0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 2px #0f1f380a, 0 6px 20px -12px #0f1f381f;
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 14.5px;
+    color: #0f1f38;
+
+    span {
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #e8f0fe;
+      font-size: 12px;
+      color: #1f5fd6;
+    }
+  }
+
+  label {
+    display: grid;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+
+    small {
+      font-weight: 400;
+      color: #94a3b8;
+    }
+  }
+
+  select,
+  input,
+  textarea {
+    min-height: 38px;
+    border-radius: 9px;
+    font-size: 13.5px;
+  }
+}
+
+.ef-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+
+.ef-full {
+  grid-column: 1 / -1;
+}
+
+.ef-span2 {
+  grid-column: span 2;
+}
+
+.ef-money {
+  display: flex;
+
+  input {
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+  }
+
+  em {
+    display: grid;
+    place-items: center;
+    padding: 0 12px;
+    border: 1px solid #d6dee9;
+    border-left: 0;
+    border-radius: 0 9px 9px 0;
+    background: #f8fafc;
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 700;
+    color: #64748b;
+  }
+}
+
+// Types de dépense en cartes -------------------------------------------------------------
+
+.ef-kinds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ef-card .ef-kind {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border: 1.5px solid #e3e8f0;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  strong {
+    font-size: 13.5px;
+    color: #0f1f38;
+  }
+
+  small {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  &:hover {
+    border-color: #b9cdf3;
+  }
+
+  &.on {
+    border-color: #1f5fd6;
+    background: #f3f7ff;
+    box-shadow: 0 0 0 3px #1f5fd61a;
+  }
+
+  &.locked:not(.on) {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+}
+
+.ef-kind-icon {
+  font-size: 20px;
+}
+
+// Fournisseur -----------------------------------------------------------------------------
+
+.ef-suppliers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ef-supplier {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #e3e8f0;
+  border-radius: 10px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+
+  div {
+    display: grid;
+    min-width: 0;
+  }
+
+  strong {
+    font-size: 13px;
+    color: #0f1f38;
+  }
+
+  small {
+    overflow: hidden;
+    font-size: 11.5px;
+    color: #64748b;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  &:hover {
+    border-color: #1f5fd6;
+  }
+
+  &.chosen {
+    border-color: #86efac;
+    background: #f0fdf4;
+    cursor: default;
+  }
+}
+
+.ef-avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #e8f0fe;
+  font-size: 12px;
+  font-weight: 800;
+  color: #1f5fd6;
+}
+
+.ef-pick {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1f5fd6;
+}
+
+.ef-none,
+.ef-help {
+  margin: 0;
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+.ef-add {
+  justify-self: start;
+  padding: 6px 12px;
+  border: 1px dashed #93b4ee;
+  border-radius: 9px;
+  background: #f8fbff;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1f5fd6;
+  cursor: pointer;
+}
+
+.ef-new-supplier {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px;
+  border: 1px dashed #d6dee9;
+  border-radius: 10px;
+  background: #fbfcfe;
+
+  > div {
+    display: flex;
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+}
+
+.ef-quotes {
+  padding-top: 12px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.ef-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid #e3e8f0;
+  border-radius: 12px;
+  background: #ffffffeb;
+  backdrop-filter: blur(6px);
+}
+
+@media (max-width: 1100px) {
+  .ef-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .ef-kinds,
+  .ef-grid,
+  .ef-suppliers {
+    grid-template-columns: 1fr;
+  }
+
+  .ef-span2 {
+    grid-column: auto;
+  }
+}
