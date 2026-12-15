@@ -9,239 +9,296 @@
   <p class="feedback error" role="alert">{{ error() }}</p>
 }
 
-<form class="panel indicator-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
-  <!-- 1. L'indicateur ---------------------------------------------------------------- -->
-  <section class="form-section">
-    <header>
-      <span class="step">1</span>
-      <div><h2>L’indicateur</h2></div>
-    </header>
-    <div class="grid">
-      <label>
-        Code *
-        <input nz-input formControlName="code" placeholder="Ex. IND-01" />
-      </label>
-      <label class="span-3">
-        Intitulé *
-        <input
-          nz-input
-          formControlName="title"
-          placeholder="Ex. Nombre d’enfants de moins de 5 ans dépistés"
-        />
-        <small>Commencez par « Nombre de… » ou « % de… ».</small>
-      </label>
-      <label>
-        Type
-        <select formControlName="type">
-          @for (item of options(types); track item.key) {
-            <option [value]="item.key">{{ item.value }}</option>
-          }
-        </select>
-        <small>Un nombre → Quantitatif · un % → Pourcentage.</small>
-      </label>
-      <label>
-        Unité
-        <input nz-input formControlName="unit" placeholder="Ex. enfants, mères, %" />
-      </label>
-      <label>
-        Niveau du cadre logique
-        <select formControlName="level">
-          @for (item of options(levels); track item.key) {
-            <option [value]="item.key">{{ item.value }}</option>
-          }
-        </select>
-      </label>
-      <label>
-        Fréquence de mesure
-        <select formControlName="frequency">
-          @for (item of options(frequencies); track item.key) {
-            <option [value]="item.key">{{ item.value }}</option>
-          }
-        </select>
-      </label>
-    </div>
-  </section>
-
-  <!-- 2. L'objectif ------------------------------------------------------------------- -->
-  <section class="form-section">
-    <header>
-      <span class="step">2</span>
-      <div><h2>L’objectif</h2></div>
-    </header>
-    <div class="grid">
-      <label>
-        Valeur de départ
-        <input nz-input type="number" formControlName="baseline" placeholder="0" />
-        <small>Avant le projet ; souvent 0.</small>
-      </label>
-      @if (!id && projectPeriod()) {
-        <label class="target-field">
-          Cible finale
-          <input nz-input type="number" [formControl]="finalTarget" placeholder="Ex. 4000" />
-          <small>À la fin du projet.</small>
+<form class="indicator-form if-layout" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <div class="if-main">
+    <!-- 1. L'indicateur ---------------------------------------------------------------- -->
+    <section class="form-section">
+      <header>
+        <span class="step">1</span>
+        <div><h2>L’indicateur</h2></div>
+      </header>
+      <div class="grid">
+        <label>
+          Code *
+          <input nz-input formControlName="code" placeholder="Ex. IND-01" />
         </label>
-      }
-      <label class="span-2">
-        Sens souhaité
-        <select formControlName="direction">
-          <option value="INCREASE">Hausse : plus c’est haut, mieux c’est</option>
-          <option value="DECREASE">Baisse : plus c’est bas, mieux c’est</option>
-        </select>
-      </label>
-      @if (!id && objectiveSentence(); as sentence) {
-        <p class="objective-sentence span-full">{{ sentence }}</p>
-      }
-    </div>
-  </section>
-
-  <!-- 3. D'où vient le chiffre --------------------------------------------------------- -->
-  <section class="form-section">
-    <header>
-      <span class="step">3</span>
-      <div><h2>D’où vient le chiffre</h2></div>
-    </header>
-    <div class="grid">
-      <label class="span-full">
-        Comment la valeur est obtenue
-        <select formControlName="dataSource">
-          @for (item of options(dataSources); track item.key) {
-            <option [value]="item.key">{{ item.value }}</option>
-          }
-        </select>
-        <small>
-          Si l’application compte déjà ce chiffre (bénéficiaires servis, avancement d’une activité),
-          choisissez le calcul automatique : plus rien à saisir.
-        </small>
-      </label>
-
-      @if (dataSource() === 'BENEFICIARIES') {
-        <label class="span-2">
-          Activité concernée
-          <select formControlName="sourceActivityId">
-            <option value="">Toutes les activités du projet</option>
-            @for (activity of activities(); track activity.id) {
-              <option [value]="activity.id">{{ activity.name }}</option>
+        <label class="span-3">
+          Intitulé *
+          <input
+            nz-input
+            formControlName="title"
+            placeholder="Ex. Nombre d’enfants de moins de 5 ans dépistés"
+          />
+          <small>Commencez par « Nombre de… » ou « % de… ».</small>
+        </label>
+        <label>
+          Type
+          <select formControlName="type">
+            @for (item of options(types); track item.key) {
+              <option [value]="item.key">{{ item.value }}</option>
             }
           </select>
-          <small>Seules les interventions rattachées à cette activité comptent.</small>
+          <small>Un nombre → Quantitatif · un % → Pourcentage.</small>
         </label>
-        <label class="span-2">
-          Type d’intervention
-          <select formControlName="sourceInterventionType">
-            <option value="">Tous les types</option>
-            @for (type of interventionTypes; track type) {
-              <option [value]="type">{{ type }}</option>
+        <label>
+          Unité
+          <input nz-input formControlName="unit" placeholder="Ex. enfants, mères, %" />
+        </label>
+        <label>
+          Niveau du cadre logique
+          <select formControlName="level">
+            @for (item of options(levels); track item.key) {
+              <option [value]="item.key">{{ item.value }}</option>
             }
           </select>
-          <small
-            >Ex. « Semences et intrants » : chaque personne servie et validée compte une
-            fois.</small
-          >
         </label>
-      }
+        <label>
+          Fréquence de mesure
+          <select formControlName="frequency">
+            @for (item of options(frequencies); track item.key) {
+              <option [value]="item.key">{{ item.value }}</option>
+            }
+          </select>
+        </label>
+      </div>
+    </section>
 
-      @if (dataSource() === 'ACTIVITY_PROGRESS') {
+    <!-- 2. L'objectif ------------------------------------------------------------------- -->
+    <section class="form-section">
+      <header>
+        <span class="step">2</span>
+        <div><h2>L’objectif</h2></div>
+      </header>
+      <div class="grid">
+        <label>
+          Valeur de départ
+          <input nz-input type="number" formControlName="baseline" placeholder="0" />
+          <small>Avant le projet ; souvent 0.</small>
+        </label>
+        @if (!id && projectPeriod()) {
+          <label class="target-field">
+            Cible finale
+            <input nz-input type="number" [formControl]="finalTarget" placeholder="Ex. 4000" />
+            <small>À la fin du projet.</small>
+          </label>
+        }
+        <label class="span-2">
+          Sens souhaité
+          <select formControlName="direction">
+            <option value="INCREASE">Hausse : plus c’est haut, mieux c’est</option>
+            <option value="DECREASE">Baisse : plus c’est bas, mieux c’est</option>
+          </select>
+        </label>
+        @if (!id && objectiveSentence(); as sentence) {
+          <p class="objective-sentence span-full">{{ sentence }}</p>
+        }
+      </div>
+    </section>
+
+    <!-- 3. D'où vient le chiffre --------------------------------------------------------- -->
+    <section class="form-section">
+      <header>
+        <span class="step">3</span>
+        <div><h2>D’où vient le chiffre</h2></div>
+      </header>
+      <div class="grid">
         <label class="span-full">
-          Activité suivie *
-          <select formControlName="sourceActivityId">
-            <option value="">Choisir…</option>
-            @for (activity of activities(); track activity.id) {
-              <option [value]="activity.id">
-                {{ activity.name }}{{ activity.unit ? ' (' + activity.unit + ')' : '' }}
-              </option>
+          Comment la valeur est obtenue
+          <select formControlName="dataSource">
+            @for (item of options(dataSources); track item.key) {
+              <option [value]="item.key">{{ item.value }}</option>
             }
           </select>
           <small>
-            La valeur est la somme des déclarations d’avancement validées de cette activité, dans
-            son unité.
+            Si l’application compte déjà ce chiffre (bénéficiaires servis, avancement d’une
+            activité), choisissez le calcul automatique : plus rien à saisir.
           </small>
         </label>
-      }
 
-      <label class="span-2">
-        Responsable des mesures
-        <select formControlName="managerId">
-          <option value="">Non désigné</option>
-          @for (person of people(); track person.id) {
-            <option [value]="person.id">{{ person.name }}</option>
-          }
-        </select>
-      </label>
-      <label class="span-2">
-        Moyens de vérification
-        <input
-          nz-input
-          formControlName="meansOfVerification"
-          placeholder="Ex. registres de dépistage, listes de présence signées"
-        />
-        <small>La preuve qu’un bailleur peut contrôler.</small>
-      </label>
-    </div>
-  </section>
+        @if (dataSource() === 'BENEFICIARIES') {
+          <label class="span-2">
+            Activité concernée
+            <select formControlName="sourceActivityId">
+              <option value="">Toutes les activités du projet</option>
+              @for (activity of activities(); track activity.id) {
+                <option [value]="activity.id">{{ activity.name }}</option>
+              }
+            </select>
+            <small>Seules les interventions rattachées à cette activité comptent.</small>
+          </label>
+          <label class="span-2">
+            Type d’intervention
+            <select formControlName="sourceInterventionType">
+              <option value="">Tous les types</option>
+              @for (type of interventionTypes; track type) {
+                <option [value]="type">{{ type }}</option>
+              }
+            </select>
+            <small
+              >Ex. « Semences et intrants » : chaque personne servie et validée compte une
+              fois.</small
+            >
+          </label>
+        }
 
-  <!-- Précisions facultatives ---------------------------------------------------------- -->
-  <details class="form-more">
-    <summary>
-      Précisions facultatives : définition, date de départ, méthode de calcul, source
-    </summary>
-    <div class="grid">
-      <label class="span-full">
-        Définition
-        <textarea
-          nz-input
-          rows="2"
-          formControlName="definition"
-          placeholder="Qui est compté, et à quelle condition. Ex. enfant mesuré au MUAC lors d’une campagne."
-        ></textarea>
-        <small>La règle de comptage, pour que deux personnes comptent pareil.</small>
-      </label>
-      <label>
-        Date de la valeur de départ
-        <input nz-input type="date" formControlName="baselineDate" />
-        <small>Par défaut : le démarrage du projet.</small>
-      </label>
-      @if (!automatic()) {
+        @if (dataSource() === 'ACTIVITY_PROGRESS') {
+          <label class="span-full">
+            Activité suivie *
+            <select formControlName="sourceActivityId">
+              <option value="">Choisir…</option>
+              @for (activity of activities(); track activity.id) {
+                <option [value]="activity.id">
+                  {{ activity.name }}{{ activity.unit ? ' (' + activity.unit + ')' : '' }}
+                </option>
+              }
+            </select>
+            <small>
+              La valeur est la somme des déclarations d’avancement validées de cette activité, dans
+              son unité.
+            </small>
+          </label>
+        }
+
         <label class="span-2">
-          Méthode de calcul
-          <select formControlName="calculationMethod">
-            @for (item of options(methods); track item.key) {
-              <option [value]="item.key">{{ item.value }}</option>
-            }
-          </select>
-          <small
-            >Somme : on additionne (T1 200 + T2 300 = 500) · Dernière mesure : pour un taux ou un
-            rendement.</small
-          >
-        </label>
-      }
-      <label class="span-2">
-        Source des données
-        <input
-          nz-input
-          formControlName="source"
-          placeholder="Ex. fiches de collecte des agents de terrain"
-        />
-      </label>
-      @if (id) {
-        <label>
-          État
-          <select formControlName="status">
-            @for (item of options(statuses); track item.key) {
-              <option [value]="item.key">{{ item.value }}</option>
+          Responsable des mesures
+          <select formControlName="managerId">
+            <option value="">Non désigné</option>
+            @for (person of people(); track person.id) {
+              <option [value]="person.id">{{ person.name }}</option>
             }
           </select>
         </label>
-      }
-    </div>
-  </details>
+        <label class="span-2">
+          Moyens de vérification
+          <input
+            nz-input
+            formControlName="meansOfVerification"
+            placeholder="Ex. registres de dépistage, listes de présence signées"
+          />
+          <small>La preuve qu’un bailleur peut contrôler.</small>
+        </label>
+      </div>
+    </section>
 
-  @if (form.touched && form.invalid) {
-    <p class="feedback error">Renseignez au moins le code et l’intitulé.</p>
-  }
-  <div class="form-actions">
-    <a nz-button routerLink="/tenant-workspace/modules/M03">Annuler</a>
-    <button nz-button nzType="primary" type="submit" [nzLoading]="saving()">
-      {{ id ? 'Enregistrer' : 'Créer l’indicateur' }}
-    </button>
+    <!-- Précisions facultatives ---------------------------------------------------------- -->
+    <details class="form-more">
+      <summary>
+        Précisions facultatives : définition, date de départ, méthode de calcul, source
+      </summary>
+      <div class="grid">
+        <label class="span-full">
+          Définition
+          <textarea
+            nz-input
+            rows="2"
+            formControlName="definition"
+            placeholder="Qui est compté, et à quelle condition. Ex. enfant mesuré au MUAC lors d’une campagne."
+          ></textarea>
+          <small>La règle de comptage, pour que deux personnes comptent pareil.</small>
+        </label>
+        <label>
+          Date de la valeur de départ
+          <input nz-input type="date" formControlName="baselineDate" />
+          <small>Par défaut : le démarrage du projet.</small>
+        </label>
+        @if (!automatic()) {
+          <label class="span-2">
+            Méthode de calcul
+            <select formControlName="calculationMethod">
+              @for (item of options(methods); track item.key) {
+                <option [value]="item.key">{{ item.value }}</option>
+              }
+            </select>
+            <small
+              >Somme : on additionne (T1 200 + T2 300 = 500) · Dernière mesure : pour un taux ou un
+              rendement.</small
+            >
+          </label>
+        }
+        <label class="span-2">
+          Source des données
+          <input
+            nz-input
+            formControlName="source"
+            placeholder="Ex. fiches de collecte des agents de terrain"
+          />
+        </label>
+        @if (id) {
+          <label>
+            État
+            <select formControlName="status">
+              @for (item of options(statuses); track item.key) {
+                <option [value]="item.key">{{ item.value }}</option>
+              }
+            </select>
+          </label>
+        }
+      </div>
+    </details>
+
+    @if (form.touched && form.invalid) {
+      <p class="feedback error">Renseignez au moins le code et l’intitulé.</p>
+    }
+    <div class="form-actions if-actions">
+      <a nz-button routerLink="/tenant-workspace/modules/M03">Annuler</a>
+      <button nz-button nzType="primary" type="submit" [nzLoading]="saving()">
+        {{ id ? 'Enregistrer' : 'Créer l’indicateur' }}
+      </button>
+    </div>
   </div>
+
+  <aside class="if-preview" aria-label="Aperçu de l’indicateur">
+    @let v = formValue();
+    <span class="pv-eyebrow">Aperçu</span>
+    <div class="pv-card">
+      <span class="pv-code">{{ v.code || 'CODE' }}</span>
+      <strong class="pv-title">{{ v.title || 'Intitulé de l’indicateur' }}</strong>
+      <span class="pv-chips">
+        <span>{{ levels[v.level ?? ''] ?? v.level }}</span>
+        <span>{{ $any(types)[v.type ?? ''] ?? v.type }}</span>
+        @if (v.unit) {
+          <span>{{ v.unit }}</span>
+        }
+      </span>
+    </div>
+
+    <div class="pv-goal">
+      <div>
+        <small>Départ</small>
+        <b>{{ v.baseline ?? 0 }}</b>
+      </div>
+      <span class="pv-arrow" [class.down]="v.direction === 'DECREASE'">→</span>
+      <div>
+        <small>Cible finale</small>
+        <b>{{ targetValue() ?? '—' }}</b>
+      </div>
+    </div>
+    @if (projectPeriod(); as period) {
+      <p class="pv-line">
+        Échéance : <b>{{ period.end }}</b>
+      </p>
+    }
+
+    <dl class="pv-facts">
+      <div>
+        <dt>Mesure</dt>
+        <dd>{{ $any(dataSources)[v.dataSource ?? ''] ?? '—' }}</dd>
+      </div>
+      <div>
+        <dt>Fréquence</dt>
+        <dd>{{ frequencies[v.frequency ?? ''] ?? '—' }}</dd>
+      </div>
+      <div>
+        <dt>Preuve</dt>
+        <dd>{{ v.meansOfVerification || 'À préciser' }}</dd>
+      </div>
+    </dl>
+
+    <ul class="pv-check">
+      <li [class.ok]="!!v.code && !!v.title">Code et intitulé</li>
+      <li [class.ok]="!!v.unit">Unité</li>
+      <li [class.ok]="!!id || targetValue() != null">Cible finale</li>
+      <li [class.ok]="!!v.meansOfVerification">Moyen de vérification</li>
+    </ul>
+  </aside>
 </form>

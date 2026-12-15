@@ -39,7 +39,7 @@ import { IndicatorApiService } from './indicator-api.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, RouterLink, NzButtonModule, NzInputModule, PageHeaderComponent],
   templateUrl: './indicator-form.component.html',
-  styleUrl: './indicators.scss',
+  styleUrls: ['./indicators.scss', './indicator-form.scss'],
 })
 export class IndicatorFormComponent {
   readonly context = inject(TenantWorkspaceContext);
@@ -180,10 +180,10 @@ export class IndicatorFormComponent {
   });
 
   /** Phrase de contrôle : « On part de 0 enfant pour atteindre 4 000 enfants d'ici … ». */
-  private readonly formValue = toSignal(this.form.valueChanges, {
+  readonly formValue = toSignal(this.form.valueChanges, {
     initialValue: this.form.getRawValue(),
   });
-  private readonly targetValue = toSignal(this.finalTarget.valueChanges, { initialValue: null });
+  readonly targetValue = toSignal(this.finalTarget.valueChanges, { initialValue: null });
 
   readonly objectiveSentence = computed(() => {
     const value = this.formValue();
