@@ -46,7 +46,8 @@ type View =
 const VIEWS: readonly {
   readonly code: View;
   readonly label: string;
-  readonly permission: string | null;
+  /** L'onglet s'affiche si l'utilisateur a au moins un de ces droits ; null : tout le monde. */
+  readonly permission: readonly string[] | null;
   /** Ce que l'onglet permet, en une phrase, affiché sous les onglets. */
   readonly hint: string;
 }[] = [
@@ -59,55 +60,55 @@ const VIEWS: readonly {
   {
     code: 'ecritures',
     label: 'Écritures',
-    permission: 'finance:read',
+    permission: ['journal:write', 'journal:approve'],
     hint: 'Journal comptable en partie double. Les dépenses, virements et fonds reçus y passent automatiquement.',
   },
   {
     code: 'balance',
     label: 'Balance',
-    permission: 'finance:read',
+    permission: ['journal:write', 'journal:approve', 'finance:settings'],
     hint: 'Soldes de chaque compte sur la période : le total des débits doit égaler celui des crédits.',
   },
   {
     code: 'grand-livre',
     label: 'Grand livre',
-    permission: 'finance:read',
+    permission: ['journal:write', 'journal:approve'],
     hint: 'Tous les mouvements d’un compte, ligne par ligne, avec le solde après chaque opération.',
   },
   {
     code: 'comptes',
     label: 'Plan de comptes',
-    permission: 'finance:read',
+    permission: ['journal:write', 'journal:approve'],
     hint: 'Comptes du référentiel SYCEBNL utilisés par l’organisation.',
   },
   {
     code: 'tresorerie',
     label: 'Trésorerie',
-    permission: 'finance:read',
+    permission: ['cash:manage', 'cash:close', 'bank:reconcile', 'payment:execute'],
     hint: 'Banques et caisses : soldes, virements internes, arrêtés de caisse et rapprochements bancaires.',
   },
   {
     code: 'bailleurs',
     label: 'Bailleurs',
-    permission: 'finance:read',
+    permission: ['donor_report:read', 'budget:manage'],
     hint: 'Conventions de financement, tranches attendues et fonds réellement reçus.',
   },
   {
     code: 'periodes',
     label: 'Périodes',
-    permission: 'finance:read',
+    permission: ['period:close', 'journal:write'],
     hint: 'Mois comptables : un mois clôturé n’accepte plus d’écriture.',
   },
   {
     code: 'cloture',
     label: 'Clôture et états',
-    permission: 'finance:read',
+    permission: ['period:close', 'journal:approve', 'finance:settings'],
     hint: 'Clôture de l’exercice et états financiers (bilan, compte de résultat).',
   },
   {
     code: 'parametres',
     label: 'Paramètres et fournisseurs',
-    permission: 'finance:read',
+    permission: ['finance:settings', 'expense:impute'],
     hint: 'Règles appliquées aux dépenses et fournisseurs proposés sur les bons de commande.',
   },
 ];
@@ -153,7 +154,9 @@ export class AccountingPageComponent {
   readonly todo = signal<Partial<Record<View, number>>>({});
 
   readonly views = computed(() =>
-    VIEWS.filter((item) => !item.permission || this.session.has(item.permission)),
+    VIEWS.filter(
+      (item) => !item.permission || item.permission.some((code) => this.session.has(code)),
+    ),
   );
   readonly canWrite = computed(() => this.session.has('journal:write'));
   readonly canRequest = computed(() => this.session.has('expense:request'));
