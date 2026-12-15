@@ -1,3 +1,4 @@
+import { toSignal } from '@angular/core/rxjs-interop';
 import { paginate } from '../../../shared/table/paginate';
 import { TablePagerComponent } from '../../../shared/table/table-pager.component';
 import { DateBoundsDirective } from '../../../shared/directives/date-bounds.directive';
@@ -54,7 +55,7 @@ type Tab = 'measures' | 'targets' | 'disaggregations' | 'history';
     TrendChartComponent,
   ],
   templateUrl: './indicator-view.component.html',
-  styleUrls: ['./indicators.scss', './indicator-view.scss'],
+  styleUrls: ['./indicators.scss', './indicator-view.scss', './measure-form.scss'],
 })
 export class IndicatorViewComponent {
   readonly targetPager = paginate(() => this.activeTargets());
@@ -166,6 +167,61 @@ export class IndicatorViewComponent {
     justification: new FormControl('', { nonNullable: true }),
     disaggregationId: new FormControl('', { nonNullable: true }),
     disaggregationValue: new FormControl('', { nonNullable: true }),
+  });
+
+  private readonly measureValue = toSignal(this.measureForm.controls.value.valueChanges, {
+    initialValue: null,
+  });
+
+  /** Raccourcis de période : trimestre écoulé, année en cours, depuis le début du projet. */
+  readonly periodPresets = computed(() => {
+    const project = this.context
+      .projects()
+      .find((entry) => entry.id === this.indicator()?.projectId);
+    if (!project?.startDate) return [];
+    const iso = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const today = new Date();
+    const clamp = (start: string, end: string) => ({
+      start: start < project.startDate! ? project.startDate! : start,
+      end: project.endDate && end > project.endDate ? project.endDate : end,
+    });
+    const q = Math.floor(today.getMonth() / 3);
+    const prevStart = new Date(today.getFullYear(), (q - 1) * 3, 1);
+    const prevEnd = new Date(today.getFullYear(), q * 3, 0);
+    const list = [
+      { label: 'Trimestre écoulé', ...clamp(iso(prevStart), iso(prevEnd)) },
+      { label: 'Cette année', ...clamp(`${today.getFullYear()}-01-01`, iso(today)) },
+      { label: 'Depuis le début', ...clamp(project.startDate, iso(today)) },
+    ];
+    return list.filter((entry) => entry.start <= entry.end);
+  });
+
+  applyPeriod(preset: { start: string; end: string }): void {
+    this.measureForm.patchValue({ periodStart: preset.start, periodEnd: preset.end });
+  }
+
+  /** Effet de la mesure sur la cible, pour un indicateur qui s'additionne. */
+  readonly measureImpact = computed(() => {
+    const perf = this.performance();
+    const value = this.measureValue();
+    if (
+      this.measureType() !== 'QUANTITATIVE' ||
+      !perf?.target ||
+      value == null ||
+      value === ('' as never)
+    ) {
+      return null;
+    }
+    const method = this.indicator()?.calculationMethod;
+    if (method !== 'SUM_VALIDATED' && method !== 'LAST_VALIDATED') return null;
+    const after =
+      method === 'SUM_VALIDATED' ? (perf.validatedRealisation ?? 0) + Number(value) : Number(value);
+    return {
+      after: this.format(after),
+      target: this.format(perf.target),
+      rate: Math.max(0, Math.min(100, Math.round((after / perf.target) * 100))),
+    };
   });
 
   fillProjectDates(type = this.targetForm.controls.periodType.value): void {

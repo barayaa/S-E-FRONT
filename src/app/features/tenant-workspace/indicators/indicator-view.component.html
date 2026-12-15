@@ -156,83 +156,120 @@
           }
         }
         @if (canMeasure()) {
-          <form class="inline-form" [formGroup]="measureForm" (ngSubmit)="saveMeasure()">
-            <strong class="form-title">{{
-              correcting() ? 'Corriger la mesure rejetée' : 'Nouvelle mesure'
-            }}</strong>
-            <p class="form-help">
-              Ce qui a été <strong>réellement obtenu</strong> sur une période (ex. 180 producteurs
-              servis du 01/01 au 31/03). Un autre responsable la valide avant qu’elle compte.
-            </p>
-            <p class="step wide"><span>1</span> Période observée</p>
-            <label
-              >Du * <input nz-input type="date" binovDate="observed" formControlName="periodStart"
-            /></label>
-            <label>Au * <input nz-input type="date" binovDate formControlName="periodEnd" /></label>
+          <form class="inline-form mf" [formGroup]="measureForm" (ngSubmit)="saveMeasure()">
+            <header class="mf-head">
+              <strong>{{ correcting() ? 'Corriger la mesure rejetée' : 'Nouvelle mesure' }}</strong>
+              <span
+                >Ce qui a été <b>réellement obtenu</b> sur une période. Un autre responsable la
+                valide avant qu’elle compte.</span
+              >
+            </header>
 
-            <p class="step wide"><span>2</span> Ce qui a été obtenu</p>
-            @switch (measureType()) {
-              @case ('QUALITATIVE') {
-                <label class="wide">
-                  Situation observée *
-                  <textarea nz-input rows="3" formControlName="textValue"></textarea>
-                </label>
-              }
-              @case ('QUANTITATIVE') {
-                <label
-                  >Nombre obtenu ({{ item.unit }}) *
-                  <input nz-input type="number" formControlName="value"
-                /></label>
-              }
-              @default {
-                <div class="ratio-mode wide" role="group" aria-label="Mode de saisie">
-                  <button
-                    type="button"
-                    [class.on]="ratioMode() === 'count'"
-                    (click)="setRatioMode('count')"
-                  >
-                    Je compte (ex. 45 sur 120)
-                  </button>
-                  <button
-                    type="button"
-                    [class.on]="ratioMode() === 'direct'"
-                    (click)="setRatioMode('direct')"
-                  >
-                    Je connais déjà le {{ measureType() === 'PERCENTAGE' ? 'pourcentage' : 'taux' }}
-                  </button>
+            <div class="mf-cards">
+              <section class="mf-card">
+                <h4><span>1</span> Période observée</h4>
+                <div class="mf-presets">
+                  @for (preset of periodPresets(); track preset.label) {
+                    <button
+                      type="button"
+                      [class.on]="
+                        measureForm.controls.periodStart.value === preset.start &&
+                        measureForm.controls.periodEnd.value === preset.end
+                      "
+                      (click)="applyPeriod(preset)"
+                    >
+                      {{ preset.label }}
+                    </button>
+                  }
                 </div>
-                @if (ratioMode() === 'count') {
-                  <label>
-                    Nombre atteint ({{ item.unit }}) *
-                    <input nz-input type="number" min="0" formControlName="numerator" />
-                  </label>
-                  <label>
-                    Sur un total de *
-                    <input nz-input type="number" min="0" formControlName="denominator" />
-                  </label>
-                  <p class="ratio-preview">
-                    @if (ratioPreview(); as preview) {
-                      = <strong>{{ preview }}</strong>
-                    } @else {
-                      Le résultat se calcule ici.
-                    }
-                  </p>
-                } @else {
-                  <label>
-                    {{
-                      measureType() === 'PERCENTAGE' ? 'Pourcentage obtenu (%)' : 'Taux obtenu'
-                    }}
-                    *
-                    <input nz-input type="number" formControlName="value" />
-                  </label>
-                }
-              }
-            }
+                <div class="mf-pair">
+                  <label
+                    >Du *
+                    <input nz-input type="date" binovDate="observed" formControlName="periodStart"
+                  /></label>
+                  <label
+                    >Au * <input nz-input type="date" binovDate formControlName="periodEnd"
+                  /></label>
+                </div>
+              </section>
 
-            <details class="more-details wide">
-              <summary>
-                3 · Précisions (facultatif) : zone, source, ventilation, justification
-              </summary>
+              <section class="mf-card">
+                <h4><span>2</span> Ce qui a été obtenu</h4>
+                <div class="mf-pair">
+                  @switch (measureType()) {
+                    @case ('QUALITATIVE') {
+                      <label class="wide">
+                        Situation observée *
+                        <textarea nz-input rows="3" formControlName="textValue"></textarea>
+                      </label>
+                    }
+                    @case ('QUANTITATIVE') {
+                      <label
+                        >Nombre obtenu ({{ item.unit }}) *
+                        <input nz-input type="number" formControlName="value"
+                      /></label>
+                    }
+                    @default {
+                      <div class="ratio-mode wide" role="group" aria-label="Mode de saisie">
+                        <button
+                          type="button"
+                          [class.on]="ratioMode() === 'count'"
+                          (click)="setRatioMode('count')"
+                        >
+                          Je compte (ex. 45 sur 120)
+                        </button>
+                        <button
+                          type="button"
+                          [class.on]="ratioMode() === 'direct'"
+                          (click)="setRatioMode('direct')"
+                        >
+                          Je connais déjà le
+                          {{ measureType() === 'PERCENTAGE' ? 'pourcentage' : 'taux' }}
+                        </button>
+                      </div>
+                      @if (ratioMode() === 'count') {
+                        <label>
+                          Nombre atteint ({{ item.unit }}) *
+                          <input nz-input type="number" min="0" formControlName="numerator" />
+                        </label>
+                        <label>
+                          Sur un total de *
+                          <input nz-input type="number" min="0" formControlName="denominator" />
+                        </label>
+                        <p class="ratio-preview">
+                          @if (ratioPreview(); as preview) {
+                            = <strong>{{ preview }}</strong>
+                          } @else {
+                            Le résultat se calcule ici.
+                          }
+                        </p>
+                      } @else {
+                        <label>
+                          {{
+                            measureType() === 'PERCENTAGE'
+                              ? 'Pourcentage obtenu (%)'
+                              : 'Taux obtenu'
+                          }}
+                          *
+                          <input nz-input type="number" formControlName="value" />
+                        </label>
+                      }
+                    }
+                  }
+                </div>
+                @if (measureImpact(); as impact) {
+                  <p class="mf-impact">
+                    Après validation : <b>{{ impact.after }}</b> / {{ impact.target }}
+                    {{ item.unit }}
+                    <i><em [style.width.%]="impact.rate"></em></i>
+                    <b>{{ impact.rate }} %</b> de la cible
+                  </p>
+                }
+              </section>
+            </div>
+
+            <details class="more-details mf-more">
+              <summary>Précisions facultatives : zone, source, ventilation, justification</summary>
               <div class="details-grid">
                 <label
                   >Zone <input nz-input formControlName="zoneLabel" placeholder="Ex. Niamey"
@@ -273,7 +310,7 @@
                 </p>
               }
             </details>
-            <div class="row-actions">
+            <div class="row-actions mf-actions">
               @if (correcting()) {
                 <button nz-button type="button" (click)="correcting.set(null); measureForm.reset()">
                   Annuler
