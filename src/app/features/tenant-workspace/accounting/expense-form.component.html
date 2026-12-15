@@ -20,7 +20,6 @@
           @for (item of kindCards; track item.code) {
             <label class="ef-kind" [class.on]="kind() === item.code" [class.locked]="!!existing()">
               <input type="radio" formControlName="kind" [value]="item.code" />
-              <span class="ef-kind-icon">{{ item.icon }}</span>
               <strong>{{ item.title }}</strong>
               <small>{{ item.text }}</small>
             </label>

@@ -126,19 +126,16 @@ export class ExpenseFormComponent {
   readonly kindCards = [
     {
       code: 'PURCHASE_ORDER' as ExpenseKind,
-      icon: '🧾',
       title: 'Achat avec bon de commande',
       text: 'Fournitures, prestations, travaux. Payé sur facture.',
     },
     {
       code: 'PETTY' as ExpenseKind,
-      icon: '🪙',
       title: 'Petite dépense',
       text: 'Frais courants payés en caisse, sous le plafond.',
     },
     {
       code: 'ADVANCE' as ExpenseKind,
-      icon: '🧳',
       title: 'Avance pour une mission',
       text: 'Argent remis avant, justifié avec les pièces après.',
     },
