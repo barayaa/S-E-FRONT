@@ -66,6 +66,8 @@ export class IndicatorFormComponent {
 
   /** Identifiant présent en modification, absent en création. */
   readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id');
+  /** Cible finale saisie à la création ; hors du formulaire pour ne pas l'envoyer avec la fiche. */
+  readonly finalTarget = new FormControl<number | null>(null);
   readonly saving = signal(false);
   readonly error = signal('');
 
@@ -163,8 +165,35 @@ export class IndicatorFormComponent {
     });
   }
 
-  /** Cible finale saisie à la création ; hors du formulaire pour ne pas l'envoyer avec la fiche. */
-  readonly finalTarget = new FormControl<number | null>(null);
+  /**
+   * À la création seulement : le type choisit la méthode de calcul la plus courante
+   * (un nombre s'additionne, un taux se lit à la dernière mesure) et l'unité d'un pourcentage.
+   */
+  private readonly typeDefaults = this.form.controls.type.valueChanges.subscribe((type) => {
+    if (this.id) return;
+    const method = this.form.controls.calculationMethod;
+    if (method.pristine) {
+      method.setValue(type === 'QUANTITATIVE' ? 'SUM_VALIDATED' : 'LAST_VALIDATED');
+    }
+    const unit = this.form.controls.unit;
+    if (type === 'PERCENTAGE' && !unit.value.trim()) unit.setValue('%');
+  });
+
+  /** Phrase de contrôle : « On part de 0 enfant pour atteindre 4 000 enfants d'ici … ». */
+  private readonly formValue = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  });
+  private readonly targetValue = toSignal(this.finalTarget.valueChanges, { initialValue: null });
+
+  readonly objectiveSentence = computed(() => {
+    const value = this.formValue();
+    const target = this.targetValue();
+    const period = this.projectPeriod();
+    if (target == null || !period) return null;
+    const unit = value.unit ? ` ${value.unit}` : '';
+    const start = value.baseline ?? 0;
+    return `On part de ${start}${unit} pour atteindre ${target}${unit} d’ici le ${period.end}.`;
+  });
 
   readonly projectPeriod = computed(() => {
     const project = this.context.activeProject();
@@ -178,9 +207,13 @@ export class IndicatorFormComponent {
     const projectId = this.context.activeProject()?.id;
     if (this.form.invalid || this.saving() || (!this.id && !projectId)) return;
 
+    // Date de la valeur de départ : par défaut, le démarrage du projet.
+    const period = this.projectPeriod();
+    if (!this.id && !this.form.controls.baselineDate.value && period) {
+      this.form.controls.baselineDate.setValue(period.start);
+    }
     const input: IndicatorInput = this.form.getRawValue();
     const target = this.finalTarget.value;
-    const period = this.projectPeriod();
     const request$ = this.id
       ? this.api.update(this.id, input)
       : this.api.create(projectId!, input).pipe(
