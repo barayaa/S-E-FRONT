@@ -204,6 +204,12 @@ export class ExpenseFormComponent {
     }
 
     const value = this.form.getRawValue();
+    if (value.kind !== 'PETTY' && !value.activityId) {
+      this.error.set(
+        'Choisissez l’activité que finance cette dépense (obligatoire pour un achat ou une avance).',
+      );
+      return;
+    }
     if (value.kind === 'PURCHASE_ORDER' && !value.supplierId) {
       this.error.set('Choisissez le fournisseur : le bon de commande sera émis à son nom.');
       return;

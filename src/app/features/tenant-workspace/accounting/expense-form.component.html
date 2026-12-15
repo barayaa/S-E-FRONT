@@ -61,15 +61,24 @@
         </select>
       </label>
       <label class="wide">
-        Activité du projet (facultatif)
+        Activité du projet{{ kind() === 'PETTY' ? ' (facultatif)' : ' *' }}
         <select formControlName="activityId">
-          <option value="">Aucune (fonctionnement)</option>
+          <option value="">
+            {{ kind() === 'PETTY' ? 'Aucune (fonctionnement)' : 'Choisir l’activité financée' }}
+          </option>
           @for (activity of activities(); track activity.id) {
             <option [value]="activity.id">
               {{ activity.code ? activity.code + ' · ' : '' }}{{ activity.name }}
             </option>
           }
         </select>
+        <small class="hint">
+          {{
+            kind() === 'PETTY'
+              ? 'Carburant, photocopies… peuvent rester sur la seule ligne budgétaire.'
+              : 'Obligatoire : permet de connaître le coût réel de chaque activité.'
+          }}
+        </small>
       </label>
       <label class="wide">
         Objet
