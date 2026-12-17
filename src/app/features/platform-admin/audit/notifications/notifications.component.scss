@@ -8,7 +8,7 @@
     align-items: center;
     gap: 10px;
     padding: 14px 20px;
-    border-bottom: 1px solid #dde3ec;
+    border-bottom: 1px solid var(--binov-gray-200);
     font-size: 14px;
     font-weight: 600;
   }
@@ -23,14 +23,14 @@
     align-items: flex-start;
     gap: 16px;
     padding: 14px 20px;
-    border-top: 1px solid #edf0f5;
+    border-top: 1px solid var(--binov-gray-100);
     border-left: 3px solid transparent;
     &:first-child {
       border-top: 0;
     }
     &.unread {
-      border-left-color: #1f5fd6;
-      background: #f7f9fd;
+      border-left-color: var(--binov-blue-600);
+      background: var(--binov-gray-25);
       strong {
         font-weight: 600;
       }
@@ -39,7 +39,7 @@
   strong {
     font-size: 13px;
     font-weight: 500;
-    color: #12284a;
+    color: var(--binov-institutional);
   }
   .body {
     min-width: 0;

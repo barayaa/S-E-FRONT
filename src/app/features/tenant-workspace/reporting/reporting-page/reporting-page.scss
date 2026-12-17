@@ -1,47 +1,62 @@
+// Onglets à gauche, filtres à droite, sur une seule ligne.
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px;
-  padding: 12px 16px;
+  align-items: center;
+  gap: 10px;
 
   label {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
+    align-items: center;
+    gap: 6px;
     font-size: 12px;
-    font-weight: 650;
-    color: #475569;
-  }
-
-  label:first-child {
-    flex: 1 1 280px;
-    max-width: 520px;
+    font-weight: 600;
+    color: var(--binov-gray-600);
   }
 
   select,
   input {
-    height: 36px;
+    height: 34px;
     padding: 0 10px;
-    border: 1px solid #d9dee7;
-    border-radius: 6px;
+    border: 1px solid var(--binov-gray-200);
+    border-radius: var(--binov-radius-md);
     background: #fff;
-    font-weight: 400;
+    font-size: 13px;
+  }
+
+  select {
+    width: 340px;
+    max-width: 100%;
   }
 
   .reset {
-    height: 36px;
+    height: 34px;
     padding: 0 12px;
     border: 0;
-    border-radius: 6px;
-    background: #f1f5f9;
-    font-size: 12.5px;
+    border-radius: var(--binov-radius-md);
+    background: var(--binov-gray-50);
+    font-size: 12px;
     font-weight: 600;
-    color: #475569;
+    color: var(--binov-gray-700);
     cursor: pointer;
   }
 }
 
 .reports-surface {
   padding: 16px 20px;
+}
+
+@media (max-width: 700px) {
+  .filters,
+  .filters select {
+    width: 100%;
+  }
 }

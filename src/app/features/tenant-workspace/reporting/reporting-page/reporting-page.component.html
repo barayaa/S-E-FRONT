@@ -4,22 +4,22 @@
     description="Chiffres consolidés sur vos projets, et rapports validés puis publiés pour les partenaires."
   />
 
-  <nav class="pill-tabs" aria-label="Vues">
-    <button type="button" [class.active]="view() === 'analysis'" (click)="view.set('analysis')">
-      Analyse
-    </button>
-    @if (canReadReports()) {
-      <button type="button" [class.active]="view() === 'reports'" (click)="view.set('reports')">
-        Rapports
+  <!-- Onglets et filtres sur une seule ligne : le contenu commence plus haut. -->
+  <div class="toolbar">
+    <nav class="pill-tabs" aria-label="Vues">
+      <button type="button" [class.active]="view() === 'analysis'" (click)="view.set('analysis')">
+        Analyse
       </button>
-    }
-  </nav>
+      @if (canReadReports()) {
+        <button type="button" [class.active]="view() === 'reports'" (click)="view.set('reports')">
+          Rapports
+        </button>
+      }
+    </nav>
 
-  @if (view() === 'analysis') {
-    <section class="surface filters" aria-label="Périmètre de l’analyse">
-      <label>
-        Périmètre
-        <select (change)="chooseProject($event)">
+    @if (view() === 'analysis') {
+      <section class="filters" aria-label="Périmètre de l’analyse">
+        <select aria-label="Périmètre" (change)="chooseProject($event)">
           <option value="all" [selected]="scope() === 'all' || !project()">
             Tous mes projets ({{ context.projects().length }})
           </option>
@@ -32,20 +32,22 @@
             </option>
           }
         </select>
-      </label>
-      <label>
-        Du
-        <input type="date" [value]="from()" (change)="setPeriod('from', $event)" />
-      </label>
-      <label>
-        Au
-        <input type="date" [value]="to()" (change)="setPeriod('to', $event)" />
-      </label>
-      @if (from() || to()) {
-        <button type="button" class="reset" (click)="clearPeriod()">Toute la durée</button>
-      }
-    </section>
+        <label>
+          Du
+          <input type="date" [value]="from()" (change)="setPeriod('from', $event)" />
+        </label>
+        <label>
+          Au
+          <input type="date" [value]="to()" (change)="setPeriod('to', $event)" />
+        </label>
+        @if (from() || to()) {
+          <button type="button" class="reset" (click)="clearPeriod()">Toute la durée</button>
+        }
+      </section>
+    }
+  </div>
 
+  @if (view() === 'analysis') {
     <binov-analysis [filter]="filter()" />
   } @else {
     <section class="surface reports-surface">

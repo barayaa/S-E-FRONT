@@ -15,11 +15,11 @@ dl {
     grid-template-columns: 150px 1fr;
     gap: 14px;
     padding: 11px 0;
-    border-top: 1px solid #edf0f5;
+    border-top: 1px solid var(--binov-gray-100);
   }
   dt {
     font-size: 12px;
-    color: #5a6a80;
+    color: var(--binov-gray-600);
   }
   dd {
     margin: 0;
@@ -43,9 +43,9 @@ dl {
 .editor {
   margin-top: 18px;
   padding: 16px;
-  border: 1px solid #dde3ec;
+  border: 1px solid var(--binov-gray-200);
   border-radius: 6px;
-  background: #f7f9fc;
+  background: var(--binov-gray-25);
   h3 {
     font-size: 14px;
     font-weight: 600;
@@ -54,7 +54,7 @@ dl {
   textarea {
     width: 100%;
     min-height: 80px;
-    border: 1px solid #dde3ec;
+    border: 1px solid var(--binov-gray-200);
     border-radius: 6px;
     padding: 8px 10px;
     font: inherit;
@@ -62,7 +62,7 @@ dl {
   }
 }
 .blockers {
-  color: #a4201f;
+  color: var(--binov-red-700);
   font-size: 13px;
   padding-left: 18px;
   margin: 12px 0;
@@ -73,7 +73,7 @@ dl {
   padding: 0;
   li {
     padding: 8px 0;
-    border-top: 1px solid #edf0f5;
+    border-top: 1px solid var(--binov-gray-100);
     font-size: 13px;
     &:first-child {
       border-top: 0;
@@ -85,13 +85,13 @@ dl {
 }
 .rule {
   font-size: 12px;
-  color: #5a6a80;
+  color: var(--binov-gray-600);
   line-height: 1.6;
   margin-top: 14px;
 }
 .before-after {
   font-size: 12px;
-  color: #5a6a80;
+  color: var(--binov-gray-600);
   margin-top: 4px;
 }
 @media (max-width: 900px) {

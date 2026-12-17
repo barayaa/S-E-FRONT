@@ -13,7 +13,7 @@
   }
   label {
     display: block;
-    color: #8fa3c2;
+    color: var(--binov-gray-400);
     font-size: 11px;
     margin-bottom: 2px;
   }
@@ -29,7 +29,7 @@
     text-overflow: ellipsis;
     padding: 2px 0;
     option {
-      color: #14253d;
+      color: var(--binov-gray-900);
     }
   }
   &.compact-context {
@@ -71,13 +71,13 @@
     align-items: center;
     gap: 10px;
     font-size: 12px;
-    color: #63748a;
+    color: var(--binov-gray-600);
     span {
-      color: #2f445f;
+      color: var(--binov-gray-800);
     }
     binov-icon {
       font-size: 11px;
-      color: #5a6a80;
+      color: var(--binov-gray-600);
     }
   }
 }
@@ -92,7 +92,7 @@
   gap: 8px;
   padding-right: 20px;
   border-right: 1px solid var(--binov-border);
-  color: #5a6a80;
+  color: var(--binov-gray-600);
   font-size: 11px;
 }
 .tenant-profile {
@@ -101,11 +101,11 @@
   gap: 10px;
   border: 0;
   background: none;
-  color: #2f445f;
+  color: var(--binov-gray-800);
   padding: 0;
   > binov-icon {
     font-size: 11px;
-    color: #5a6a80;
+    color: var(--binov-gray-600);
   }
 }
 .profile-avatar {
@@ -114,8 +114,8 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: #edf3f9;
-  color: #466b96;
+  background: var(--binov-blue-100);
+  color: var(--binov-gray-600);
   font-size: 11px;
   font-weight: 600;
 }
@@ -161,7 +161,7 @@
     border: 0;
     background: none;
     font-size: 12px;
-    color: #1f5fd6;
+    color: var(--binov-blue-600);
     cursor: pointer;
   }
 
@@ -173,7 +173,7 @@
     list-style: none;
 
     li + li {
-      border-top: 1px solid #eef2f7;
+      border-top: 1px solid var(--binov-gray-50);
     }
 
     button {
@@ -189,7 +189,7 @@
       position: relative;
 
       &:hover {
-        background: #f5f8fc;
+        background: var(--binov-gray-50);
       }
 
       &.unread::before {
@@ -200,7 +200,7 @@
         width: 8px;
         height: 8px;
         border-radius: 50%;
-        background: #1f5fd6;
+        background: var(--binov-blue-600);
       }
 
       &.unread .inbox-title {
@@ -211,7 +211,7 @@
 
   .inbox-title {
     font-size: 13px;
-    color: #0f1f38;
+    color: var(--binov-gray-900);
   }
 
   .inbox-body {
@@ -221,7 +221,7 @@
 
   .inbox-meta {
     font-size: 11px;
-    color: #94a3b8;
+    color: var(--binov-gray-400);
   }
 
   .inbox-empty {
@@ -286,8 +286,8 @@
 }
 
 .notification-count {
-  color: #1a4da8;
-  background: #edf3fd;
+  color: var(--binov-blue-600);
+  background: var(--binov-blue-50);
   padding: 2px 5px;
   border-radius: 4px;
   font-size: 11px;
@@ -298,7 +298,7 @@
   max-width: 200px;
   background: transparent;
   border: 0;
-  color: #5a6a80;
+  color: var(--binov-gray-600);
   font: inherit;
 }
 

@@ -16,6 +16,8 @@ import { FinanceOpsApiService } from '../finance-ops-api.service';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
+type ClosingTab = 'balance' | 'result' | 'assets' | 'years';
+
 /**
  * Clôture (M11, lot 5) : immobilisations et dotations, états de synthèse simplifiés,
  * clôture de l'exercice et export des écritures. Les états sont à faire valider par
@@ -34,7 +36,12 @@ const CURRENT_YEAR = new Date().getFullYear();
     DisplayDatePipe,
   ],
   templateUrl: './closing.component.html',
-  styleUrls: ['../../workspace-common.scss', '../accounting.scss', '../expenses.scss'],
+  styleUrls: [
+    '../../workspace-common.scss',
+    '../accounting.scss',
+    '../expenses.scss',
+    './closing.component.scss',
+  ],
 })
 export class ClosingComponent {
   readonly yearPager = paginate(() => this.fiscalYears());
@@ -59,6 +66,18 @@ export class ClosingComponent {
   readonly error = signal('');
   readonly success = signal('');
   readonly showAssetForm = signal(false);
+  readonly tab = signal<ClosingTab>('balance');
+
+  readonly tabs = computed(() => {
+    const tabs: { key: ClosingTab; label: string; count: number | null }[] = [
+      { key: 'balance', label: 'Bilan', count: null },
+      { key: 'result', label: 'Compte de résultat', count: null },
+      { key: 'assets', label: 'Immobilisations', count: this.assets().length },
+      { key: 'years', label: 'Exercices clôturés', count: this.fiscalYears().length },
+    ];
+
+    return tabs;
+  });
 
   readonly yearClosed = computed(() =>
     this.fiscalYears().some((item) => item.year === this.year()),

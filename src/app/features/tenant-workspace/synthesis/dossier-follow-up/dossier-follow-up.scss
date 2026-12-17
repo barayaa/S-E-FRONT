@@ -17,13 +17,13 @@ h4 {
   color: $ink;
 
   span {
-    color: #94a3b8;
+    color: var(--binov-gray-400);
   }
 }
 
 .ref {
   margin-right: 4px;
-  color: #1846a3;
+  color: var(--binov-blue-800);
 }
 
 // Frise : un point par jalon relié par un trait.
@@ -46,7 +46,7 @@ h4 {
       bottom: 0;
       left: 6px;
       width: 2px;
-      background: #e5eaf2;
+      background: var(--binov-gray-100);
     }
   }
 
@@ -54,7 +54,7 @@ h4 {
     width: 14px;
     height: 14px;
     margin-top: 2px;
-    border: 2px solid #94a3b8;
+    border: 2px solid var(--binov-gray-400);
     border-radius: 50%;
     background: #fff;
   }
@@ -76,7 +76,7 @@ h4 {
 
   b {
     margin-right: 4px;
-    color: #1846a3;
+    color: var(--binov-blue-800);
   }
 }
 
@@ -87,7 +87,7 @@ h4 {
   em {
     font-style: normal;
     font-weight: 600;
-    color: #b91c1c;
+    color: var(--binov-red-700);
   }
 }
 

@@ -7,21 +7,21 @@
 .back {
   display: inline-block;
   margin-bottom: 20px;
-  color: #64748b;
+  color: var(--binov-gray-600);
   font-size: 13px;
   text-decoration: none;
 }
 .project-form {
   width: 100%;
   background: #fff;
-  border: 1px solid #e1e7ef;
+  border: 1px solid var(--binov-gray-200);
   border-radius: 6px;
   overflow: hidden;
 }
 .stepper {
   padding: 28px 30px;
-  background: #f9fbfe;
-  border-bottom: 1px solid #e5ebf3;
+  background: var(--binov-gray-25);
+  border-bottom: 1px solid var(--binov-gray-100);
 }
 .step-heading {
   padding: 28px 32px 0;
@@ -32,16 +32,16 @@
 }
 .step-heading h2 {
   font-size: 20px;
-  color: #263f5c;
+  color: var(--binov-gray-800);
   margin: 7px 0 0;
 }
 .step-count {
   font-size: 11px;
-  color: #7c8fa7;
+  color: var(--binov-gray-400);
 }
 .step-heading > span {
   font-size: 11px;
-  color: #8392a5;
+  color: var(--binov-gray-400);
 }
 .step-content {
   padding: 28px 32px 36px;
@@ -68,7 +68,7 @@ label {
   gap: 9px;
   font-size: 13px;
   font-weight: 500;
-  color: #3d526e;
+  color: var(--binov-gray-700);
   min-width: 0;
 }
 .fields > label:has(textarea) {
@@ -81,26 +81,26 @@ select {
 }
 input,
 textarea {
-  border-radius: 7px;
+  border-radius: 6px;
   padding: 11px 13px;
-  border-color: #dce4ef;
-  background: #fcfdff;
+  border-color: var(--binov-gray-200);
+  background: var(--binov-gray-25);
 }
 input:focus,
 textarea:focus {
   background: #fff;
-  box-shadow: 0 0 0 3px #edf3fc;
+  box-shadow: 0 0 0 3px var(--binov-blue-50);
 }
 textarea {
   resize: vertical;
 }
 select {
   padding: 10px 12px;
-  background: #fcfdff;
-  border: 1px solid #dce4ef;
-  border-radius: 7px;
+  background: var(--binov-gray-25);
+  border: 1px solid var(--binov-gray-200);
+  border-radius: 6px;
   width: 100%;
-  color: #3d526e;
+  color: var(--binov-gray-700);
 }
 nz-select {
   width: 100%;
@@ -108,20 +108,20 @@ nz-select {
 small,
 .hint {
   font-size: 11px;
-  color: #5a6a80;
+  color: var(--binov-gray-600);
   font-weight: 400;
   line-height: 1.7;
 }
 .optional {
   font-size: 11px;
-  color: #5a6a80;
+  color: var(--binov-gray-600);
 }
 .field-error {
-  color: #b42327;
+  color: var(--binov-red-700);
   grid-column: 1/-1;
 }
 [aria-invalid='true'] {
-  border-color: #c75158;
+  border-color: var(--binov-red-600);
 }
 .milestone {
   display: grid;
@@ -132,14 +132,14 @@ small,
 }
 .fields > a {
   font-size: 12px;
-  color: #1a4da8;
+  color: var(--binov-blue-600);
   grid-column: 1/-1;
 }
 .hint {
   grid-column: 1/-1;
   padding: 24px;
-  background: #f6f9fd;
-  border-radius: 7px;
+  background: var(--binov-gray-25);
+  border-radius: 6px;
 }
 .review-grid {
   display: grid;
@@ -148,7 +148,7 @@ small,
 }
 .review-grid section {
   padding: 0 0 22px;
-  border-bottom: 1px solid #e8edf4;
+  border-bottom: 1px solid var(--binov-gray-100);
   min-width: 0;
 }
 .review-title {
@@ -168,12 +168,12 @@ small,
 }
 .reference {
   font-size: 11px;
-  color: #5a6a80;
+  color: var(--binov-gray-600);
 }
 .objective {
   font-size: 13px;
   line-height: 1.8;
-  color: #5d7190;
+  color: var(--binov-gray-600);
   white-space: pre-wrap;
 }
 .review-grid dl > div {
@@ -184,7 +184,7 @@ small,
   font-size: 12px;
 }
 .review-grid dt {
-  color: #5a6a80;
+  color: var(--binov-gray-600);
 }
 .review-grid dd {
   margin: 0;
@@ -200,7 +200,7 @@ small,
 }
 .review-milestone strong {
   font-weight: 500;
-  color: #677e9a;
+  color: var(--binov-gray-600);
 }
 footer {
   padding: 20px 32px;
@@ -209,7 +209,7 @@ footer {
   gap: 20px;
   align-items: center;
   background: #fff;
-  border-top: 1px solid #e6ecf4;
+  border-top: 1px solid var(--binov-gray-100);
   position: sticky;
   bottom: 0;
   z-index: 2;
@@ -221,10 +221,10 @@ footer > div {
 .error,
 .notice {
   padding: 15px 20px;
-  background: #fff1ef;
-  color: #a72d35;
+  background: var(--binov-red-50);
+  color: var(--binov-red-700);
   font-size: 13px;
-  border-radius: 7px;
+  border-radius: 6px;
 }
 .error {
   margin: 22px 32px 0;

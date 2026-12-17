@@ -77,6 +77,11 @@ export class TenantUsersComponent {
   readonly success = signal('');
   readonly busy = signal(false);
 
+  /** Lu par tenantUnsavedGuard sur les routes « nouveau » et « modifier ». */
+  hasUnsavedChanges(): boolean {
+    return this.form.dirty;
+  }
+
   // Liste ----------------------------------------------------------------------
 
   readonly search = new FormControl('', { nonNullable: true });

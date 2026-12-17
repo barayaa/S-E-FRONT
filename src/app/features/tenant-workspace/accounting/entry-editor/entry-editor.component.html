@@ -1,16 +1,16 @@
-<div class="page-stack">
-  <a class="back" [routerLink]="base">← Comptabilité</a>
-
-  <binov-page-header
-    [title]="
-      entry()?.number
-        ? 'Écriture ' + entry()!.number
-        : id()
-          ? 'Brouillon d’écriture'
-          : 'Nouvelle écriture'
-    "
-    description="Partie double : le total des débits égale le total des crédits. Une autre personne valide."
-  />
+<div class="entry-editor">
+  <header class="editor-head">
+    <h2>
+      {{
+        entry()?.number
+          ? 'Écriture ' + entry()!.number
+          : id()
+            ? 'Brouillon d’écriture'
+            : 'Nouvelle écriture'
+      }}
+    </h2>
+    <p>Partie double : le total des débits égale le total des crédits. Une autre personne valide.</p>
+  </header>
 
   @if (error()) {
     <p class="notice-box is-error" role="alert">{{ error() }}</p>
@@ -23,7 +23,7 @@
     <p class="empty">Chargement…</p>
   } @else {
     @if (entry(); as current) {
-      <section class="surface entry-facts">
+      <section class="entry-facts">
         <binov-status-badge
           [label]="current.status === 'POSTED' ? 'Validée' : 'Brouillon, à valider'"
           [tone]="current.status === 'POSTED' ? 'success' : 'warning'"
@@ -38,19 +38,19 @@
           </span>
         }
         @if (current.reversalOf) {
-          <a [routerLink]="[base, 'ecritures', current.reversalOf]"
-            >Extourne de l’écriture d’origine</a
-          >
+          <button type="button" class="link" (click)="show(current.reversalOf)">
+            Extourne de l’écriture d’origine
+          </button>
         }
         @if (current.reversedBy) {
-          <a class="reversed-link" [routerLink]="[base, 'ecritures', current.reversedBy]">
+          <button type="button" class="link reversed-link" (click)="show(current.reversedBy)">
             Extournée : voir l’écriture inverse
-          </a>
+          </button>
         }
       </section>
     }
 
-    <form class="surface entry-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <form class="entry-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
       <div class="entry-head">
         <label>
           Journal
@@ -78,6 +78,7 @@
         </label>
       </div>
 
+      <div class="lines-scroll">
       <table class="ledger-table lines">
         <thead>
           <tr>
@@ -161,6 +162,7 @@
           </tr>
         </tfoot>
       </table>
+      </div>
 
       @if (editable()) {
         <div class="row-actions">

@@ -28,7 +28,7 @@ main {
   display: flex;
   justify-content: space-between;
   gap: 15px;
-  color: #98a3b3;
+  color: var(--binov-gray-400);
   font-size: 9px;
 }
 
@@ -39,7 +39,7 @@ main {
   padding: 12px 20px;
   background: white;
   z-index: 100;
-  color: #142b4d;
+  color: var(--binov-gray-900);
 }
 
 .skip-link:focus {

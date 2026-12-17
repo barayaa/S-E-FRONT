@@ -8,6 +8,7 @@ import { PageHeaderComponent } from '../../../../shared/components/page-header/p
 import {
   RESOURCE_LABELS,
   RoleAdminService,
+  type Permission,
   type PermissionGroup,
   type RoleDetail,
 } from './role-admin.service';
@@ -15,6 +16,11 @@ import { TenantAdministrationStore } from '../tenant-administration.store';
 import type { RoleSummary } from '../tenant-users/user-admin.model';
 
 type EditMode = 'create' | 'duplicate' | 'edit';
+
+/** Comparaison sans casse ni accents (« creer » trouve « Créer »). */
+function normalize(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
 
 /**
  * Rôles de l'organisation. Les rôles système du backend sont consultables et
@@ -42,6 +48,59 @@ export class TenantRolesComponent {
 
   /** Permissions cochées dans le formulaire. */
   readonly selected = signal<ReadonlySet<string>>(new Set());
+
+  /** Vrai dès qu'une case est modifiée (le formulaire réactif ne voit pas les cases). */
+  private readonly permissionsDirty = signal(false);
+
+  /** Filtres : annuaire des rôles et liste des permissions. */
+  readonly roleQuery = signal('');
+  readonly permissionQuery = signal('');
+
+  /** Domaine affiché dans le panneau de droite. */
+  readonly activeResource = signal<string | null>(null);
+
+  /** Annuaire filtré, séparé en rôles système et personnalisés. */
+  readonly directory = computed(() => {
+    const query = normalize(this.roleQuery());
+    const matches = this.roles().filter(
+      (role) => !query || normalize(`${role.name} ${role.code}`).includes(query),
+    );
+    return [
+      { label: 'Rôles système', roles: matches.filter((role) => role.system) },
+      { label: 'Rôles personnalisés', roles: matches.filter((role) => !role.system) },
+    ].filter((section) => section.roles.length);
+  });
+
+  /** Catalogue réduit aux permissions qui correspondent à la recherche. */
+  readonly visibleCatalog = computed(() => {
+    const query = normalize(this.permissionQuery());
+    if (!query) return this.catalog();
+    return this.catalog()
+      .map((group) => {
+        // Un domaine qui correspond garde toutes ses permissions.
+        if (normalize(this.resource(group)).includes(query)) return group;
+        const permissions = group.permissions.filter((permission) =>
+          normalize(`${this.label(permission)} ${permission.code}`).includes(query),
+        );
+        return { ...group, permissions };
+      })
+      .filter((group) => group.permissions.length);
+  });
+
+  /** Domaine courant ; repli sur le premier visible si le filtre l'a masqué. */
+  readonly activeGroup = computed(() => {
+    const groups = this.visibleCatalog();
+    return groups.find((group) => group.resource === this.activeResource()) ?? groups[0] ?? null;
+  });
+
+  /** Permissions cochées : le formulaire en édition, le rôle en consultation. */
+  readonly shown = computed<ReadonlySet<string>>(() =>
+    this.editMode() ? this.selected() : new Set(this.role()?.permissions ?? []),
+  );
+
+  readonly permissionTotal = computed(() =>
+    this.catalog().reduce((total, group) => total + group.permissions.length, 0),
+  );
 
   readonly canManage = computed(() => this.store.can('roles.manage'));
 
@@ -76,6 +135,7 @@ export class TenantRolesComponent {
   select(item: RoleSummary): void {
     this.editMode.set(null);
     this.success.set('');
+    this.permissionQuery.set('');
     this.service.getById(item.id).subscribe({
       next: (role) => this.role.set(role),
       error: (error: unknown) => this.error.set(ApiError.from(error).message),
@@ -86,7 +146,7 @@ export class TenantRolesComponent {
     this.role.set(null);
     this.form.reset();
     this.form.controls.code.enable();
-    this.selected.set(new Set());
+    this.resetEditor([]);
     this.editMode.set('create');
   }
 
@@ -97,7 +157,7 @@ export class TenantRolesComponent {
       description: role.description ?? '',
     });
     this.form.controls.code.enable();
-    this.selected.set(new Set(role.permissions));
+    this.resetEditor(role.permissions);
     this.editMode.set('duplicate');
   }
 
@@ -105,8 +165,21 @@ export class TenantRolesComponent {
     this.form.reset({ code: role.code, name: role.name, description: role.description ?? '' });
     // Le code d'un rôle n'est pas modifiable après création.
     this.form.controls.code.disable();
-    this.selected.set(new Set(role.permissions));
+    this.resetEditor(role.permissions);
     this.editMode.set('edit');
+  }
+
+  /** Prépare le formulaire : cases du rôle, filtre vide, premier domaine. */
+  private resetEditor(permissions: readonly string[]): void {
+    this.selected.set(new Set(permissions));
+    this.permissionsDirty.set(false);
+    this.permissionQuery.set('');
+    this.activeResource.set(null);
+  }
+
+  /** Lu par tenantUnsavedGuard avant de quitter la page. */
+  hasUnsavedChanges(): boolean {
+    return !!this.editMode() && (this.form.dirty || this.permissionsDirty());
   }
 
   cancel(): void {
@@ -120,6 +193,7 @@ export class TenantRolesComponent {
     if (next.has(code)) next.delete(code);
     else next.add(code);
     this.selected.set(next);
+    this.permissionsDirty.set(true);
   }
 
   toggleGroup(group: PermissionGroup): void {
@@ -131,6 +205,24 @@ export class TenantRolesComponent {
       else next.add(code);
     }
     this.selected.set(next);
+    this.permissionsDirty.set(true);
+  }
+
+  /** Coche ou décoche tout le catalogue (ou seulement le résultat de la recherche). */
+  setAll(granted: boolean): void {
+    const next = new Set(this.selected());
+    for (const group of this.visibleCatalog()) {
+      for (const permission of group.permissions) {
+        if (granted) next.add(permission.code);
+        else next.delete(permission.code);
+      }
+    }
+    this.selected.set(next);
+    this.permissionsDirty.set(true);
+  }
+
+  label(permission: Permission): string {
+    return permission.description || permission.action;
   }
 
   groupCount(group: PermissionGroup, granted: ReadonlySet<string> | readonly string[]): number {
@@ -139,7 +231,9 @@ export class TenantRolesComponent {
   }
 
   resource(group: PermissionGroup): string {
-    return RESOURCE_LABELS[group.resource] ?? group.resource;
+    // Ressource inconnue : « field_visit » devient « Field visit ».
+    const raw = group.resource.replace(/_/g, ' ');
+    return RESOURCE_LABELS[group.resource] ?? raw.charAt(0).toUpperCase() + raw.slice(1);
   }
 
   // Enregistrement ---------------------------------------------------------------

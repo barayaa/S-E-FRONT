@@ -1,298 +1,200 @@
-// Demande de dépense : blocs numérotés à gauche, récapitulatif budgétaire fixe à droite.
+// Demande de dépense : formulaire dense en grille de 4 colonnes, dans une modale.
 
-.ef-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 330px;
-  align-items: start;
-  gap: 20px;
+.ef {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
-.ef-main {
-  display: grid;
+form {
+  display: flex;
+  flex-direction: column;
   gap: 14px;
-  min-width: 0;
 }
 
-.ef-card {
-  display: grid;
-  gap: 14px;
-  padding: 18px 20px;
-  border: 1px solid #e3e8f0;
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 1px 2px #0f1f380a, 0 6px 20px -12px #0f1f381f;
+// Type de dépense : sélecteur segmenté ----------------------------------------------------
+.ef-kinds {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--binov-radius-lg);
+  background: var(--binov-gray-50);
+}
 
-  h3 {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 0;
-    padding-bottom: 12px;
-    border-bottom: 1px solid #f1f5f9;
-    font-size: 14.5px;
-    color: #0f1f38;
+.ef-kind {
+  padding: 6px 14px;
+  border-radius: var(--binov-radius-md);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--binov-gray-600);
+  cursor: pointer;
 
-    span {
-      display: grid;
-      place-items: center;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: #e8f0fe;
-      font-size: 12px;
-      color: #1f5fd6;
-    }
+  input {
+    display: none;
   }
 
+  &:hover {
+    color: var(--binov-gray-900);
+  }
+
+  &.on {
+    background: #fff;
+    color: var(--binov-blue-600);
+    box-shadow: 0 1px 2px rgb(15 31 56 / 12%);
+  }
+
+  &.locked:not(.on) {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+}
+
+// Grille -------------------------------------------------------------------------------------
+.ef-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 14px;
+
   label {
-    display: grid;
-    gap: 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
     font-size: 12px;
     font-weight: 600;
-    color: #334155;
-
-    small {
-      font-weight: 400;
-      color: #94a3b8;
-    }
+    color: var(--binov-gray-700);
   }
 
   select,
   input,
   textarea {
-    min-height: 38px;
-    border-radius: 9px;
-    font-size: 13.5px;
+    width: 100%;
+    font-weight: 400;
+  }
+
+  select {
+    height: 34px;
+    padding: 0 8px;
+    border: 1px solid var(--binov-gray-200);
+    border-radius: var(--binov-radius-md);
+    background: #fff;
+    font-size: 13px;
+    color: var(--binov-gray-900);
+  }
+
+  input[nz-input] {
+    height: 34px;
   }
 }
 
-.ef-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px 14px;
+.span-2 {
+  grid-column: span 2;
 }
 
-.ef-full {
+.span-4 {
   grid-column: 1 / -1;
 }
 
-.ef-span2 {
-  grid-column: span 2;
+.ef-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ef-add {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--binov-blue-600);
+  cursor: pointer;
 }
 
 .ef-money {
   display: flex;
+  align-items: center;
+  gap: 6px;
 
   input {
-    border-top-right-radius: 0 !important;
-    border-bottom-right-radius: 0 !important;
+    text-align: right;
   }
 
   em {
-    display: grid;
-    place-items: center;
-    padding: 0 12px;
-    border: 1px solid #d6dee9;
-    border-left: 0;
-    border-radius: 0 9px 9px 0;
-    background: #f8fafc;
     font-size: 12px;
     font-style: normal;
-    font-weight: 700;
-    color: #64748b;
+    color: var(--binov-gray-600);
   }
 }
 
-// Types de dépense en cartes -------------------------------------------------------------
-
-.ef-kinds {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.ef-card .ef-kind {
-  position: relative;
-  display: grid;
-  gap: 4px;
-  padding: 14px;
-  border: 1.5px solid #e3e8f0;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
-
-  input {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  strong {
-    font-size: 13.5px;
-    color: #0f1f38;
-  }
-
-  small {
-    font-size: 12px;
-    line-height: 1.35;
-  }
-
-  &:hover {
-    border-color: #b9cdf3;
-  }
-
-  &.on {
-    border-color: #1f5fd6;
-    background: #f3f7ff;
-    box-shadow: 0 0 0 3px #1f5fd61a;
-  }
-
-  &.locked:not(.on) {
-    opacity: 0.45;
-    pointer-events: none;
-  }
-}
-
-// Fournisseur -----------------------------------------------------------------------------
-
-.ef-suppliers {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ef-supplier {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 10px;
-  align-items: center;
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #e3e8f0;
-  border-radius: 10px;
-  background: #fff;
-  text-align: left;
-  cursor: pointer;
-
-  div {
-    display: grid;
-    min-width: 0;
-  }
-
-  strong {
-    font-size: 13px;
-    color: #0f1f38;
-  }
-
-  small {
-    overflow: hidden;
-    font-size: 11.5px;
-    color: #64748b;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  &:hover {
-    border-color: #1f5fd6;
-  }
-
-  &.chosen {
-    border-color: #86efac;
-    background: #f0fdf4;
-    cursor: default;
-  }
-}
-
-.ef-avatar {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: #e8f0fe;
-  font-size: 12px;
-  font-weight: 800;
-  color: #1f5fd6;
-}
-
-.ef-pick {
-  font-size: 12px;
-  font-weight: 600;
-  color: #1f5fd6;
-}
-
-.ef-none,
-.ef-help {
-  margin: 0;
-  font-size: 12.5px;
-  color: #64748b;
-}
-
-.ef-add {
-  justify-self: start;
-  padding: 6px 12px;
-  border: 1px dashed #93b4ee;
-  border-radius: 9px;
-  background: #f8fbff;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: #1f5fd6;
-  cursor: pointer;
-}
-
+// Ajout rapide d'un fournisseur : une ligne de champs sous la grille.
 .ef-new-supplier {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 2fr 1fr 1fr 2fr auto auto;
   gap: 8px;
-  padding: 12px;
-  border: 1px dashed #d6dee9;
-  border-radius: 10px;
-  background: #fbfcfe;
-
-  > div {
-    display: flex;
-    grid-column: 1 / -1;
-    justify-content: flex-end;
-    gap: 8px;
-  }
+  padding: 10px;
+  border-radius: var(--binov-radius-md);
+  background: var(--binov-blue-50);
 }
 
-.ef-quotes {
-  padding-top: 12px;
-  border-top: 1px solid #f1f5f9;
-}
-
-.ef-actions {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
+// Pied : informations à gauche, boutons à droite ---------------------------------------------
+.ef-footer {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
   gap: 8px;
-  padding: 12px 16px;
-  border: 1px solid #e3e8f0;
-  border-radius: 12px;
-  background: #ffffffeb;
-  backdrop-filter: blur(6px);
+  padding-top: 12px;
+  border-top: 1px solid var(--binov-gray-100);
 }
 
-@media (max-width: 1100px) {
-  .ef-layout {
-    grid-template-columns: 1fr;
+.ef-info {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.ef-available {
+  color: var(--binov-gray-700);
+
+  b {
+    color: var(--binov-gray-900);
   }
+
+  &.neg,
+  &.neg b {
+    color: var(--binov-red-700);
+  }
+}
+
+.ef-hint {
+  font-size: 12px;
+  color: var(--binov-gray-600);
+}
+
+.ef-warn {
+  padding: 2px 8px;
+  border-radius: var(--binov-radius-sm);
+  background: var(--binov-amber-100);
+  color: var(--binov-amber-800);
 }
 
 @media (max-width: 760px) {
-  .ef-kinds,
-  .ef-grid,
-  .ef-suppliers {
+  .ef-grid {
     grid-template-columns: 1fr;
   }
 
-  .ef-span2 {
+  .span-2 {
     grid-column: auto;
+  }
+
+  .ef-new-supplier {
+    grid-template-columns: 1fr;
+  }
+
+  .ef-footer {
+    flex-wrap: wrap;
   }
 }

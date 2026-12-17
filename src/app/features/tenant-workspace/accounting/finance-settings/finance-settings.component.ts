@@ -7,6 +7,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { type Observable, startWith } from 'rxjs';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
+import { NzModalModule } from 'ng-zorro-antd/modal';
 import { ApiError } from '../../../../core/models/api-response';
 import { AuthSessionService } from '../../../../core/services/auth-session.service';
 import { amount } from '../accounting-format';
@@ -28,6 +29,7 @@ import { ExpensesApiService } from '../expenses-api.service';
     ReactiveFormsModule,
     NzButtonModule,
     NzInputModule,
+    NzModalModule,
   ],
   templateUrl: './finance-settings.component.html',
   styleUrls: [
@@ -163,6 +165,7 @@ export class FinanceSettingsComponent {
 
   toggleSupplierForm(): void {
     this.showSupplierForm.update((value) => !value);
+    this.error.set('');
     if (!this.showSupplierForm()) this.supplier.reset();
   }
 

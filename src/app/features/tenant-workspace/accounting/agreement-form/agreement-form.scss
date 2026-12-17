@@ -15,7 +15,7 @@
   flex-direction: column;
   gap: 16px;
   padding: 26px 22px;
-  background: linear-gradient(160deg, #0f1f38 0%, #1f3b6b 70%, #2b55a0 100%);
+  background: linear-gradient(160deg, var(--binov-gray-900) 0%, var(--binov-blue-800) 70%, var(--binov-blue-600) 100%);
   color: #fff;
 
   h2 {
@@ -31,7 +31,7 @@
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #93b4f0;
+  color: var(--binov-blue-200);
 }
 
 .side-figures {
@@ -48,9 +48,9 @@
   }
 
   dt {
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 600;
-    color: #b6c8e8;
+    color: var(--binov-blue-200);
   }
 
   dd {
@@ -63,7 +63,7 @@
     small {
       font-size: 11px;
       font-weight: 600;
-      color: #b6c8e8;
+      color: var(--binov-blue-200);
     }
   }
 
@@ -72,12 +72,12 @@
 
     dt,
     small {
-      color: #1f5fd6;
+      color: var(--binov-blue-600);
     }
 
     dd {
       font-size: 22px;
-      color: #0f1f38;
+      color: var(--binov-gray-900);
     }
   }
 }
@@ -95,38 +95,38 @@
   }
 
   .is-before {
-    background: #93b4f0;
+    background: var(--binov-blue-200);
   }
 
   .is-after {
-    background: #4ade80;
+    background: var(--binov-green-600);
   }
 
   em {
-    font-size: 11.5px;
+    font-size: 12px;
     font-style: normal;
-    color: #c7d4ea;
+    color: var(--binov-gray-300);
   }
 }
 
 .side-period {
   margin: 0;
-  font-size: 12.5px;
-  color: #c7d4ea;
+  font-size: 12px;
+  color: var(--binov-gray-300);
 }
 
 .side-note {
   margin: auto 0 0;
   padding: 10px 12px;
-  border-left: 3px solid #93b4f0;
+  border-left: 3px solid var(--binov-blue-200);
   border-radius: 0 8px 8px 0;
   background: rgb(255 255 255 / 8%);
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.45;
-  color: #e2e8f0;
+  color: var(--binov-gray-200);
 
   &.is-warn {
-    border-left-color: #fbbf24;
+    border-left-color: var(--binov-amber-500);
     background: rgb(251 191 36 / 14%);
   }
 }
@@ -139,7 +139,7 @@
   gap: 12px;
   min-width: 0;
   padding: 20px 24px 18px;
-  background: #f7f9fc;
+  background: var(--binov-gray-25);
 
   .notice-box {
     margin: 0;
@@ -161,7 +161,7 @@
   label {
     display: grid;
     gap: 5px;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--binov-text);
   }
@@ -177,11 +177,11 @@
   small.is-error,
   .is-error {
     font-size: 12px;
-    color: #b91c1c;
+    color: var(--binov-red-700);
   }
 
   .is-invalid {
-    border-color: #dc2626;
+    border-color: var(--binov-red-600);
   }
 
   input,
@@ -214,7 +214,7 @@
     cursor: pointer;
 
     &:hover {
-      background: #e9eef6;
+      background: var(--binov-gray-100);
     }
   }
 }
@@ -224,7 +224,7 @@
   gap: 10px;
   padding: 14px 16px;
   border: 1px solid var(--binov-border);
-  border-radius: 12px;
+  border-radius: 10px;
   background: #fff;
 
   h4 {
@@ -237,7 +237,7 @@ h4,
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
 
   > span {
@@ -246,7 +246,7 @@ h4,
     width: 20px;
     height: 20px;
     border-radius: 50%;
-    background: #1f5fd6;
+    background: var(--binov-blue-600);
     font-size: 11px;
     color: #fff;
   }
@@ -290,12 +290,12 @@ h4,
     border: 0;
     border-radius: 6px;
     background: transparent;
-    color: #94a3b8;
+    color: var(--binov-gray-400);
     cursor: pointer;
 
     &:hover:not(:disabled) {
-      background: #fef2f2;
-      color: #b91c1c;
+      background: var(--binov-red-50);
+      color: var(--binov-red-700);
     }
 
     &:disabled {
@@ -312,7 +312,7 @@ h4,
   margin: 0;
   padding-top: 8px;
   border-top: 1px dashed var(--binov-border);
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--binov-text-secondary);
 
   strong {
@@ -322,7 +322,7 @@ h4,
   }
 
   .is-ok {
-    color: #15803d;
+    color: var(--binov-green-700);
   }
 }
 
@@ -345,7 +345,7 @@ h4,
   gap: 12px;
   padding: 32px 40px;
   border: 1px solid var(--binov-border);
-  border-radius: 12px;
+  border-radius: 10px;
   background: #fff;
   text-align: center;
 
@@ -357,7 +357,7 @@ h4,
   p {
     max-width: 460px;
     margin: 0;
-    font-size: 13.5px;
+    font-size: 13px;
     line-height: 1.55;
     color: var(--binov-text-secondary);
   }
@@ -369,10 +369,10 @@ h4,
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: #ecfdf3;
+  background: var(--binov-green-50);
   font-size: 22px;
   font-weight: 700;
-  color: #16a34a;
+  color: var(--binov-green-600);
 }
 
 .main-foot {

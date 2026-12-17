@@ -1,0 +1,250 @@
+// Cadre de hauteur fixe : 380px ≈ barre du haut + titre + onglets du module.
+.coa {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  height: calc(100vh - 380px);
+  min-height: 420px;
+  padding: 0;
+  overflow: hidden;
+}
+
+// Navigation des classes ----------------------------------------------------------
+.coa-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 8px;
+  overflow-y: auto;
+  border-right: 1px solid var(--binov-gray-100);
+  background: var(--binov-gray-25);
+
+  h3 {
+    margin: 12px 10px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--binov-gray-400);
+  }
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--binov-radius-md);
+  background: none;
+  font-size: 13px;
+  text-align: left;
+  color: var(--binov-gray-700);
+  cursor: pointer;
+
+  b {
+    display: inline-block;
+    width: 14px;
+    font-weight: 700;
+    color: var(--binov-gray-400);
+  }
+
+  &:hover {
+    background: var(--binov-gray-50);
+  }
+
+  &.active {
+    background: var(--binov-blue-50);
+    color: var(--binov-blue-800);
+
+    b {
+      color: var(--binov-blue-600);
+    }
+  }
+
+  &.empty-class:not(.active) {
+    color: var(--binov-gray-400);
+  }
+}
+
+.count {
+  flex: none;
+  min-width: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--binov-gray-50);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--binov-gray-600);
+
+  .active & {
+    background: var(--binov-blue-100);
+    color: var(--binov-blue-800);
+  }
+}
+
+// Partie droite ---------------------------------------------------------------------
+.coa-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.coa-toolbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--binov-gray-100);
+
+  h2 {
+    margin: 0 auto 0 0;
+    font-size: 15px;
+    font-weight: 600;
+
+    small {
+      margin-left: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--binov-gray-400);
+    }
+  }
+
+  .search {
+    width: 260px;
+    height: 32px;
+  }
+
+  .toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--binov-gray-600);
+
+    input {
+      width: auto;
+      accent-color: var(--binov-blue-600);
+    }
+  }
+}
+
+// Ajout d'un compte : une ligne au-dessus du tableau.
+.add-row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--binov-gray-100);
+  background: var(--binov-blue-50);
+
+  input {
+    width: 170px;
+  }
+
+  .grow {
+    flex: 1 1 240px;
+    width: auto;
+  }
+
+  .invalid {
+    flex-basis: 100%;
+    font-size: 12px;
+    color: var(--binov-red-700);
+  }
+}
+
+.coa-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+
+  .ledger-table td {
+    padding-top: 7px;
+    padding-bottom: 7px;
+  }
+
+  .number-col {
+    width: 120px;
+  }
+
+  .action-col {
+    width: 120px;
+    text-align: right;
+  }
+
+  td small {
+    display: block;
+    font-size: 11px;
+    color: var(--binov-gray-400);
+  }
+}
+
+.origin {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--binov-gray-50);
+  font-size: 11px;
+  color: var(--binov-gray-600);
+
+  &.own {
+    background: var(--binov-blue-50);
+    color: var(--binov-blue-800);
+  }
+}
+
+.coa-footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--binov-gray-100);
+
+  small {
+    font-size: 12px;
+  }
+
+  .link {
+    margin-left: 8px;
+    border: 0;
+    background: none;
+    padding: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--binov-blue-600);
+    cursor: pointer;
+  }
+}
+
+.empty {
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--binov-gray-600);
+
+  p {
+    margin-bottom: 12px;
+  }
+}
+
+// Petit écran : classes en liste déroulante au-dessus, la page défile.
+@media (max-width: 800px) {
+  .coa {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+
+  .coa-nav {
+    max-height: 200px;
+    border-right: 0;
+    border-bottom: 1px solid var(--binov-gray-100);
+  }
+}

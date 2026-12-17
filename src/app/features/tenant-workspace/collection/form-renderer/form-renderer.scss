@@ -12,12 +12,12 @@
   h3 {
     margin: 0;
     padding-bottom: 6px;
-    border-bottom: 2px solid #e7eef9;
+    border-bottom: 2px solid var(--binov-blue-100);
     font-size: 13px;
     font-weight: 750;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: #1f5fd6;
+    color: var(--binov-blue-600);
   }
 }
 
@@ -30,34 +30,34 @@
   transition: border-color 0.2s ease;
 
   &.conditional {
-    border-left-color: #c7d7f2;
+    border-left-color: var(--binov-gray-200);
   }
 
   &.missing {
-    border-left-color: #ef4444;
+    border-left-color: var(--binov-red-600);
 
     .label {
-      color: #b91c1c;
+      color: var(--binov-red-700);
     }
   }
 }
 
 .label {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 650;
-  color: #0f1f38;
+  color: var(--binov-gray-900);
 
   em {
     margin-left: 3px;
     font-style: normal;
-    color: #dc2626;
+    color: var(--binov-red-600);
   }
 }
 
 .help {
   margin-top: -3px;
   font-size: 12px;
-  color: #64748b;
+  color: var(--binov-gray-600);
 }
 
 input:not([type='file']),
@@ -65,14 +65,14 @@ textarea {
   width: 100%;
   max-width: 520px;
   padding: 7px 10px;
-  border: 1px solid #d9dee7;
+  border: 1px solid var(--binov-gray-200);
   border-radius: 8px;
   background: #fff;
   font: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
 
   &:focus {
-    border-color: #1f5fd6;
+    border-color: var(--binov-blue-600);
     outline: 2px solid rgb(31 95 214 / 15%);
   }
 }
@@ -84,16 +84,16 @@ textarea {
 
   button {
     padding: 6px 14px;
-    border: 1px solid #d9dee7;
+    border: 1px solid var(--binov-gray-200);
     border-radius: 999px;
     background: #fff;
     font-size: 13px;
-    color: #334155;
+    color: var(--binov-gray-800);
     cursor: pointer;
 
     &.on {
-      border-color: #1f5fd6;
-      background: #1f5fd6;
+      border-color: var(--binov-blue-600);
+      background: var(--binov-blue-600);
       color: #fff;
     }
   }
@@ -120,24 +120,24 @@ textarea {
 
 .ghost {
   padding: 6px 12px;
-  border: 1px dashed #a9bcd8;
+  border: 1px dashed var(--binov-gray-300);
   border-radius: 8px;
-  background: #f8fbff;
-  font-size: 12.5px;
+  background: var(--binov-gray-25);
+  font-size: 12px;
   font-weight: 600;
-  color: #1f5fd6;
+  color: var(--binov-blue-600);
   cursor: pointer;
 }
 
 .drop {
   align-self: flex-start;
   padding: 10px 16px;
-  border: 1px dashed #a9bcd8;
+  border: 1px dashed var(--binov-gray-300);
   border-radius: 10px;
-  background: #f8fbff;
+  background: var(--binov-gray-25);
   font-size: 13px;
   font-weight: 600;
-  color: #1f5fd6;
+  color: var(--binov-blue-600);
   cursor: pointer;
 }
 
@@ -149,11 +149,11 @@ textarea {
 .file-chip {
   align-self: flex-start;
   padding: 5px 12px;
-  border: 1px solid #dbe4f0;
+  border: 1px solid var(--binov-gray-200);
   border-radius: 8px;
   background: #fff;
   font-size: 13px;
-  color: #1f5fd6;
+  color: var(--binov-blue-600);
   cursor: pointer;
 }
 
@@ -161,15 +161,15 @@ textarea {
   margin: 0;
   font-size: 14px;
   white-space: pre-wrap;
-  color: #0f1f38;
+  color: var(--binov-gray-900);
 
   &.empty {
-    color: #94a3b8;
+    color: var(--binov-gray-400);
   }
 }
 
 .empty {
   margin: 0;
   font-size: 13px;
-  color: #64748b;
+  color: var(--binov-gray-600);
 }

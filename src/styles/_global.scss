@@ -71,12 +71,12 @@ a {
   touch-action: manipulation;
 }
 :focus-visible {
-  outline: 2px solid #1f5fd6;
+  outline: 2px solid var(--binov-blue-600);
   outline-offset: 2px;
 }
 ::selection {
-  background: #dbeafe;
-  color: #142b4d;
+  background: var(--binov-blue-100);
+  color: var(--binov-gray-900);
 }
 .sr-only {
   position: absolute;
@@ -110,8 +110,8 @@ button:disabled {
   box-shadow: none;
 }
 .ant-btn-default {
-  border-color: #cdd6e3;
-  color: #243650;
+  border-color: var(--binov-gray-300);
+  color: var(--binov-gray-800);
 }
 .ant-btn-default:hover {
   border-color: var(--binov-primary);
@@ -121,7 +121,7 @@ button:disabled {
   border-radius: 6px;
 }
 .ant-input:hover {
-  border-color: #9ebbf8;
+  border-color: var(--binov-blue-200);
 }
 .ant-dropdown-menu {
   padding: 6px;
@@ -174,11 +174,11 @@ button:disabled {
   align-items: center;
   justify-content: center;
   background: transparent;
-  color: #64748b;
+  color: var(--binov-gray-600);
 }
 .icon-button:hover {
   color: var(--binov-primary);
-  background: #f1f5fb;
+  background: var(--binov-gray-50);
 }
 @media (max-width: 600px) {
   .panel-head {
@@ -218,11 +218,11 @@ em.verb {
 :where(select:not([multiple]):not([size])) {
   height: 32px;
   padding: 0 8px;
-  border: 1px solid #d9d9d9;
+  border: 1px solid var(--binov-gray-300);
   border-radius: 6px;
   font-size: 14px;
   font-weight: 400;
-  color: #0f1f38;
+  color: var(--binov-gray-900);
   background-color: #fff;
   cursor: pointer;
   transition:
@@ -230,18 +230,18 @@ em.verb {
     box-shadow 0.2s;
 
   &:hover {
-    border-color: #4c86e8;
+    border-color: var(--binov-blue-600);
   }
 
   &:focus {
     outline: none;
-    border-color: #1f5fd6;
+    border-color: var(--binov-blue-600);
     box-shadow: 0 0 0 2px rgba(31, 95, 214, 0.15);
   }
 
   &:disabled {
-    color: #94a3b8;
-    background-color: #f5f5f5;
+    color: var(--binov-gray-400);
+    background-color: var(--binov-gray-50);
     cursor: not-allowed;
   }
 }
@@ -260,7 +260,7 @@ em.verb {
   margin-left: auto;
   padding: 0 6px;
   border-radius: 999px;
-  background: #f59e0b;
+  background: var(--binov-amber-500);
   font-size: 11px;
   font-weight: 800;
   font-style: normal;

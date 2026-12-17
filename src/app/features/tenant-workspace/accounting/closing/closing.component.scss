@@ -1,0 +1,175 @@
+// Clôture : une carte, un résumé en tête, quatre onglets.
+.closing-card {
+  > .section-head {
+    align-items: flex-start;
+  }
+}
+
+.statement-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+
+  > span {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--binov-text-secondary);
+    background: var(--binov-muted);
+
+    strong {
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+      color: var(--binov-text);
+    }
+  }
+
+  > .result-chip.balance-ok {
+    color: var(--binov-green-800);
+    background: var(--binov-green-50);
+
+    strong {
+      color: var(--binov-green-800);
+    }
+  }
+
+  > .result-chip.balance-gap {
+    color: var(--binov-red-700);
+    background: var(--binov-red-50);
+
+    strong {
+      color: var(--binov-red-700);
+    }
+  }
+}
+
+.detail-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 22px;
+  border-top: 1px solid var(--binov-border);
+  border-bottom: 1px solid var(--binov-border);
+
+  button {
+    padding: 12px 14px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--binov-text-secondary);
+    cursor: pointer;
+
+    &.active {
+      border-bottom-color: var(--binov-blue-600);
+      color: var(--binov-blue-600);
+    }
+
+    span {
+      margin-left: 6px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--binov-gray-50);
+      font-size: 12px;
+    }
+  }
+}
+
+.tab-panel {
+  &.is-hidden {
+    display: none;
+  }
+}
+
+.statement-panel {
+  padding: 18px 22px 22px;
+}
+
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 22px;
+
+  p {
+    margin: 0;
+    font-size: 12px;
+  }
+}
+
+.tab-panel > form.filters {
+  padding: 0 22px 16px;
+}
+
+// Actif | Passif, ou Charges | Ressources, lus côte à côte.
+.statements {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 24px;
+  align-items: start;
+
+  > div {
+    min-width: 0;
+    border: 1px solid var(--binov-border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  h4 {
+    margin: 0;
+    padding: 9px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--binov-text-secondary);
+    background: var(--binov-background);
+    border-bottom: 1px solid var(--binov-border);
+  }
+
+  .ledger-table td {
+    padding: 8px 14px;
+  }
+}
+
+.balance-gap {
+  color: var(--binov-red-700);
+}
+
+.balance-ok {
+  color: var(--binov-green-800);
+}
+
+.print-only {
+  display: none;
+}
+
+@media (max-width: 1000px) {
+  .statements {
+    grid-template-columns: 1fr;
+  }
+}
+
+// À l'impression : bilan puis compte de résultat, quel que soit l'onglet ouvert.
+@media print {
+  .tab-panel.is-hidden {
+    display: block;
+  }
+
+  .print-only {
+    display: block;
+    margin: 0 0 10px;
+    font-size: 14px;
+  }
+
+  .statement-panel + .statement-panel {
+    break-before: page;
+  }
+}

@@ -1,89 +1,76 @@
-<div class="kpis">
-  <div
-    class="blue clickable-card"
-    role="button"
-    tabindex="0"
-    (click)="focus('toDo')"
-    (keydown.enter)="focus('toDo')"
-  >
-    <span>À traiter par moi</span>
-    <strong>{{ stats().toDo }}</strong>
-    <em>{{ stats().toDo ? 'Cliquez pour les afficher' : 'Rien en attente' }}</em>
-  </div>
-  <div class="violet">
-    <span>En cours de circuit</span>
-    <strong>{{ stats().open }}</strong>
-    <em>{{ amount(stats().openAmount) || '0' }} {{ stats().currency }} engagés</em>
-  </div>
-  <div class="green">
-    <span>Payé</span>
-    <strong
-      >{{ amount(stats().paidAmount) || '0' }}<small>{{ stats().currency }}</small></strong
-    >
-    <em>{{ stats().paidCount }} dépense{{ stats().paidCount > 1 ? 's' : '' }}</em>
-  </div>
-  <div
-    class="clickable-card"
-    [class.red]="stats().overdue"
-    role="button"
-    tabindex="0"
-    (click)="focus('overdue')"
-    (keydown.enter)="focus('overdue')"
-  >
-    <span>Justifications en retard</span>
-    <strong>{{ stats().overdue }}</strong>
-    <em>{{ stats().overdue ? 'À relancer' : 'Aucun retard' }}</em>
-  </div>
-</div>
+@if (error()) {
+  <p class="notice-box is-error" role="alert">{{ error() }}</p>
+}
 
-<section class="surface filters" aria-label="Filtres des dépenses">
-  <label class="toggle">
-    <input type="checkbox" [checked]="toDo()" (change)="toDo.set(!toDo())" />
-    À traiter par moi
-  </label>
-  <label class="toggle">
-    <input type="checkbox" [checked]="overdue()" (change)="overdue.set(!overdue())" />
-    Justifications en retard
-  </label>
-  <span class="filters-sep" aria-hidden="true"></span>
-  <label>
-    Projet
-    <select (change)="set('projectId', $event)">
+<!-- Un seul cadre : vues rapides et filtres en haut, lignes qui défilent, pagination en bas. -->
+<section class="surface list-frame">
+  <!-- Ligne 1 : vues rapides (pastilles cliquables) et chiffres du circuit -->
+  <header class="frame-toolbar" aria-label="Vues rapides">
+    <button
+      type="button"
+      class="stat-pill"
+      [class.active]="toDo()"
+      (click)="focus(toDo() ? 'all' : 'toDo')"
+    >
+      À traiter par moi · {{ stats().toDo }}
+    </button>
+    <button
+      type="button"
+      class="stat-pill"
+      [class.warn]="stats().overdue && !overdue()"
+      [class.active]="overdue()"
+      (click)="focus(overdue() ? 'all' : 'overdue')"
+    >
+      Justifications en retard · {{ stats().overdue }}
+    </button>
+    <button
+      type="button"
+      class="stat-pill"
+      [class.active]="!toDo() && !overdue()"
+      (click)="focus('all')"
+    >
+      Toutes
+    </button>
+
+    <span class="frame-figures">
+      <span>
+        <b>{{ stats().open }}</b> en circuit ·
+        {{ amount(stats().openAmount) || '0' }} {{ stats().currency }} engagés
+      </span>
+      <span>
+        Payé <b>{{ amount(stats().paidAmount) || '0' }} {{ stats().currency }}</b>
+        ({{ stats().paidCount }})
+      </span>
+    </span>
+  </header>
+
+  <!-- Ligne 2 : filtres détaillés -->
+  <div class="frame-toolbar" aria-label="Filtres des dépenses">
+    <select aria-label="Projet" (change)="set('projectId', $event)">
       <option value="">Tous mes projets</option>
       @for (project of context.projects(); track project.id) {
         <option [value]="project.id">{{ project.code }} · {{ project.name }}</option>
       }
     </select>
-  </label>
-  <label>
-    Circuit
-    <select (change)="set('kind', $event)">
-      <option value="">Tous</option>
+    <select aria-label="Circuit" (change)="set('kind', $event)">
+      <option value="">Tous les circuits</option>
       @for (item of kinds; track item[0]) {
         <option [value]="item[0]">{{ item[1] }}</option>
       }
     </select>
-  </label>
-  <label>
-    État
-    <select (change)="set('status', $event)">
-      <option value="">Tous</option>
+    <select aria-label="État" (change)="set('status', $event)">
+      <option value="">Tous les états</option>
       @for (item of statuses; track item[0]) {
         <option [value]="item[0]">{{ item[1] }}</option>
       }
     </select>
-  </label>
-</section>
+    <binov-page-size [pager]="expensePager" [inline]="true" />
+  </div>
 
-@if (error()) {
-  <p class="notice-box is-error" role="alert">{{ error() }}</p>
-}
-
-<section class="surface surface--flush">
+  <div class="frame-body">
   @if (loading()) {
     <p class="empty">Chargement des dépenses…</p>
   } @else {
-    <binov-page-size [pager]="expensePager" />
     <table class="ledger-table">
       <thead>
         <tr>
@@ -147,6 +134,11 @@
         }
       </tbody>
     </table>
-    <binov-table-pager [pager]="expensePager" />
   }
+  </div>
+
+  <footer class="frame-footer">
+    <small class="muted">Cliquez sur une dépense pour suivre son circuit.</small>
+    <binov-table-pager [pager]="expensePager" />
+  </footer>
 </section>

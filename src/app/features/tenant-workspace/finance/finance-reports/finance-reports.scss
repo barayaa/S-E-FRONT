@@ -1,6 +1,6 @@
 binov-finance-reports {
   display: block;
-  color: #2d435f;
+  color: var(--binov-gray-800);
 }
 .fr-tabs {
   display: flex;
@@ -9,17 +9,17 @@ binov-finance-reports {
 }
 .fr-tabs button {
   padding: 7px 14px;
-  border: 1px solid #dde3ec;
+  border: 1px solid var(--binov-gray-200);
   border-radius: 6px;
   background: #fff;
-  color: #5a6a80;
+  color: var(--binov-gray-600);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
 }
 .fr-tabs button.active {
-  background: #12284a;
-  border-color: #12284a;
+  background: var(--binov-institutional);
+  border-color: var(--binov-institutional);
   color: #fff;
 }
 .fr-toolbar {
@@ -28,7 +28,7 @@ binov-finance-reports {
   align-items: flex-end;
   flex-wrap: wrap;
   background: #fff;
-  border: 1px solid #dde3ec;
+  border: 1px solid var(--binov-gray-200);
   border-radius: 6px;
   padding: 14px 16px;
   margin-bottom: 16px;
@@ -39,16 +39,16 @@ binov-finance-reports {
   gap: 6px;
   font-size: 12px;
   font-weight: 600;
-  color: #12284a;
+  color: var(--binov-institutional);
 }
 .fr-toolbar select,
 .fr-toolbar input {
   padding: 7px 10px;
-  border: 1px solid #dde3ec;
+  border: 1px solid var(--binov-gray-200);
   border-radius: 6px;
   font: inherit;
   font-size: 13px;
-  color: #2d435f;
+  color: var(--binov-gray-800);
   background: #fff;
   min-width: 160px;
 }
@@ -60,40 +60,40 @@ binov-finance-reports {
 }
 .fr-actions button {
   padding: 8px 14px;
-  border: 1px solid #1f5fd6;
+  border: 1px solid var(--binov-blue-600);
   border-radius: 6px;
   background: #fff;
-  color: #1f5fd6;
+  color: var(--binov-blue-600);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
 }
 .fr-actions button:first-child {
-  background: #1f5fd6;
+  background: var(--binov-blue-600);
   color: #fff;
 }
 .fr-sheet {
   background: #fff;
-  border: 1px solid #dde3ec;
+  border: 1px solid var(--binov-gray-200);
   border-radius: 6px;
   padding: 22px;
 }
 .fr-title {
   font-size: 16px;
   font-weight: 600;
-  color: #12284a;
+  color: var(--binov-institutional);
   margin: 0 0 8px;
 }
 .fr-note {
   font-size: 13px;
-  color: #5a6a80;
+  color: var(--binov-gray-600);
   margin: 0 0 16px;
   line-height: 1.6;
 }
 .fr-warn {
   font-size: 13px;
-  color: #7a5410;
-  background: #fdf5e6;
+  color: var(--binov-amber-800);
+  background: var(--binov-amber-100);
   border-radius: 6px;
   padding: 10px 14px;
   margin: 0 0 16px;
@@ -111,21 +111,21 @@ binov-finance-reports {
   text-align: left;
   font-size: 13px;
   font-weight: 600;
-  color: #12284a;
+  color: var(--binov-institutional);
   padding: 0 0 8px;
 }
 .fr-table th,
 .fr-table td {
   padding: 9px 12px;
-  border-bottom: 1px solid #eef1f6;
+  border-bottom: 1px solid var(--binov-gray-100);
   text-align: left;
   vertical-align: top;
 }
 .fr-table thead th {
   font-size: 12px;
   font-weight: 600;
-  color: #5a6a80;
-  border-bottom: 1px solid #dde3ec;
+  color: var(--binov-gray-600);
+  border-bottom: 1px solid var(--binov-gray-200);
   white-space: nowrap;
 }
 .fr-table tbody th {
@@ -138,12 +138,12 @@ binov-finance-reports {
 .fr-table tfoot th,
 .fr-table tfoot td {
   font-weight: 600;
-  color: #12284a;
-  border-top: 1px solid #dde3ec;
-  background: #f6f8fb;
+  color: var(--binov-institutional);
+  border-top: 1px solid var(--binov-gray-200);
+  background: var(--binov-gray-50);
 }
 .fr-table .neg {
-  color: #a4201f;
+  color: var(--binov-red-700);
   font-weight: 600;
 }
 .fr-recap {
@@ -152,19 +152,19 @@ binov-finance-reports {
   gap: 14px;
   margin: 0 0 20px;
   padding: 14px 16px;
-  border: 1px solid #dde3ec;
+  border: 1px solid var(--binov-gray-200);
   border-radius: 6px;
 }
 .fr-recap dt {
   font-size: 12px;
-  color: #5a6a80;
+  color: var(--binov-gray-600);
   margin-bottom: 4px;
 }
 .fr-recap dd {
   margin: 0;
   font-size: 14px;
   font-weight: 600;
-  color: #12284a;
+  color: var(--binov-institutional);
 }
 .fr-total {
   font-size: 13px;
@@ -181,49 +181,49 @@ binov-finance-reports {
   display: block;
   font-size: 13px;
   font-weight: 600;
-  color: #12284a;
+  color: var(--binov-institutional);
 }
 .fr-signatures i {
   display: block;
   height: 64px;
-  border-bottom: 1px solid #12284a;
+  border-bottom: 1px solid var(--binov-institutional);
 }
 .fr-signatures small {
   display: block;
   font-size: 12px;
-  color: #5a6a80;
+  color: var(--binov-gray-600);
   margin-top: 6px;
 }
 .fr-empty {
   text-align: center;
   padding: 48px 24px;
   background: #fff;
-  border: 1px dashed #dde3ec;
+  border: 1px dashed var(--binov-gray-200);
   border-radius: 6px;
 }
 .fr-empty h2 {
   font-size: 18px;
   font-weight: 600;
-  color: #12284a;
+  color: var(--binov-institutional);
   margin: 0 0 10px;
 }
 .fr-empty p {
   font-size: 13px;
-  color: #5a6a80;
+  color: var(--binov-gray-600);
   margin: 0 0 18px;
 }
 .fr-empty a {
   display: inline-block;
   padding: 8px 16px;
   border-radius: 6px;
-  background: #1f5fd6;
+  background: var(--binov-blue-600);
   color: #fff;
   font-size: 13px;
   text-decoration: none;
 }
 binov-finance-reports button:focus-visible,
 binov-finance-reports a:focus-visible {
-  outline: 2px solid #1f5fd6;
+  outline: 2px solid var(--binov-blue-600);
   outline-offset: 2px;
 }
 @media (max-width: 700px) {

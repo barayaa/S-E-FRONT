@@ -1,91 +1,221 @@
 :host {
   display: block;
 }
+
+// Barre : niveau affiché à gauche, unité des montants à droite.
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.levels {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--binov-gray-50);
+
+  > span {
+    padding: 0 8px 0 6px;
+    font-size: 12px;
+    color: var(--binov-gray-600);
+  }
+
+  button {
+    padding: 4px 12px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--binov-gray-600);
+    cursor: pointer;
+
+    &.active {
+      background: #fff;
+      color: var(--binov-blue-600);
+      box-shadow: 0 1px 2px rgb(15 31 56 / 12%);
+    }
+  }
+}
+
+.unit {
+  font-size: 12px;
+  color: var(--binov-gray-600);
+}
+
 .scroll {
   overflow-x: auto;
-  border: 1px solid #dde3ec;
+  border: 1px solid var(--binov-gray-200);
   border-radius: 6px;
 }
+
 table {
   width: 100%;
+  min-width: 760px;
   border-collapse: collapse;
   font-size: 13px;
-  min-width: 760px;
+  font-variant-numeric: tabular-nums;
 }
+
 th,
 td {
-  padding: 10px 12px;
-  border-bottom: 1px solid #dde3ec;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--binov-gray-100);
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
 }
+
 thead th {
-  background: #f6f9fd;
   font-size: 12px;
   font-weight: 600;
-  color: #5a6a80;
+  color: var(--binov-gray-600);
+  background: var(--binov-gray-25);
 }
+
 .num {
   text-align: right;
   white-space: nowrap;
 }
-.code {
-  font-weight: 600;
+
+// Élément : chevron, code et intitulé sur une seule ligne.
+.element {
   white-space: nowrap;
-  color: #12284a;
 }
-td strong {
-  display: block;
-  font-weight: 600;
-  color: #12284a;
+
+.twisty,
+.twisty-space {
+  display: inline-block;
+  width: 18px;
+  margin-right: 4px;
+  vertical-align: middle;
 }
-td small {
-  display: block;
-  margin-top: 2px;
+
+.twisty {
+  padding: 0;
+  border: 0;
+  background: none;
   font-size: 12px;
-  color: #5a6a80;
+  line-height: 1;
+  color: var(--binov-gray-600);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+
+  &.closed {
+    transform: rotate(-90deg);
+  }
 }
-.top td {
-  background: #fbfcfe;
+
+.code {
+  display: inline-block;
+  min-width: 40px;
+  margin-right: 8px;
+  font-weight: 700;
+  color: var(--binov-institutional);
 }
+
+.title {
+  white-space: normal;
+  color: var(--binov-institutional);
+}
+
+.person {
+  color: var(--binov-gray-600);
+}
+
+.muted {
+  color: var(--binov-gray-400);
+}
+
+// Hiérarchie lisible par le fond et la graisse, sans ligne de libellé en plus.
+tr[data-level='axis'] td {
+  font-weight: 600;
+  background: var(--binov-blue-50);
+
+  .title {
+    font-weight: 700;
+  }
+}
+
+tr[data-level='component'] td {
+  background: var(--binov-gray-25);
+
+  .title {
+    font-weight: 600;
+  }
+}
+
+.rest {
+  display: block;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 500;
+  color: var(--binov-amber-700);
+}
+
 tfoot th,
 tfoot td {
-  font-weight: 600;
-  color: #12284a;
-  background: #f6f9fd;
+  font-weight: 700;
+  color: var(--binov-institutional);
+  background: var(--binov-gray-25);
   border-bottom: 0;
 }
+
 .over,
-.over .spent {
-  color: #b42327;
+.over .value,
+.rest.over {
   font-weight: 600;
+  color: var(--binov-red-700);
 }
+
+// Dépenses : barre et montant sur la même ligne.
+.spent-col {
+  width: 220px;
+}
+
 .spent {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.value {
+  min-width: 90px;
+  text-align: right;
   white-space: nowrap;
 }
+
 .bar {
-  display: block;
+  flex: 1;
+  min-width: 70px;
   height: 6px;
-  margin-top: 6px;
-  border-radius: 3px;
-  background: #e6ecf4;
-  min-width: 90px;
   overflow: hidden;
+  border-radius: 4px;
+  background: var(--binov-gray-100);
 }
+
 .bar i {
   display: block;
   height: 100%;
-  background: #1f5fd6;
+  background: var(--binov-blue-600);
 }
+
 .over .bar i {
-  background: #b42327;
+  background: var(--binov-red-700);
 }
+
 .note {
-  margin: 12px 0 0;
+  margin: 10px 0 0;
   font-size: 12px;
-  color: #5a6a80;
+  color: var(--binov-gray-600);
 }
+
 .sr {
   position: absolute;
   width: 1px;

@@ -2,13 +2,13 @@
   display: inline-block;
   margin-top: 3px;
   font-size: 12px;
-  color: #b7791f;
+  color: var(--binov-amber-600);
   font-weight: 600;
 }
 
 .decision {
-  background: #f8fafd;
-  border: 1px solid #dde3ec;
+  background: var(--binov-gray-25);
+  border: 1px solid var(--binov-gray-200);
   border-radius: 6px;
   padding: 14px;
   margin: 14px 0;
@@ -23,7 +23,7 @@
   gap: 6px;
   font-size: 12px;
   font-weight: 600;
-  color: #33465f;
+  color: var(--binov-gray-800);
 }
 
 .decision .row {
@@ -41,7 +41,7 @@
 
 .hint {
   font-size: 12px;
-  color: #5a6a80;
+  color: var(--binov-gray-600);
   margin: 6px 0 0;
 }
 

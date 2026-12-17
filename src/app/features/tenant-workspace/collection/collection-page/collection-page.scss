@@ -8,9 +8,9 @@
   padding: 12px 16px;
 
   label {
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 650;
-    color: #475569;
+    color: var(--binov-gray-700);
   }
 
   select {
@@ -18,7 +18,7 @@
     max-width: 520px;
     height: 36px;
     padding: 0 10px;
-    border: 1px solid #d9dee7;
+    border: 1px solid var(--binov-gray-200);
     border-radius: 6px;
     background: #fff;
   }
@@ -35,15 +35,15 @@
     position: absolute;
     inset: 0 0 auto;
     height: 3px;
-    background: var(--accent, #1f5fd6);
+    background: var(--accent, var(--binov-blue-600));
   }
 
   &.accent-blue {
-    --accent: #1f5fd6;
+    --accent: var(--binov-blue-600);
   }
 
   &.accent-amber {
-    --accent: #d97706;
+    --accent: var(--binov-amber-600);
   }
 
   &.accent-violet {
@@ -51,11 +51,11 @@
   }
 
   &.accent-green {
-    --accent: #16a34a;
+    --accent: var(--binov-green-600);
   }
 
   &.accent-red {
-    --accent: #dc2626;
+    --accent: var(--binov-red-600);
   }
 }
 
@@ -82,7 +82,7 @@ button.stat {
     display: flex;
     flex-direction: column;
     padding: 10px 14px 10px 22px;
-    background: #f1f5ff;
+    background: var(--binov-blue-50);
     clip-path: polygon(
       0 0,
       calc(100% - 12px) 0,
@@ -98,26 +98,26 @@ button.stat {
     }
 
     &:nth-child(2) {
-      background: #e8efff;
+      background: var(--binov-blue-100);
     }
 
     &:nth-child(3) {
-      background: #dfe8ff;
+      background: var(--binov-blue-100);
     }
 
     &:nth-child(4) {
-      background: #d5e1ff;
+      background: var(--binov-blue-100);
     }
   }
 
   strong {
-    font-size: 12.5px;
-    color: #1846a3;
+    font-size: 12px;
+    color: var(--binov-blue-800);
   }
 
   span {
-    font-size: 11.5px;
-    color: #475569;
+    font-size: 12px;
+    color: var(--binov-gray-700);
   }
 
   @media (width <= 760px) {
@@ -136,13 +136,13 @@ button.stat {
   margin-left: 6px;
   padding: 1px 7px;
   border-radius: 999px;
-  background: #eef2f7;
+  background: var(--binov-gray-50);
   font-size: 11px;
   font-weight: 700;
 
   &.alert {
-    background: #fef3c7;
-    color: #92400e;
+    background: var(--binov-amber-100);
+    color: var(--binov-amber-800);
   }
 }
 
@@ -159,7 +159,7 @@ button.stat {
   flex-direction: column;
   gap: 8px;
   padding: 16px;
-  border-top: 3px solid #cbd5e1;
+  border-top: 3px solid var(--binov-gray-300);
   transition: box-shadow 0.2s ease;
 
   &:hover {
@@ -167,11 +167,11 @@ button.stat {
   }
 
   &[data-status='ACTIVE'] {
-    border-top-color: #16a34a;
+    border-top-color: var(--binov-green-600);
   }
 
   &[data-status='DRAFT'] {
-    border-top-color: #1f5fd6;
+    border-top-color: var(--binov-blue-600);
   }
 
   header {
@@ -183,15 +183,15 @@ button.stat {
 
   h3 {
     margin: 0;
-    font-size: 15.5px;
+    font-size: 15px;
     font-weight: 700;
-    color: #0f1f38;
+    color: var(--binov-gray-900);
   }
 
   .meta {
     margin: 0;
-    font-size: 12.5px;
-    color: #64748b;
+    font-size: 12px;
+    color: var(--binov-gray-600);
   }
 
   footer {
@@ -204,34 +204,34 @@ button.stat {
 
 .code {
   font-family: ui-monospace, monospace;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
-  color: #64748b;
+  color: var(--binov-gray-600);
 }
 
 .tag {
   flex: 0 0 auto;
   padding: 2px 9px;
   border-radius: 999px;
-  background: #f1f5f9;
-  font-size: 11.5px;
+  background: var(--binov-gray-50);
+  font-size: 12px;
   font-weight: 700;
-  color: #475569;
+  color: var(--binov-gray-700);
 
   &[data-status='ACTIVE'],
   &[data-status='VALIDEE'] {
-    background: #dcfce7;
-    color: #166534;
+    background: var(--binov-green-100);
+    color: var(--binov-green-800);
   }
 
   &[data-status='DRAFT'] {
-    background: #e0ecff;
-    color: #1846a3;
+    background: var(--binov-blue-100);
+    color: var(--binov-blue-800);
   }
 
   &[data-status='SOUMISE'] {
-    background: #fef3c7;
-    color: #92400e;
+    background: var(--binov-amber-100);
+    color: var(--binov-amber-800);
   }
 
   &[data-status='VALIDEE_SUPERVISEUR'] {
@@ -242,8 +242,8 @@ button.stat {
   &[data-status='REJETEE'],
   &[data-status='A_CORRIGER'],
   &[data-status='EXPIRED'] {
-    background: #fee2e2;
-    color: #991b1b;
+    background: var(--binov-red-100);
+    color: var(--binov-red-800);
   }
 }
 
@@ -253,7 +253,7 @@ button.stat {
   background: none;
   font: inherit;
   font-weight: 600;
-  color: #1f5fd6;
+  color: var(--binov-blue-600);
   cursor: pointer;
 }
 
@@ -265,13 +265,13 @@ button.stat {
   flex-wrap: wrap;
   gap: 10px 16px;
   padding: 14px 16px;
-  border-bottom: 1px solid #eef2f7;
+  border-bottom: 1px solid var(--binov-gray-50);
 
   select {
     height: 32px;
     margin-left: auto;
     padding: 0 8px;
-    border: 1px solid #d9dee7;
+    border: 1px solid var(--binov-gray-200);
     border-radius: 6px;
     background: #fff;
   }
@@ -284,18 +284,18 @@ button.stat {
 
   button {
     padding: 4px 12px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--binov-gray-200);
     border-radius: 999px;
     background: #fff;
     font-size: 12px;
     font-weight: 600;
-    color: #526178;
+    color: var(--binov-gray-700);
     cursor: pointer;
 
     &.on {
-      border-color: #1f5fd6;
-      background: #eff6ff;
-      color: #1846a3;
+      border-color: var(--binov-blue-600);
+      background: var(--binov-blue-50);
+      color: var(--binov-blue-800);
     }
   }
 }
@@ -306,7 +306,7 @@ button.stat {
   list-style: none;
 
   li + li {
-    border-top: 1px solid #f1f5f9;
+    border-top: 1px solid var(--binov-gray-50);
   }
 
   a {
@@ -317,7 +317,7 @@ button.stat {
     color: inherit;
 
     &:hover {
-      background: #f8fbff;
+      background: var(--binov-gray-25);
     }
   }
 
@@ -333,7 +333,7 @@ button.stat {
 
     small {
       font-size: 12px;
-      color: #64748b;
+      color: var(--binov-gray-600);
     }
   }
 }
@@ -342,10 +342,10 @@ button.stat {
   flex: 0 0 10px;
   height: 10px;
   border-radius: 50%;
-  background: #cbd5e1;
+  background: var(--binov-gray-300);
 
   &[data-status='SOUMISE'] {
-    background: #f59e0b;
+    background: var(--binov-amber-500);
   }
 
   &[data-status='VALIDEE_SUPERVISEUR'] {
@@ -353,22 +353,22 @@ button.stat {
   }
 
   &[data-status='VALIDEE'] {
-    background: #16a34a;
+    background: var(--binov-green-600);
   }
 
   &[data-status='REJETEE'],
   &[data-status='A_CORRIGER'] {
-    background: #ef4444;
+    background: var(--binov-red-600);
   }
 
   &[data-status='DRAFT'] {
-    background: #1f5fd6;
+    background: var(--binov-blue-600);
   }
 }
 
 .chevron {
   font-size: 20px;
-  color: #cbd5e1;
+  color: var(--binov-gray-300);
 }
 
 // Tiroir et formulaires --------------------------------------------------------------------
@@ -410,7 +410,7 @@ button.stat {
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  border-bottom: 1px solid #eef2f7;
+  border-bottom: 1px solid var(--binov-gray-50);
 
   strong {
     font-size: 15px;
@@ -421,10 +421,10 @@ button.stat {
     height: 32px;
     border: 0;
     border-radius: 8px;
-    background: #f1f5f9;
+    background: var(--binov-gray-50);
     font-size: 20px;
     line-height: 1;
-    color: #475569;
+    color: var(--binov-gray-700);
     cursor: pointer;
   }
 }
@@ -446,23 +446,23 @@ button.stat {
     gap: 5px;
     font-size: 12px;
     font-weight: 650;
-    color: #475569;
+    color: var(--binov-gray-700);
 
     small {
       font-weight: 400;
-      color: #94a3b8;
+      color: var(--binov-gray-400);
     }
   }
 
   em {
     font-style: normal;
-    color: #dc2626;
+    color: var(--binov-red-600);
   }
 
   select {
     height: 32px;
     padding: 0 8px;
-    border: 1px solid #d9dee7;
+    border: 1px solid var(--binov-gray-200);
     border-radius: 6px;
     background: #fff;
     font-weight: 400;
@@ -480,5 +480,5 @@ button.stat {
   align-self: flex-start;
   font-size: 13px;
   font-weight: 600;
-  color: #1f5fd6;
+  color: var(--binov-blue-600);
 }

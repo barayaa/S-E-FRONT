@@ -115,99 +115,101 @@
       <div class="detail-main">
         @switch (tab()) {
           @case ('overview') {
-            <section class="surface">
-              <header class="surface-head">
-                <div>
-                  <span class="surface-tag">Ambition</span>
-                  <h2>Objectif de l’intervention</h2>
-                </div>
-              </header>
-              <p class="objective">{{ dossier.objective || 'Non renseigné.' }}</p>
-              @if (dossier.description) {
-                <p class="prose">{{ dossier.description }}</p>
-              }
-            </section>
-
-            <section class="surface">
-              <header class="surface-head">
-                <div>
-                  <span class="surface-tag">Périmètre</span>
-                  <h2>Cadre de l’intervention</h2>
-                </div>
-              </header>
-              <dl class="facts">
-                <div>
-                  <dt>Zones d’intervention</dt>
-                  <dd>{{ store.referenceNames(dossier.zoneIds) || '—' }}</dd>
-                </div>
-                <div>
-                  <dt>Bailleurs</dt>
-                  <dd>{{ store.referenceNames(dossier.fundingIds) || '—' }}</dd>
-                </div>
-                <div>
-                  <dt>Devise</dt>
-                  <dd>{{ dossier.currency }}</dd>
-                </div>
-              </dl>
-            </section>
-
-            <section class="surface">
-              <header class="surface-head">
-                <div>
-                  <span class="surface-tag">Organisation</span>
-                  <h2>Structure du projet</h2>
-                </div>
-                <button nz-button nzSize="small" type="button" (click)="tab.set('structure')">
-                  Voir la structure
-                </button>
-              </header>
-              @if (dossier.structure.length) {
-                <div class="structure-counts">
-                  <div>
-                    <strong>{{ structureCounts().axes }}</strong>
-                    <span>axe(s)</span>
-                  </div>
-                  <div>
-                    <strong>{{ structureCounts().components }}</strong>
-                    <span>composante(s)</span>
-                  </div>
-                  <div>
-                    <strong>{{ structureCounts().subcomponents }}</strong>
-                    <span>sous-composante(s)</span>
-                  </div>
-                </div>
-                <p class="muted">
-                  Budget alloué au premier niveau :
-                  {{
-                    structureAllocatedTotal(dossier.structure)
-                      | currency: dossier.currency : 'code' : '1.0-0' : 'fr'
-                  }}
-                  sur {{ dossier.budget | currency: dossier.currency : 'code' : '1.0-0' : 'fr' }}.
-                </p>
-              } @else {
-                <p class="empty-hint">Aucune structure n’est encore définie pour ce projet.</p>
-              }
-            </section>
-
-            @if (dossier.status !== 'archived' && connectedModules().length) {
+            <div class="overview-grid">
               <section class="surface">
                 <header class="surface-head">
                   <div>
-                    <span class="surface-tag">Suite</span>
-                    <h2>Poursuivre le travail</h2>
+                    <span class="surface-tag">Ambition</span>
+                    <h2>Objectif de l’intervention</h2>
                   </div>
                 </header>
-                <div class="module-links">
-                  @for (module of connectedModules(); track module.code) {
-                    <button type="button" (click)="openModule(module.code)">
-                      <small>{{ module.code }}</small>
-                      <strong>{{ module.name }}</strong>
-                      <span>→</span>
-                    </button>
-                  }
-                </div>
+                <p class="objective">{{ dossier.objective || 'Non renseigné.' }}</p>
+                @if (dossier.description) {
+                  <p class="prose">{{ dossier.description }}</p>
+                }
               </section>
-            }
+
+              <section class="surface">
+                <header class="surface-head">
+                  <div>
+                    <span class="surface-tag">Périmètre</span>
+                    <h2>Cadre de l’intervention</h2>
+                  </div>
+                </header>
+                <dl class="facts">
+                  <div>
+                    <dt>Zones d’intervention</dt>
+                    <dd>{{ store.referenceNames(dossier.zoneIds) || '—' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Bailleurs</dt>
+                    <dd>{{ store.referenceNames(dossier.fundingIds) || '—' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Devise</dt>
+                    <dd>{{ dossier.currency }}</dd>
+                  </div>
+                </dl>
+              </section>
+
+              <section class="surface">
+                <header class="surface-head">
+                  <div>
+                    <span class="surface-tag">Organisation</span>
+                    <h2>Structure du projet</h2>
+                  </div>
+                  <button nz-button nzSize="small" type="button" (click)="tab.set('structure')">
+                    Voir la structure
+                  </button>
+                </header>
+                @if (dossier.structure.length) {
+                  <div class="structure-counts">
+                    <div>
+                      <strong>{{ structureCounts().axes }}</strong>
+                      <span>axe(s)</span>
+                    </div>
+                    <div>
+                      <strong>{{ structureCounts().components }}</strong>
+                      <span>composante(s)</span>
+                    </div>
+                    <div>
+                      <strong>{{ structureCounts().subcomponents }}</strong>
+                      <span>sous-composante(s)</span>
+                    </div>
+                  </div>
+                  <p class="muted">
+                    Budget alloué au premier niveau :
+                    {{
+                      structureAllocatedTotal(dossier.structure)
+                        | currency: dossier.currency : 'code' : '1.0-0' : 'fr'
+                    }}
+                    sur {{ dossier.budget | currency: dossier.currency : 'code' : '1.0-0' : 'fr' }}.
+                  </p>
+                } @else {
+                  <p class="empty-hint">Aucune structure n’est encore définie pour ce projet.</p>
+                }
+              </section>
+
+              @if (dossier.status !== 'archived' && connectedModules().length) {
+                <section class="surface">
+                  <header class="surface-head">
+                    <div>
+                      <span class="surface-tag">Suite</span>
+                      <h2>Poursuivre le travail</h2>
+                    </div>
+                  </header>
+                  <div class="module-links">
+                    @for (module of connectedModules(); track module.code) {
+                      <button type="button" (click)="openModule(module.code)">
+                        <small>{{ module.code }}</small>
+                        <strong>{{ module.name }}</strong>
+                        <span>→</span>
+                      </button>
+                    }
+                  </div>
+                </section>
+              }
+            </div>
           }
           @case ('structure') {
             <section class="surface">

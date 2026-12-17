@@ -4,10 +4,24 @@
     description="Dépenses validées par le coordinateur avant tout paiement ; écritures en partie double selon le référentiel SYCEBNL."
   >
     @if (canRequest() && view() === 'depenses') {
-      <a nz-button nzType="primary" routerLink="depenses/nouvelle">Nouvelle demande</a>
+      <a
+        nz-button
+        nzType="primary"
+        routerLink="."
+        [queryParams]="{ depense: newExpense }"
+        queryParamsHandling="merge"
+        >Nouvelle demande</a
+      >
     }
     @if (canWrite() && view() === 'ecritures') {
-      <a nz-button nzType="primary" routerLink="ecritures/nouvelle">Nouvelle écriture</a>
+      <a
+        nz-button
+        nzType="primary"
+        routerLink="."
+        [queryParams]="{ ecriture: newEntry }"
+        queryParamsHandling="merge"
+        >Nouvelle écriture</a
+      >
     }
   </binov-page-header>
 
@@ -26,13 +40,13 @@
 
   @switch (view()) {
     @case ('depenses') {
-      <binov-expenses-list />
+      <binov-expenses-list [version]="expensesVersion()" />
     }
     @case ('parametres') {
       <binov-finance-settings />
     }
     @case ('ecritures') {
-      <binov-entries-list />
+      <binov-entries-list [version]="entriesVersion()" />
     }
     @case ('balance') {
       <binov-trial-balance />
@@ -57,3 +71,48 @@
     }
   }
 </div>
+
+<!-- Écriture : saisie et consultation dans une modale, la liste reste derrière. -->
+<nz-modal
+  [nzVisible]="!!openEntry()"
+  [nzWidth]="1100"
+  [nzFooter]="null"
+  [nzMaskClosable]="false"
+  (nzOnCancel)="closeEntry()"
+>
+  <ng-container *nzModalContent>
+    @if (openEntry(); as entryId) {
+      <binov-entry-editor
+        [entryId]="entryId"
+        (closed)="closeEntry()"
+        (changed)="entriesVersion.set(entriesVersion() + 1)"
+      />
+    }
+  </ng-container>
+</nz-modal>
+
+<!-- Dépense : fiche (circuit, actions) ou formulaire de demande, dans une modale. -->
+<nz-modal
+  [nzVisible]="!!openExpense()"
+  [nzWidth]="expenseForm() ? 860 : 1180"
+  [nzFooter]="null"
+  [nzMaskClosable]="false"
+  (nzOnCancel)="closeExpense()"
+>
+  <ng-container *nzModalContent>
+    @if (openExpense(); as expenseId) {
+      @if (expenseForm()) {
+        <binov-expense-form
+          [expenseId]="expenseId"
+          (changed)="expensesVersion.set(expensesVersion() + 1)"
+          (cancelled)="cancelExpenseForm()"
+        />
+      } @else {
+        <binov-expense-detail
+          [expenseId]="expenseId"
+          (changed)="expensesVersion.set(expensesVersion() + 1)"
+        />
+      }
+    }
+  </ng-container>
+</nz-modal>

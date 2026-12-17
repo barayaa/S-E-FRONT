@@ -16,6 +16,10 @@ import { ExpensesApiService } from '../expenses-api.service';
 import { FinanceOpsApiService } from '../finance-ops-api.service';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzModalModule } from 'ng-zorro-antd/modal';
+import { EntryEditorComponent, NEW_ENTRY } from '../entry-editor/entry-editor.component';
+import { ExpenseDetailComponent } from '../expense-detail/expense-detail.component';
+import { ExpenseFormComponent, NEW_EXPENSE } from '../expense-form/expense-form.component';
 import { AuthSessionService } from '../../../../core/services/auth-session.service';
 import { ProjectStore } from '../../projects/project.store';
 import { PageHeaderComponent } from '../../../../shared/components/page-header/page-header.component';
@@ -124,7 +128,11 @@ const VIEWS: readonly {
   imports: [
     RouterLink,
     NzButtonModule,
+    NzModalModule,
     PageHeaderComponent,
+    EntryEditorComponent,
+    ExpenseDetailComponent,
+    ExpenseFormComponent,
     EntriesListComponent,
     ExpensesListComponent,
     FinanceSettingsComponent,
@@ -171,6 +179,44 @@ export class AccountingPageComponent {
     const value = this.query().get('vue');
     return this.views().some((item) => item.code === value) ? (value as View) : 'depenses';
   });
+
+  /** Écriture ouverte dans la modale (`?ecriture=<id>` ou `nouvelle`), sinon null. */
+  readonly openEntry = computed(() => this.query().get('ecriture'));
+  readonly newEntry = NEW_ENTRY;
+  /** Incrémenté à chaque modification dans la modale : la liste des écritures se recharge. */
+  readonly entriesVersion = signal(0);
+
+  /** Dépense ouverte (`?depense=<id>` ou `nouvelle`) ; `modifier=1` affiche le formulaire. */
+  readonly openExpense = computed(() => this.query().get('depense'));
+  readonly expenseForm = computed(
+    () => this.openExpense() === NEW_EXPENSE || this.query().get('modifier') === '1',
+  );
+  readonly newExpense = NEW_EXPENSE;
+  readonly expensesVersion = signal(0);
+
+  closeExpense(): void {
+    void this.router.navigate([], {
+      queryParams: { depense: null, modifier: null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  /** Annuler une modification revient à la fiche ; annuler une création ferme. */
+  cancelExpenseForm(): void {
+    if (this.openExpense() === NEW_EXPENSE) this.closeExpense();
+    else
+      void this.router.navigate([], {
+        queryParams: { modifier: null },
+        queryParamsHandling: 'merge',
+      });
+  }
+
+  closeEntry(): void {
+    void this.router.navigate([], {
+      queryParams: { ecriture: null },
+      queryParamsHandling: 'merge',
+    });
+  }
 
   constructor() {
     // Recompté à chaque changement d'onglet (une action vient peut-être d'être faite) et à

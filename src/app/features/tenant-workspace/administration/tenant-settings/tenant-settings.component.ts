@@ -6,7 +6,6 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { DisplayDatePipe } from '../../../../shared/pipes/display-date.pipe';
 import { RouterLink } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -20,7 +19,6 @@ import { TenantAdministrationStore } from '../tenant-administration.store';
   selector: 'binov-tenant-settings',
   standalone: true,
   imports: [
-    DisplayDatePipe,
     RouterLink,
     ReactiveFormsModule,
     NzButtonModule,

@@ -171,41 +171,11 @@
       <binov-list-tools [pager]="supplierPager" [(reversed)]="reversed" />
       @if (canManageSuppliers()) {
         <button nz-button nzType="primary" type="button" (click)="toggleSupplierForm()">
-          {{ showSupplierForm() ? 'Fermer' : 'Nouveau fournisseur' }}
+          Nouveau fournisseur
         </button>
       }
     </div>
   </div>
-
-  @if (showSupplierForm()) {
-    <form class="supplier-form" [formGroup]="supplier" (ngSubmit)="addSupplier()">
-      <label class="wide">
-        Raison sociale *
-        <input nz-input formControlName="name" placeholder="Ex. Semences du Sahel SARL" />
-        @if (supplier.controls.name.touched && supplier.controls.name.invalid) {
-          <small class="field-error">La raison sociale est obligatoire.</small>
-        }
-      </label>
-      <label>
-        NIF
-        <input nz-input formControlName="taxId" placeholder="Numéro d’identification fiscale" />
-      </label>
-      <label>
-        Téléphone
-        <input nz-input formControlName="phone" placeholder="Ex. +227 90 00 00 00" />
-      </label>
-      <label class="wide">
-        Adresse
-        <input nz-input formControlName="address" placeholder="Ville, quartier, rue" />
-      </label>
-      <div class="form-actions">
-        <button nz-button type="button" (click)="toggleSupplierForm()">Annuler</button>
-        <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
-          Ajouter le fournisseur
-        </button>
-      </div>
-    </form>
-  }
 
   <table class="ledger-table">
     <thead>
@@ -262,3 +232,45 @@
   </table>
   <binov-table-pager [pager]="supplierPager" />
 </section>
+
+<!-- Nouveau fournisseur (modale) ------------------------------------------------------------- -->
+<nz-modal
+  [nzVisible]="showSupplierForm()"
+  nzTitle="Nouveau fournisseur"
+  [nzFooter]="null"
+  [nzWidth]="560"
+  (nzOnCancel)="toggleSupplierForm()"
+>
+  <ng-container *nzModalContent>
+    <form class="supplier-form" [formGroup]="supplier" (ngSubmit)="addSupplier()">
+      @if (error()) {
+        <p class="notice-box is-error" role="alert">{{ error() }}</p>
+      }
+      <label class="wide">
+        Raison sociale *
+        <input nz-input formControlName="name" placeholder="Ex. Semences du Sahel SARL" />
+        @if (supplier.controls.name.touched && supplier.controls.name.invalid) {
+          <small class="field-error">La raison sociale est obligatoire.</small>
+        }
+      </label>
+      <label>
+        NIF
+        <input nz-input formControlName="taxId" placeholder="Numéro d’identification fiscale" />
+      </label>
+      <label>
+        Téléphone
+        <input nz-input formControlName="phone" placeholder="Ex. +227 90 00 00 00" />
+      </label>
+      <label class="wide">
+        Adresse
+        <input nz-input formControlName="address" placeholder="Ville, quartier, rue" />
+      </label>
+      <div class="form-actions">
+        <button nz-button type="button" (click)="toggleSupplierForm()">Annuler</button>
+        <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
+          Ajouter le fournisseur
+        </button>
+      </div>
+    </form>
+  </ng-container>
+</nz-modal>

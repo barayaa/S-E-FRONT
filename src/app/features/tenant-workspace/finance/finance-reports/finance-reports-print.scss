@@ -29,7 +29,7 @@
   }
   .fr-sheet .fr-table tfoot th,
   .fr-sheet .fr-table tfoot td {
-    background: #f1f1f1 !important;
+    background: var(--binov-gray-100) !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }

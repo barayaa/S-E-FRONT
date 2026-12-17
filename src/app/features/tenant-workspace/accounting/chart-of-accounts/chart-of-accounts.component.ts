@@ -12,18 +12,29 @@ import {
   JOURNAL_TYPES,
 } from '../accounting-api.model';
 import { AccountingApiService } from '../accounting-api.service';
+import { paginate } from '../../../../shared/table/paginate';
+import { PageSizeComponent } from '../../../../shared/table/page-size/page-size.component';
+import { TablePagerComponent } from '../../../../shared/table/table-pager/table-pager.component';
+
+/** Ce qu'affiche la partie droite : tous les comptes, une classe, ou les journaux. */
+type Selection = 'all' | number | 'journals';
 
 /**
- * Plan de comptes SYCEBNL de l'organisation et journaux. Les comptes du référentiel
+ * Plan de comptes SYCEBNL de l'organisation et journaux, en deux volets : les classes
+ * à gauche, les comptes de la classe choisie à droite (recherche, ajout, pagination). Les comptes du référentiel
  * s'installent en une fois ; l'organisation ajoute ses sous-comptes (ex. 6055 sous 605).
  */
 @Component({
   selector: 'binov-chart-of-accounts',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, NzButtonModule, NzInputModule],
+  imports: [ReactiveFormsModule, NzButtonModule, NzInputModule, PageSizeComponent, TablePagerComponent],
   templateUrl: './chart-of-accounts.component.html',
-  styleUrls: ['../../workspace-common.scss', '../accounting.scss'],
+  styleUrls: [
+    '../../workspace-common.scss',
+    '../accounting.scss',
+    './chart-of-accounts.component.scss',
+  ],
 })
 export class ChartOfAccountsComponent {
   private readonly api = inject(AccountingApiService);
@@ -45,13 +56,42 @@ export class ChartOfAccountsComponent {
     this.accounts().filter((account) => this.showInactive() || account.active),
   );
 
-  readonly groups = computed(() => {
-    const byClass = new Map<number, Account[]>();
-    for (const account of this.visible()) {
-      byClass.set(account.accountClass, [...(byClass.get(account.accountClass) ?? []), account]);
-    }
-    return [...byClass.entries()].sort(([a], [b]) => a - b);
+  readonly selection = signal<Selection>('all');
+  readonly query = signal('');
+  /** Ligne d'ajout d'un compte, repliée par défaut. */
+  readonly adding = signal(false);
+
+  /** Les neuf classes SYCEBNL avec leur nombre de comptes (affichés). */
+  readonly classList = computed(() =>
+    Object.entries(this.classes).map(([key, label]) => {
+      const number = Number(key);
+      const count = this.visible().filter((account) => account.accountClass === number).length;
+      return { number, label, count };
+    }),
+  );
+
+  readonly title = computed(() => {
+    const selection = this.selection();
+    return typeof selection === 'number'
+      ? `Classe ${selection} · ${this.classes[selection]}`
+      : 'Tous les comptes';
   });
+
+  /** Comptes de la sélection, filtrés par la recherche, triés par numéro. */
+  readonly rows = computed(() => {
+    const selection = this.selection();
+    const query = this.query().trim().toLowerCase();
+    return this.visible()
+      .filter((account) => typeof selection !== 'number' || account.accountClass === selection)
+      .filter(
+        (account) =>
+          !query || `${account.number} ${account.label}`.toLowerCase().includes(query),
+      )
+      .sort((a, b) => a.number.localeCompare(b.number));
+  });
+
+  readonly pager = paginate(() => this.rows());
+  readonly journalPager = paginate(() => this.journals());
 
   readonly form = new FormGroup({
     number: new FormControl('', {
@@ -86,6 +126,18 @@ export class ChartOfAccountsComponent {
     });
   }
 
+  choose(selection: Selection): void {
+    this.selection.set(selection);
+    this.adding.set(false);
+  }
+
+  /** Ouvre la ligne d'ajout, numéro amorcé par la classe affichée (ex. « 6 »). */
+  startAdd(): void {
+    const selection = this.selection();
+    this.form.reset({ number: typeof selection === 'number' ? String(selection) : '', label: '' });
+    this.adding.set(true);
+  }
+
   initialize(): void {
     this.run(this.api.initialize(), (result) => {
       const created = result as { accounts: number; journals: number };
@@ -100,6 +152,7 @@ export class ChartOfAccountsComponent {
     const { number, label } = this.form.getRawValue();
     this.run(this.api.createAccount(number, label), () => {
       this.form.reset();
+      this.adding.set(false);
       return `Le compte ${number} est créé.`;
     });
   }

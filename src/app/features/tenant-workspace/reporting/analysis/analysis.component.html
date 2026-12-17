@@ -8,7 +8,7 @@
     <div class="surface stat"><span>Chargement…</span></div>
   }
   @for (tile of tiles(); track tile.label) {
-    <div class="surface stat tile" [class]="'accent-' + tile.tone">
+    <div class="surface stat tile" [class]="'accent-' + tile.tone" [title]="tile.caption">
       <span>{{ tile.label }}</span>
       <strong>{{ tile.value }}</strong>
       @if (tile.rate !== null) {
@@ -26,120 +26,86 @@
   }
 </section>
 
-<div class="analysis-grid">
-  <!-- Répartition --------------------------------------------------------------------------- -->
-  <section class="surface panel">
-    <header class="panel-head">
-      <h2>Répartition</h2>
-      <select
-        aria-label="Axe de répartition"
-        [value]="dimension()"
-        (change)="chooseDimension($any($event.target).value)"
-      >
-        @for (code of dimensionCodes; track code) {
-          <option [value]="code">{{ dimensions[code] }}</option>
-        }
-      </select>
-    </header>
-    @if (bars().length) {
-      <ul class="bars">
-        @for (bar of bars(); track bar.key) {
-          <li>
-            <span class="bar-label" [title]="bar.label">{{ bar.label }}</span>
-            <span class="bar-track"><i [style.width.%]="bar.share"></i></span>
-            <span class="bar-value">
-              {{ barValue(bar) }}
-              <small>{{ formatNumber(bar.share) }} %</small>
-            </span>
-          </li>
-        }
-      </ul>
-    } @else {
-      <p class="muted">Aucune donnée pour cet axe dans le périmètre choisi.</p>
-    }
-  </section>
-
-  <!-- Dynamique ------------------------------------------------------------------------------ -->
-  @if (canTrend()) {
-    <section class="surface panel">
-      @if (trend(); as view) {
-        <binov-trend-chart [view]="view" />
-      } @else {
-        <header class="panel-head"><h2>Dynamique de réalisation</h2></header>
-        <p class="muted">
-          Pas encore de réalisations validées sur la période : la courbe apparaîtra avec les
-          premières activités terminées ou interventions validées.
-        </p>
+<!-- Détail : un seul panneau à onglets, qui défile à l'intérieur si besoin. -->
+<section class="surface analysis-panel">
+  <header class="panel-tabs">
+    <nav role="tablist" aria-label="Détail de l’analyse">
+      <button type="button" role="tab" [class.active]="section() === 'overview'" (click)="section.set('overview')">
+        Vue d’ensemble
+      </button>
+      @if (execution().length) {
+        <button type="button" role="tab" [class.active]="section() === 'budget'" (click)="section.set('budget')">
+          Budget par ligne <span class="tab-count">{{ execution().length }}</span>
+        </button>
       }
-    </section>
-  }
-</div>
+      @if (canIndicators()) {
+        <button type="button" role="tab" [class.active]="section() === 'indicators'" (click)="section.set('indicators')">
+          Indicateurs <span class="tab-count">{{ indicatorSummary().total }}</span>
+          @if (indicatorSummary().behind) {
+            <span class="tab-alert">{{ indicatorSummary().behind }} en retard</span>
+          }
+        </button>
+      }
+    </nav>
+    @if (canExport()) {
+      <button nz-button nzSize="small" [nzLoading]="exporting()" (click)="exportCsv()">
+        Exporter (CSV)
+      </button>
+    }
+  </header>
 
-<!-- Exécution budgétaire par ligne ---------------------------------------------------------- -->
-@if (execution().length) {
-  <section class="surface panel">
-    <header class="panel-head">
-      <div>
-        <h2>Exécution budgétaire par ligne</h2>
-        <p class="muted">
+  <div class="panel-body">
+    @switch (currentSection()) {
+      @case ('budget') {
+        <p class="summary muted">
           Payé {{ formatAmount(executionTotals().paid) }} sur
           {{ formatAmount(executionTotals().budget) }} budgétés ({{
             formatNumber(executionTotals().rate, 1)
           }}
           %) · engagé non payé {{ formatAmount(executionTotals().committed) }} · en attente de
-          validation
-          {{ formatAmount(executionTotals().pending) }}
+          validation {{ formatAmount(executionTotals().pending) }}
         </p>
-      </div>
-    </header>
-    <table class="exec-table">
-      <thead>
-        <tr>
-          <th>Ligne</th>
-          <th class="num">Budget</th>
-          <th class="num">Engagé non payé</th>
-          <th class="num">Payé</th>
-          <th class="num">Disponible</th>
-          <th class="rate-col">Consommation</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (line of execution(); track line.budgetLineId) {
-          <tr>
-            <td>
-              <span class="code">{{ line.code }}</span> {{ line.label }}
-            </td>
-            <td class="num">{{ formatNumber(line.budget) }}</td>
-            <td class="num">{{ formatNumber(line.committed) }}</td>
-            <td class="num">{{ formatNumber(line.paid) }}</td>
-            <td class="num" [class.late]="line.available < 0">
-              {{ formatNumber(line.available) }}
-            </td>
-            <td class="rate-col">
-              <span class="rate-bar" [class.over]="line.rate > 100">
-                <i [style.width.%]="line.rate > 100 ? 100 : line.rate"></i>
-              </span>
-              <small>{{ formatNumber(line.rate, 1) }} %</small>
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  </section>
-}
-
-<!-- Indicateurs ------------------------------------------------------------------------------- -->
-@if (canIndicators()) {
-  <section class="surface panel">
-    <header class="panel-head">
-      <div>
-        <h2>Atteinte des indicateurs</h2>
-        <p class="muted">
-          {{ indicatorSummary().measured }} mesuré(s) sur {{ indicatorSummary().total }} ·
-          <span class="good">{{ indicatorSummary().onTrack }} en bonne voie (≥ 80 %)</span> ·
-          <span class="late">{{ indicatorSummary().behind }} en retard (&lt; 50 %)</span>
-        </p>
-      </div>
+        <table class="exec-table">
+          <thead>
+            <tr>
+              <th>Ligne</th>
+              <th class="num">Budget</th>
+              <th class="num">Engagé non payé</th>
+              <th class="num">Payé</th>
+              <th class="num">Disponible</th>
+              <th class="rate-col">Consommation</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of execution(); track line.budgetLineId) {
+              <tr>
+                <td>
+                  <span class="code">{{ line.code }}</span> {{ line.label }}
+                </td>
+                <td class="num">{{ formatNumber(line.budget) }}</td>
+                <td class="num">{{ formatNumber(line.committed) }}</td>
+                <td class="num">{{ formatNumber(line.paid) }}</td>
+                <td class="num" [class.late]="line.available < 0">
+                  {{ formatNumber(line.available) }}
+                </td>
+                <td class="rate-col">
+                  <span class="rate-bar" [class.over]="line.rate > 100">
+                    <i [style.width.%]="line.rate > 100 ? 100 : line.rate"></i>
+                  </span>
+                  <small>{{ formatNumber(line.rate, 1) }} %</small>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+      @case ('indicators') {
+        <div class="section-bar">
+          <p class="muted">
+            {{ indicatorSummary().measured }} mesuré(s) sur {{ indicatorSummary().total }} ·
+            <span class="good">{{ indicatorSummary().onTrack }} en bonne voie (≥ 80 %)</span> ·
+            <span class="late">{{ indicatorSummary().behind }} en retard (&lt; 50 %)</span>
+          </p>
       <div class="chips" role="group" aria-label="Trier">
         <button
           type="button"
@@ -163,8 +129,7 @@
           Par code
         </button>
       </div>
-    </header>
-
+        </div>
     @if (sortedIndicators().length) {
       <div class="table-wrap">
         <binov-page-size [pager]="indicatorPager" />
@@ -205,13 +170,58 @@
     } @else {
       <p class="muted">Aucun indicateur dans le périmètre choisi.</p>
     }
+      }
+      @default {
+<div class="analysis-grid">
+  <!-- Répartition --------------------------------------------------------------------------- -->
+  <section class="panel">
+    <header class="panel-head">
+      <h2>Répartition</h2>
+      <select
+        aria-label="Axe de répartition"
+        [value]="dimension()"
+        (change)="chooseDimension($any($event.target).value)"
+      >
+        @for (code of dimensionCodes; track code) {
+          <option [value]="code">{{ dimensions[code] }}</option>
+        }
+      </select>
+    </header>
+    @if (bars().length) {
+      <ul class="bars">
+        @for (bar of bars(); track bar.key) {
+          <li>
+            <span class="bar-label" [title]="bar.label">{{ bar.label }}</span>
+            <span class="bar-track"><i [style.width.%]="bar.share"></i></span>
+            <span class="bar-value">
+              {{ barValue(bar) }}
+              <small>{{ formatNumber(bar.share) }} %</small>
+            </span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="muted">Aucune donnée pour cet axe dans le périmètre choisi.</p>
+    }
   </section>
-}
 
-@if (canExport()) {
-  <div class="export-line">
-    <button nz-button [nzLoading]="exporting()" (click)="exportCsv()">
-      ⬇ Exporter les chiffres (CSV)
-    </button>
+  <!-- Dynamique ------------------------------------------------------------------------------ -->
+  @if (canTrend()) {
+    <section class="panel">
+      @if (trend(); as view) {
+        <binov-trend-chart [view]="view" />
+      } @else {
+        <header class="panel-head"><h2>Dynamique de réalisation</h2></header>
+        <p class="muted">
+          Pas encore de réalisations validées sur la période : la courbe apparaîtra avec les
+          premières activités terminées ou interventions validées.
+        </p>
+      }
+    </section>
+  }
+</div>
+
+      }
+    }
   </div>
-}
+</section>

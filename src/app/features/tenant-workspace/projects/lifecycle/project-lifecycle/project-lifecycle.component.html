@@ -1,69 +1,70 @@
 <section class="lifecycle" [attr.data-status]="status()">
-  <!-- Fil des étapes ------------------------------------------------------------------- -->
-  <ol class="stepper" aria-label="Cycle de vie du projet">
-    @for (step of steps; track step.status; let index = $index) {
-      <li
-        [class.done]="index < currentIndex()"
-        [class.current]="index === currentIndex()"
-        [attr.aria-current]="index === currentIndex() ? 'step' : null"
-      >
-        <span class="dot">
-          @if (index < currentIndex()) {
-            ✓
-          } @else {
-            {{ index + 1 }}
-          }
-        </span>
-        <span class="label">
-          {{ step.label }}
-          @if (index === currentIndex() && suspended()) {
-            <em class="suspended">Suspendu</em>
-          }
-        </span>
-      </li>
-    }
-  </ol>
-
-  <!-- Ce qui est attendu et actions ---------------------------------------------------- -->
-  <div class="status-row">
-    <div class="guidance">
-      <strong>{{ guidance() }}</strong>
-      @if (lastChange(); as event) {
-        <small>
-          {{ eventLabel(event) }} le
-          {{ event.occurredAt | displayDate: store.context.dateFormat() + ' HH:mm' }}
-          @if (event.actorId && store.person(event.actorId) !== 'Non renseigné') {
-            par {{ store.person(event.actorId) }}
-          }
-          @if (event.comment) {
-            · « {{ event.comment }} »
-          }
-        </small>
+  <!-- Bandeau : fil des étapes, ce qui est attendu et actions, sur une ligne -------------- -->
+  <div class="band">
+    <ol class="stepper" aria-label="Cycle de vie du projet">
+      @for (step of steps; track step.status; let index = $index) {
+        <li
+          [class.done]="index < currentIndex()"
+          [class.current]="index === currentIndex()"
+          [attr.aria-current]="index === currentIndex() ? 'step' : null"
+        >
+          <span class="dot">
+            @if (index < currentIndex()) {
+              ✓
+            } @else {
+              {{ index + 1 }}
+            }
+          </span>
+          <span class="label">
+            {{ step.label }}
+            @if (index === currentIndex() && suspended()) {
+              <em class="suspended">Suspendu</em>
+            }
+          </span>
+        </li>
       }
-      @if (!actions().length && status() !== 'completed' && status() !== 'archived') {
-        <small class="no-action">
-          Aucune action de votre part à cette étape : elle revient à un autre profil.
-        </small>
-      }
-    </div>
+    </ol>
 
-    @if (actions().length) {
-      <div class="actions">
-        @for (action of actions(); track action.code) {
-          <button
-            nz-button
-            type="button"
-            [nzType]="action.tone === 'primary' ? 'primary' : 'default'"
-            [nzDanger]="action.tone === 'danger'"
-            [disabled]="blocked(action)"
-            [title]="blocked(action) ? 'Complétez le projet avant de le soumettre.' : ''"
-            (click)="open(action)"
-          >
-            {{ action.label }}
-          </button>
+    <div class="status-row">
+      <div class="guidance">
+        <strong>{{ guidance() }}</strong>
+        @if (lastChange(); as event) {
+          <small>
+            {{ eventLabel(event) }} le
+            {{ event.occurredAt | displayDate: store.context.dateFormat() + ' HH:mm' }}
+            @if (event.actorId && store.person(event.actorId) !== 'Non renseigné') {
+              par {{ store.person(event.actorId) }}
+            }
+            @if (event.comment) {
+              · « {{ event.comment }} »
+            }
+          </small>
+        }
+        @if (!actions().length && status() !== 'completed' && status() !== 'archived') {
+          <small class="no-action">
+            Aucune action de votre part à cette étape : elle revient à un autre profil.
+          </small>
         }
       </div>
-    }
+
+      @if (actions().length) {
+        <div class="actions">
+          @for (action of actions(); track action.code) {
+            <button
+              nz-button
+              type="button"
+              [nzType]="action.tone === 'primary' ? 'primary' : 'default'"
+              [nzDanger]="action.tone === 'danger'"
+              [disabled]="blocked(action)"
+              [title]="blocked(action) ? 'Complétez le projet avant de le soumettre.' : ''"
+              (click)="open(action)"
+            >
+              {{ action.label }}
+            </button>
+          }
+        </div>
+      }
+    </div>
   </div>
 
   <!-- Liste de contrôle avant soumission ---------------------------------------------- -->

@@ -9,7 +9,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 16px;
-  border-top: 3px solid #cbd5e1;
+  border-top: 3px solid var(--binov-gray-300);
   color: inherit;
   transition: box-shadow 0.2s ease;
 
@@ -18,16 +18,16 @@
   }
 
   &[data-status='DRAFT'] {
-    border-top-color: #1f5fd6;
+    border-top-color: var(--binov-blue-600);
   }
 
   &[data-status='SUBMITTED'],
   &[data-status='APPROVED'] {
-    border-top-color: #d97706;
+    border-top-color: var(--binov-amber-600);
   }
 
   &[data-status='PUBLISHED'] {
-    border-top-color: #16a34a;
+    border-top-color: var(--binov-green-600);
   }
 
   header {
@@ -38,15 +38,15 @@
 
   h3 {
     margin: 0;
-    font-size: 15.5px;
+    font-size: 15px;
     font-weight: 700;
-    color: #0f1f38;
+    color: var(--binov-gray-900);
   }
 
   .meta {
     margin: 0;
-    font-size: 12.5px;
-    color: #64748b;
+    font-size: 12px;
+    color: var(--binov-gray-600);
   }
 }
 
@@ -55,7 +55,7 @@
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: #1f5fd6;
+  color: var(--binov-blue-600);
 }
 
 .mini-steps {
@@ -69,10 +69,10 @@
   li {
     height: 5px;
     border-radius: 999px;
-    background: #e2e8f0;
+    background: var(--binov-gray-200);
 
     &.reached {
-      background: #1f5fd6;
+      background: var(--binov-blue-600);
     }
   }
 }
@@ -81,9 +81,9 @@
   margin: 0;
   padding: 6px 10px;
   border-radius: 8px;
-  background: #fef2f2;
+  background: var(--binov-red-50);
   font-size: 12px;
-  color: #991b1b;
+  color: var(--binov-red-800);
 }
 
 .recos {
@@ -104,13 +104,13 @@
     margin-bottom: 6px;
     font-size: 12px;
     font-weight: 650;
-    color: #475569;
+    color: var(--binov-gray-700);
   }
 
   label {
     gap: 2px !important;
     padding: 10px 12px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--binov-gray-200);
     border-radius: 10px;
     cursor: pointer;
 
@@ -119,19 +119,19 @@
     }
 
     strong {
-      font-size: 13.5px;
-      color: #0f1f38;
+      font-size: 13px;
+      color: var(--binov-gray-900);
     }
 
     small {
       font-weight: 400;
-      color: #64748b;
+      color: var(--binov-gray-600);
     }
 
     &:has(input:checked) {
-      border-color: #1f5fd6;
-      background: #eff6ff;
-      box-shadow: 0 0 0 1px #1f5fd6;
+      border-color: var(--binov-blue-600);
+      background: var(--binov-blue-50);
+      box-shadow: 0 0 0 1px var(--binov-blue-600);
     }
   }
 }

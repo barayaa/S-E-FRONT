@@ -1,4 +1,7 @@
 import { DateBoundsDirective } from '../../../../../shared/directives/date-bounds.directive';
+import { paginate } from '../../../../../shared/table/paginate';
+import { PageSizeComponent } from '../../../../../shared/table/page-size/page-size.component';
+import { TablePagerComponent } from '../../../../../shared/table/table-pager/table-pager.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,7 +15,7 @@ import {
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
-import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { ApiError } from '../../../../../core/models/api-response';
 import { DisplayDatePipe } from '../../../../../shared/pipes/display-date.pipe';
 import type { PortfolioRecord } from '../../project.model';
@@ -24,6 +27,13 @@ import {
   type ActivityInput,
 } from '../project-details.model';
 import { ProjectDetailsService } from '../project-details.service';
+
+/** Ligne du tableau : l'activité et la sous-composante qui la porte. */
+interface ActivityRow {
+  readonly groupId: string;
+  readonly groupTitle: string;
+  readonly activity: Activity;
+}
 
 interface ActivityGroup {
   readonly id: string;
@@ -44,10 +54,11 @@ interface ActivityGroup {
     ReactiveFormsModule,
     NzButtonModule,
     NzInputModule,
-    CurrencyPipe,
     DecimalPipe,
     DisplayDatePipe,
     ActivityMilestonesComponent,
+    PageSizeComponent,
+    TablePagerComponent,
   ],
   templateUrl: './project-activities-tab.component.html',
   styleUrls: ['../project-tab.scss', './project-activities-tab.scss'],
@@ -94,6 +105,19 @@ export class ProjectActivitiesTabComponent {
       }))
       .filter((group) => group.activities.length),
   );
+
+  /** Activités à plat, dans l'ordre de la structure, pour le tableau paginé. */
+  readonly rows = computed<readonly ActivityRow[]>(() =>
+    this.groups().flatMap((group) =>
+      group.activities.map((activity) => ({
+        groupId: group.id,
+        groupTitle: group.title,
+        activity,
+      })),
+    ),
+  );
+
+  readonly pager = paginate(() => this.rows());
 
   readonly form = new FormGroup({
     subcomponentId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -286,6 +310,12 @@ export class ProjectActivitiesTabComponent {
 
   toggleMilestones(activity: Activity): void {
     this.expandedId.set(this.expandedId() === activity.id ? null : activity.id);
+  }
+
+  /** Vrai pour la première ligne d'une sous-composante sur la page affichée. */
+  startsGroup(index: number): boolean {
+    const rows = this.pager.items();
+    return index === 0 || rows[index - 1]?.groupId !== rows[index]?.groupId;
   }
 
   isOpen(activity: Activity): boolean {

@@ -7,6 +7,7 @@ import {
   computed,
   effect,
   inject,
+  input,
   signal,
   untracked,
 } from '@angular/core';
@@ -41,6 +42,9 @@ export class EntriesListComponent {
   private readonly router = inject(Router);
 
   readonly amount = amount;
+
+  /** Change quand une écriture est modifiée dans la modale : déclenche un rechargement. */
+  readonly version = input(0);
 
   readonly journals = signal<readonly Journal[]>([]);
   readonly entries = signal<readonly Entry[]>([]);
@@ -78,6 +82,7 @@ export class EntriesListComponent {
     });
 
     effect(() => {
+      this.version();
       const filter = {
         journalId: this.journalId(),
         status: this.status(),
@@ -90,6 +95,7 @@ export class EntriesListComponent {
     });
 
     effect(() => {
+      this.version();
       const range = { from: this.from(), to: this.to() };
       untracked(() => this.loadCounts(range.from, range.to));
     });
@@ -109,6 +115,11 @@ export class EntriesListComponent {
   showDrafts(): void {
     this.page.set(0);
     this.status.set('DRAFT');
+  }
+
+  clearStatus(): void {
+    this.page.set(0);
+    this.status.set('');
   }
 
   private load(filter: Parameters<AccountingApiService['entries']>[0]): void {
@@ -137,6 +148,9 @@ export class EntriesListComponent {
   }
 
   open(entry: Entry): void {
-    void this.router.navigate(['/tenant-workspace/modules/M11/ecritures', entry.id]);
+    void this.router.navigate([], {
+      queryParams: { ecriture: entry.id },
+      queryParamsHandling: 'merge',
+    });
   }
 }

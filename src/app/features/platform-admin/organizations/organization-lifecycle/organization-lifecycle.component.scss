@@ -23,7 +23,7 @@
   h2 {
     font-size: 17px;
     font-weight: 600;
-    color: #344f70;
+    color: var(--binov-gray-700);
   }
 }
 .lifecycle-state dl {
@@ -33,12 +33,12 @@
     justify-content: space-between;
     align-items: center;
     gap: 18px;
-    border-bottom: 1px solid #edf0f5;
+    border-bottom: 1px solid var(--binov-gray-100);
     padding: 16px 0;
   }
   dt {
     font-size: 12px;
-    color: #8091a7;
+    color: var(--binov-gray-400);
   }
   dd {
     margin: 0;
@@ -46,27 +46,27 @@
 }
 .last-decision {
   padding: 20px 0;
-  border-bottom: 1px solid #edf0f5;
+  border-bottom: 1px solid var(--binov-gray-100);
   > span {
     font-size: 11px;
-    color: #93a0b2;
+    color: var(--binov-gray-400);
   }
   p {
     font-size: 13px;
     line-height: 1.8;
-    color: #5f7591;
+    color: var(--binov-gray-600);
     margin: 8px 0;
   }
   small {
     font-size: 11px;
-    color: #99a5b7;
+    color: var(--binov-gray-400);
   }
 }
 .retention-note {
   display: flex;
   gap: 10px;
   margin-top: 22px;
-  color: #91a4bc;
+  color: var(--binov-gray-400);
   p {
     font-size: 11px;
     line-height: 1.9;
@@ -82,10 +82,10 @@
   h2 {
     font-size: 18px;
     font-weight: 550;
-    color: #425e7e;
+    color: var(--binov-gray-700);
   }
   > p {
-    color: #8093ab;
+    color: var(--binov-gray-400);
     font-size: 13px;
     line-height: 1.9;
     margin: 15px 0 23px;
@@ -93,10 +93,10 @@
 }
 .commercial-tools {
   margin-top: 30px;
-  border-top: 1px solid #e4eaf2;
+  border-top: 1px solid var(--binov-gray-100);
   padding-top: 22px;
   h3 {
-    color: #5d7798;
+    color: var(--binov-gray-600);
     font-size: 13px;
     font-weight: 550;
     margin-bottom: 16px;
@@ -110,7 +110,7 @@
     padding: 10px 0;
   }
   binov-icon {
-    color: #9aabc0;
+    color: var(--binov-gray-400);
   }
 }
 .blockers {
@@ -118,12 +118,12 @@
   margin: 20px 0;
   font-size: 12px;
   line-height: 1.9;
-  color: #ad725e;
+  color: var(--binov-amber-500);
 }
 .restore-note {
   display: block;
   font-size: 11px;
-  color: #96a3b5;
+  color: var(--binov-gray-400);
   margin-top: 15px;
   line-height: 1.8;
 }
@@ -136,12 +136,12 @@
   h2 {
     font-size: 16px;
     font-weight: 550;
-    color: #657489;
+    color: var(--binov-gray-600);
   }
   p {
     font-size: 12px;
     line-height: 1.9;
-    color: #96a1af;
+    color: var(--binov-gray-400);
     margin-top: 10px;
   }
 }
@@ -155,15 +155,15 @@
 }
 .confirmation {
   margin-top: 25px;
-  border-color: #bdcfe7;
+  border-color: var(--binov-gray-300);
   .impact {
     font-size: 13px;
     line-height: 1.9;
-    color: #7d8fa7;
+    color: var(--binov-gray-400);
     margin: 0 0 24px;
   }
   &.archive-confirmation {
-    border-color: #d6c2b6;
+    border-color: var(--binov-gray-300);
   }
 }
 .field {
@@ -171,7 +171,7 @@
   max-width: 680px;
   label {
     display: block;
-    color: #5a7290;
+    color: var(--binov-gray-600);
     font-size: 12px;
     font-weight: 500;
     margin-bottom: 8px;
@@ -184,7 +184,7 @@
     display: block;
     margin-top: 8px;
     font-size: 11px;
-    color: #9aa8b9;
+    color: var(--binov-gray-400);
   }
 }
 .form-actions {
@@ -192,7 +192,7 @@
   justify-content: flex-end;
   gap: 12px;
   flex-wrap: wrap;
-  border-top: 1px solid #edf0f5;
+  border-top: 1px solid var(--binov-gray-100);
   padding-top: 22px;
 }
 .success,
@@ -204,15 +204,15 @@
   border-radius: 6px;
 }
 .success {
-  color: #5a886f;
-  background: #f0f7f2;
+  color: var(--binov-green-600);
+  background: var(--binov-gray-50);
   display: flex;
   align-items: center;
   gap: 10px;
 }
 .error {
-  color: #ac6557;
-  background: #fff6f3;
+  color: var(--binov-red-600);
+  background: var(--binov-amber-50);
 }
 .decision-history {
   margin-top: 26px;
@@ -226,14 +226,14 @@
     justify-content: space-between;
     gap: 22px;
     padding: 18px 0;
-    border-top: 1px solid #edf0f5;
-    color: #92a1b5;
+    border-top: 1px solid var(--binov-gray-100);
+    color: var(--binov-gray-400);
     font-size: 12px;
   }
   h3 {
     font-size: 13px;
     font-weight: 550;
-    color: #617b9b;
+    color: var(--binov-gray-600);
   }
   p {
     margin: 7px 0;
@@ -242,7 +242,7 @@
   small,
   time {
     font-size: 11px;
-    color: #9eacbd;
+    color: var(--binov-gray-400);
   }
   time {
     white-space: nowrap;

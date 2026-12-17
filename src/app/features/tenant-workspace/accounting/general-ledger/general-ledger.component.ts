@@ -62,7 +62,10 @@ export class GeneralLedgerComponent {
   }
 
   open(movement: LedgerMovement): void {
-    void this.router.navigate(['/tenant-workspace/modules/M11/ecritures', movement.entryId]);
+    void this.router.navigate([], {
+      queryParams: { ecriture: movement.entryId },
+      queryParamsHandling: 'merge',
+    });
   }
 
   /** Solde lisible : « 1 200 D » (débiteur) ou « 300 C » (créditeur). */

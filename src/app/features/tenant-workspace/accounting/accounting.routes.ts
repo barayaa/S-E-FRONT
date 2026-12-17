@@ -1,4 +1,5 @@
-import type { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, type Routes } from '@angular/router';
 
 export const ACCOUNTING_ROUTES: Routes = [
   {
@@ -9,36 +10,29 @@ export const ACCOUNTING_ROUTES: Routes = [
         (module) => module.AccountingPageComponent,
       ),
   },
-  {
-    path: 'depenses/nouvelle',
-    data: { breadcrumb: 'Nouvelle demande' },
-    loadComponent: () =>
-      import('./expense-form/expense-form.component').then((module) => module.ExpenseFormComponent),
-  },
+  // Les dépenses s'ouvrent en modale sur la page (`?depense=<id>`, `&modifier=1` pour le
+  // formulaire) ; ces adresses restent valides pour les liens déjà partagés.
   {
     path: 'depenses/:id/modifier',
-    data: { breadcrumb: 'Modifier la demande' },
-    loadComponent: () =>
-      import('./expense-form/expense-form.component').then((module) => module.ExpenseFormComponent),
+    redirectTo: ({ params }) =>
+      inject(Router).createUrlTree(['/tenant-workspace/modules/M11'], {
+        queryParams: { vue: 'depenses', depense: params['id'], modifier: 1 },
+      }),
   },
   {
     path: 'depenses/:id',
-    data: { breadcrumb: 'Dépense' },
-    loadComponent: () =>
-      import('./expense-detail/expense-detail.component').then(
-        (module) => module.ExpenseDetailComponent,
-      ),
+    redirectTo: ({ params }) =>
+      inject(Router).createUrlTree(['/tenant-workspace/modules/M11'], {
+        queryParams: { vue: 'depenses', depense: params['id'] },
+      }),
   },
-  {
-    path: 'ecritures/nouvelle',
-    data: { breadcrumb: 'Nouvelle écriture' },
-    loadComponent: () =>
-      import('./entry-editor/entry-editor.component').then((module) => module.EntryEditorComponent),
-  },
+  // Les écritures s'ouvrent en modale sur la page (`?vue=ecritures&ecriture=<id>`) ; ces
+  // adresses restent valides pour les liens déjà partagés.
   {
     path: 'ecritures/:id',
-    data: { breadcrumb: 'Écriture' },
-    loadComponent: () =>
-      import('./entry-editor/entry-editor.component').then((module) => module.EntryEditorComponent),
+    redirectTo: ({ params }) =>
+      inject(Router).createUrlTree(['/tenant-workspace/modules/M11'], {
+        queryParams: { vue: 'ecritures', ecriture: params['id'] },
+      }),
   },
 ];

@@ -162,100 +162,145 @@
   @if (loading()) {
     <p class="empty">Chargement des activités…</p>
   } @else {
-    @for (group of groups(); track group.id) {
-      <h3 class="group-title">{{ group.title }}</h3>
-      @for (activity of group.activities; track activity.id) {
-        <article class="activity" [class.closed]="!isOpen(activity)">
-          <div class="activity-main">
-            <div>
-              <small>{{ activity.code || '—' }}</small>
-              <strong>{{ activity.name }}</strong>
-              <p class="meta">
-                @if (activity.startDate || activity.endDate) {
-                  {{ activity.startDate | displayDate: store.context.dateFormat() }} →
-                  {{ activity.endDate | displayDate: store.context.dateFormat() }}
-                } @else {
-                  Dates non planifiées
-                }
-                @if (activity.plannedBudgetAmount) {
-                  ·
-                  {{
-                    activity.plannedBudgetAmount
-                      | currency
-                        : activity.plannedBudgetCurrency || project().currency
-                        : 'code'
-                        : '1.0-0'
-                        : 'fr'
-                  }}
-                }
-              </p>
-              @if (activity.quantity) {
-                <p class="validated">
-                  Validé : {{ activity.validatedQuantity ?? 0 | number: '1.0-2' : 'fr' }} sur
-                  {{ activity.quantity | number: '1.0-2' : 'fr' }} {{ activity.unit }}
-                  @if (activity.completionRate !== null) {
-                    ({{ activity.completionRate | number: '1.0-0' : 'fr' }} %)
+    @if (rows().length) {
+      <binov-page-size [pager]="pager" />
+      <div class="table-wrap">
+        <table class="activity-table">
+          <thead>
+            <tr>
+              <th class="col-code">Code</th>
+              <th>Activité</th>
+              <th>Période</th>
+              <th class="num">Budget</th>
+              <th class="col-progress">Avancement validé</th>
+              <th>Statut</th>
+              <th class="col-actions"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of pager.items(); track row.activity.id; let index = $index) {
+              @let activity = row.activity;
+              @if (startsGroup(index)) {
+                <tr class="group-row">
+                  <td colspan="7">{{ row.groupTitle }}</td>
+                </tr>
+              }
+              <tr [class.closed]="!isOpen(activity)">
+                <td class="col-code">{{ activity.code || '—' }}</td>
+                <td>
+                  <strong>{{ activity.name }}</strong>
+                  @if (activity.blocked) {
+                    <small class="blocked">Bloquée : {{ activity.blockedReason }}</small>
                   }
-                </p>
-                @if (isOpen(activity) && missingQuantity(activity) > 0) {
-                  <p class="hint">
-                    Clôture possible quand la quantité prévue sera validée en suivi d’exécution
-                    (reste {{ missingQuantity(activity) | number: '1.0-2' : 'fr' }}
-                    {{ activity.unit }}).
-                  </p>
-                }
+                  @if (activity.cancelledReason) {
+                    <small>Annulée : {{ activity.cancelledReason }}</small>
+                  }
+                </td>
+                <td class="nowrap">
+                  @if (activity.startDate || activity.endDate) {
+                    {{ activity.startDate | displayDate: store.context.dateFormat() }} →
+                    {{ activity.endDate | displayDate: store.context.dateFormat() }}
+                  } @else {
+                    <span class="muted">Non planifiée</span>
+                  }
+                </td>
+                <td class="num">
+                  @if (activity.plannedBudgetAmount) {
+                    {{ activity.plannedBudgetAmount | number: '1.0-0' : 'fr' }}
+                  } @else {
+                    —
+                  }
+                </td>
+                <td class="col-progress">
+                  @if (activity.quantity) {
+                    <div class="progress">
+                      <span class="bar">
+                        <span [style.width.%]="activity.completionRate ?? 0"></span>
+                      </span>
+                      <b>{{ activity.completionRate ?? 0 | number: '1.0-0' : 'fr' }} %</b>
+                    </div>
+                    <small>
+                      {{ activity.validatedQuantity ?? 0 | number: '1.0-2' : 'fr' }} /
+                      {{ activity.quantity | number: '1.0-2' : 'fr' }} {{ activity.unit }}
+                    </small>
+                  } @else {
+                    <span class="muted">—</span>
+                  }
+                </td>
+                <td>
+                  <span class="status" [attr.data-status]="activity.status">
+                    {{ statusLabels[activity.status] }}
+                  </span>
+                </td>
+                <td class="col-actions">
+                  <button
+                    nz-button
+                    nzType="link"
+                    nzSize="small"
+                    type="button"
+                    (click)="toggleMilestones(activity)"
+                  >
+                    {{ expandedId() === activity.id ? 'Masquer' : 'Jalons' }}
+                  </button>
+                  @if (canEdit() && isOpen(activity)) {
+                    <button
+                      nz-button
+                      nzType="link"
+                      nzSize="small"
+                      type="button"
+                      (click)="openEdit(activity)"
+                    >
+                      Modifier
+                    </button>
+                    <button
+                      nz-button
+                      nzType="link"
+                      nzSize="small"
+                      type="button"
+                      [disabled]="missingQuantity(activity) > 0"
+                      [title]="
+                        missingQuantity(activity) > 0
+                          ? 'Possible quand la quantité prévue sera validée (reste ' +
+                            (missingQuantity(activity) | number: '1.0-2' : 'fr') +
+                            ' ' +
+                            (activity.unit || '') +
+                            ').'
+                          : ''
+                      "
+                      (click)="complete(activity)"
+                    >
+                      Terminer
+                    </button>
+                    <button
+                      nz-button
+                      nzType="link"
+                      nzSize="small"
+                      nzDanger
+                      type="button"
+                      (click)="cancelActivity(activity)"
+                    >
+                      Annuler
+                    </button>
+                  }
+                </td>
+              </tr>
+              @if (expandedId() === activity.id) {
+                <tr class="milestones-row">
+                  <td colspan="7">
+                    <binov-activity-milestones
+                      [activityId]="activity.id"
+                      [canEdit]="canEdit() && isOpen(activity)"
+                    />
+                  </td>
+                </tr>
               }
-              @if (activity.blocked) {
-                <p class="blocked">Bloquée : {{ activity.blockedReason }}</p>
-              }
-              @if (activity.cancelledReason) {
-                <p>Annulée : {{ activity.cancelledReason }}</p>
-              }
-            </div>
-            <span class="status" [attr.data-status]="activity.status">
-              {{ statusLabels[activity.status] }}
-            </span>
-          </div>
-          <div class="row-actions">
-            <button nz-button nzType="link" type="button" (click)="toggleMilestones(activity)">
-              {{ expandedId() === activity.id ? 'Masquer les jalons' : 'Jalons' }}
-            </button>
-            @if (canEdit() && isOpen(activity)) {
-              <button nz-button nzType="link" type="button" (click)="openEdit(activity)">
-                Modifier
-              </button>
-              <button
-                nz-button
-                nzType="link"
-                type="button"
-                [disabled]="missingQuantity(activity) > 0"
-                (click)="complete(activity)"
-              >
-                Terminer
-              </button>
-              <button
-                nz-button
-                nzType="link"
-                nzDanger
-                type="button"
-                (click)="cancelActivity(activity)"
-              >
-                Annuler l’activité
-              </button>
             }
-          </div>
-          @if (expandedId() === activity.id) {
-            <binov-activity-milestones
-              [activityId]="activity.id"
-              [canEdit]="canEdit() && isOpen(activity)"
-            />
-          }
-        </article>
-      }
-    } @empty {
-      @if (subcomponents().length) {
-        <p class="empty">Aucune activité pour le moment.</p>
-      }
+          </tbody>
+        </table>
+      </div>
+      <binov-table-pager [pager]="pager" />
+    } @else if (subcomponents().length) {
+      <p class="empty">Aucune activité pour le moment.</p>
     }
   }
 </section>

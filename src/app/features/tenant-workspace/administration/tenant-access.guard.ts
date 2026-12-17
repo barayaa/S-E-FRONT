@@ -58,5 +58,6 @@ export interface UnsavedTenantEditor {
 }
 
 export const tenantUnsavedGuard: CanDeactivateFn<UnsavedTenantEditor> = (component) =>
-  !component.hasUnsavedChanges() ||
+  // `?.` : un composant qui n'implémente pas la méthode ne bloque pas la navigation.
+  !component?.hasUnsavedChanges?.() ||
   globalThis.confirm('Quitter cette page sans enregistrer les modifications ?');

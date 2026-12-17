@@ -1,0 +1,53 @@
+// Palette unique de l'application. Les composants n'écrivent plus de couleur en
+// dur : ils utilisent ces variables (tools/normalize-styles.py y ramène les codes
+// hexadécimaux). Pour changer une teinte partout, on la change ici.
+
+:root {
+  // Gris ardoise : textes, bordures, fonds.
+  --binov-gray-900: #0f1f38; // titres, texte fort
+  --binov-gray-800: #334155; // texte courant
+  --binov-gray-700: #475569; // texte secondaire
+  --binov-gray-600: #64748b; // libellés, légendes
+  --binov-gray-400: #94a3b8; // texte discret, icônes
+  --binov-gray-300: #cbd5e1; // bordure appuyée
+  --binov-gray-200: #e2e8f0; // bordure
+  --binov-gray-100: #edf1f6; // séparateur
+  --binov-gray-50: #f1f5f9; // fond atténué
+  --binov-gray-25: #f8fafc; // fond très léger, survol
+
+  // Bleu (couleur principale).
+  --binov-blue-50: #eff4ff; // fond sélectionné
+  --binov-blue-100: #dbe6fb;
+  --binov-blue-200: #c7d7f5; // bordure sélectionnée
+  --binov-blue-600: #1f5fd6; // action principale, liens
+  --binov-blue-800: #1846a3; // survol / texte sur fond bleu
+
+  // Statuts.
+  --binov-red-50: #fef2f2;
+  --binov-red-100: #fee2e2;
+  --binov-red-200: #fecaca;
+  --binov-red-600: #dc2626;
+  --binov-red-700: #b91c1c;
+  --binov-red-800: #991b1b;
+
+  --binov-green-50: #f0fdf4;
+  --binov-green-100: #dcfce7;
+  --binov-green-200: #bbf7d0;
+  --binov-green-600: #16a34a;
+  --binov-green-700: #15803d;
+  --binov-green-800: #166534;
+
+  --binov-amber-50: #fffbeb;
+  --binov-amber-100: #fef3c7;
+  --binov-amber-200: #fde68a;
+  --binov-amber-500: #f59e0b;
+  --binov-amber-600: #d97706;
+  --binov-amber-700: #b45309;
+  --binov-amber-800: #92400e;
+
+  // Rayons : 4 (petits éléments), 6 (champs, boutons), 8 (blocs), 10 (cartes).
+  --binov-radius-sm: 4px;
+  --binov-radius-md: 6px;
+  --binov-radius-lg: 8px;
+  --binov-radius-xl: 10px;
+}

@@ -1,14 +1,22 @@
 import { localToday } from '../../../../shared/utils/local-date';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
-import { forkJoin, type Observable } from 'rxjs';
+import { forkJoin, of, type Observable } from 'rxjs';
 import { ApiError } from '../../../../core/models/api-response';
 import { TenantWorkspaceContext } from '../../../../core/services/tenant-workspace-context';
-import { PageHeaderComponent } from '../../../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge.component';
 import { DisplayDatePipe } from '../../../../shared/pipes/display-date.pipe';
 import type { Account, Entry, EntryInput, Journal } from '../accounting-api.model';
@@ -23,12 +31,16 @@ type LineForm = FormGroup<{
   projectId: FormControl<string>;
 }>;
 
-const BASE = '/tenant-workspace/modules/M11';
+/** Valeur du paramètre `ecriture` pour une saisie nouvelle. */
+export const NEW_ENTRY = 'nouvelle';
 
 /**
- * Saisie, modification et consultation d'une écriture. Un brouillon reste modifiable ;
- * une écriture validée est en lecture seule et ne s'annule que par extourne. Les boutons
- * suivent `availableActions`, calculé par le serveur pour l'utilisateur courant.
+ * Saisie, modification et consultation d'une écriture, affichée dans une modale par la page
+ * Finances. Un brouillon reste modifiable ; une écriture validée est en lecture seule et ne
+ * s'annule que par extourne. Les boutons suivent `availableActions`, calculé par le serveur.
+ *
+ * L'écriture ouverte est portée par l'adresse (`?ecriture=<id>`) : passer d'une écriture à
+ * son extourne, ou d'une saisie à son brouillon enregistré, ne fait que changer ce paramètre.
  */
 @Component({
   selector: 'binov-entry-editor',
@@ -36,10 +48,8 @@ const BASE = '/tenant-workspace/modules/M11';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule,
-    RouterLink,
     NzButtonModule,
     NzInputModule,
-    PageHeaderComponent,
     DisplayDatePipe,
     StatusBadgeComponent,
   ],
@@ -49,16 +59,18 @@ const BASE = '/tenant-workspace/modules/M11';
 export class EntryEditorComponent {
   readonly context = inject(TenantWorkspaceContext);
   private readonly api = inject(AccountingApiService);
-  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
   readonly amount = amount;
-  readonly base = BASE;
 
-  private readonly params = toSignal(this.route.paramMap, {
-    initialValue: this.route.snapshot.paramMap,
-  });
-  readonly id = computed(() => this.params().get('id'));
+  /** Identifiant de l'écriture, ou NEW_ENTRY pour une saisie. */
+  readonly entryId = input.required<string>();
+  /** Fermeture demandée (brouillon supprimé). */
+  readonly closed = output<void>();
+  /** Une écriture a été créée, modifiée, validée ou extournée : la liste doit se recharger. */
+  readonly changed = output<void>();
+
+  readonly id = computed(() => (this.entryId() === NEW_ENTRY ? null : this.entryId()));
 
   readonly accounts = signal<readonly Account[]>([]);
   readonly journals = signal<readonly Journal[]>([]);
@@ -101,7 +113,10 @@ export class EntryEditorComponent {
 
   constructor() {
     this.form.controls.lines.valueChanges.subscribe(() => this.refreshTotals());
-    this.load();
+    effect(() => {
+      const id = this.id();
+      untracked(() => this.load(id));
+    });
   }
 
   get lines(): FormArray<LineForm> {
@@ -110,12 +125,21 @@ export class EntryEditorComponent {
 
   // Chargement ---------------------------------------------------------------------------
 
-  private load(): void {
-    forkJoin({ accounts: this.api.accounts(), journals: this.api.journals() }).subscribe({
+  /** Charge comptes et journaux une fois, puis l'écriture demandée. */
+  private load(id: string | null): void {
+    this.loading.set(true);
+    this.error.set('');
+    this.success.set('');
+    this.entry.set(null);
+
+    const lists$ = this.journals().length
+      ? of({ accounts: this.accounts(), journals: this.journals() })
+      : forkJoin({ accounts: this.api.accounts(), journals: this.api.journals() });
+
+    lists$.subscribe({
       next: ({ accounts, journals }) => {
         this.accounts.set(accounts);
         this.journals.set(journals);
-        const id = this.id();
         if (id) {
           this.loadEntry(id);
         } else {
@@ -253,7 +277,7 @@ export class EntryEditorComponent {
     const request$ = entry ? this.api.updateEntry(entry.id, input) : this.api.createEntry(input);
 
     this.run(request$, 'Le brouillon est enregistré.', (saved) => {
-      if (!entry) void this.router.navigate([BASE, 'ecritures', saved.id], { replaceUrl: true });
+      if (!entry) this.show(saved.id, true);
     });
   }
 
@@ -269,7 +293,11 @@ export class EntryEditorComponent {
 
     this.busy.set(true);
     this.api.deleteEntry(entry.id).subscribe({
-      next: () => void this.router.navigate([BASE]),
+      next: () => {
+        this.busy.set(false);
+        this.changed.emit();
+        this.closed.emit();
+      },
       error: (error: unknown) => {
         this.busy.set(false);
         this.error.set(ApiError.from(error).message);
@@ -288,10 +316,17 @@ export class EntryEditorComponent {
     this.run(
       this.api.reverseEntry(entry.id, this.reverseDate()),
       'L’extourne est validée.',
-      (reversal) => {
-        void this.router.navigate([BASE, 'ecritures', reversal.id]);
-      },
+      (reversal) => this.show(reversal.id),
     );
+  }
+
+  /** Affiche une autre écriture dans la même modale (extourne, écriture d'origine). */
+  show(id: string, replaceUrl = false): void {
+    void this.router.navigate([], {
+      queryParams: { ecriture: id },
+      queryParamsHandling: 'merge',
+      replaceUrl,
+    });
   }
 
   can(action: 'POST' | 'DELETE' | 'REVERSE'): boolean {
@@ -314,6 +349,7 @@ export class EntryEditorComponent {
         this.entry.set(entry);
         this.resetForm(entry);
         this.success.set(message);
+        this.changed.emit();
         done?.(entry);
       },
       error: (error: unknown) => {

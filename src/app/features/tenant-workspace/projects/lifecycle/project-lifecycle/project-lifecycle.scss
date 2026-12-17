@@ -5,144 +5,154 @@
 .lifecycle {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  margin-top: 22px;
-  padding-top: 20px;
-  border-top: 1px solid #eef2f7;
+  gap: 10px;
+  margin-top: 16px;
 }
 
-// Fil des étapes ---------------------------------------------------------------------
+// Bandeau unique : étapes à gauche, message au centre, actions à droite.
+.band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--binov-gray-25);
+}
+
+[data-status='on_hold'] .band {
+  background: var(--binov-amber-50);
+}
+
+[data-status='completed'] .band {
+  background: var(--binov-green-50);
+}
+
+// Fil des étapes, compact : pastille et libellé côte à côte -----------------------------
 
 .stepper {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 0;
   margin: 0;
   padding: 0;
   list-style: none;
 
   li {
-    position: relative;
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: 8px;
-    text-align: center;
+    gap: 6px;
 
     // Trait de liaison vers l'étape suivante.
     &:not(:last-child)::after {
       content: '';
-      position: absolute;
-      top: 15px;
-      left: calc(50% + 20px);
-      right: calc(-50% + 20px);
-      height: 3px;
+      width: 22px;
+      height: 2px;
+      margin: 0 8px 0 4px;
       border-radius: 2px;
-      background: #e2e8f0;
+      background: var(--binov-gray-200);
     }
 
     &.done::after {
-      background: #16a34a;
+      background: var(--binov-green-600);
     }
   }
 
   .dot {
     display: grid;
+    flex: none;
     place-items: center;
-    width: 32px;
-    height: 32px;
-    border: 2px solid #e2e8f0;
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--binov-gray-200);
     border-radius: 50%;
     background: #fff;
-    font-size: 13px;
+    font-size: 11px;
     font-weight: 700;
-    color: #94a3b8;
+    color: var(--binov-gray-400);
   }
 
   .label {
-    font-size: 12.5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
     font-weight: 600;
-    color: #94a3b8;
+    white-space: nowrap;
+    color: var(--binov-gray-400);
   }
 
   .done {
     .dot {
-      border-color: #16a34a;
-      background: #16a34a;
+      border-color: var(--binov-green-600);
+      background: var(--binov-green-600);
       color: #fff;
     }
 
     .label {
-      color: #166534;
+      color: var(--binov-green-800);
     }
   }
 
   .current {
     .dot {
-      border-color: #1f5fd6;
-      background: #1f5fd6;
+      border-color: var(--binov-blue-600);
+      background: var(--binov-blue-600);
       color: #fff;
-      box-shadow: 0 0 0 5px #dbe7fd;
+      box-shadow: 0 0 0 4px var(--binov-blue-100);
     }
 
     .label {
-      color: #0f1f38;
+      color: var(--binov-gray-900);
     }
   }
 }
 
 .suspended {
-  display: block;
-  margin-top: 3px;
   padding: 1px 8px;
   border-radius: 999px;
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--binov-amber-100);
+  color: var(--binov-amber-800);
   font-size: 11px;
   font-style: normal;
 }
 
 [data-status='on_hold'] .current .dot {
-  border-color: #e08a0b;
-  background: #e08a0b;
-  box-shadow: 0 0 0 5px #fdf0d5;
+  border-color: var(--binov-amber-600);
+  background: var(--binov-amber-600);
+  box-shadow: 0 0 0 4px var(--binov-amber-100);
 }
 
 // Message et actions ---------------------------------------------------------------------
 
 .status-row {
   display: flex;
+  flex: 1 1 420px;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 14px;
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: #f5f8ff;
-}
-
-[data-status='on_hold'] .status-row {
-  background: #fffbeb;
-}
-
-[data-status='completed'] .status-row {
-  background: #f0fdf4;
+  gap: 12px;
+  min-width: 0;
+  padding-left: 20px;
+  border-left: 1px solid var(--binov-gray-200);
 }
 
 .guidance {
-  flex: 1 1 320px;
+  flex: 1 1 260px;
   min-width: 0;
 
   strong {
     display: block;
-    font-size: 13.5px;
-    color: #0f1f38;
+    font-size: 13px;
+    color: var(--binov-gray-900);
   }
 
   small {
     display: block;
-    margin-top: 3px;
+    margin-top: 2px;
     font-size: 12px;
-    color: #64748b;
+    color: var(--binov-gray-600);
   }
 }
 
@@ -168,9 +178,9 @@
     gap: 6px;
     padding: 5px 12px 5px 6px;
     border-radius: 999px;
-    background: #fef2f2;
-    color: #991b1b;
-    font-size: 12.5px;
+    background: var(--binov-red-50);
+    color: var(--binov-red-800);
+    font-size: 12px;
     font-weight: 600;
 
     > span:first-child {
@@ -179,17 +189,17 @@
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      background: #dc2626;
+      background: var(--binov-red-600);
       color: #fff;
       font-size: 11px;
     }
 
     &.ok {
-      background: #f0fdf4;
-      color: #166534;
+      background: var(--binov-green-50);
+      color: var(--binov-green-800);
 
       > span:first-child {
-        background: #16a34a;
+        background: var(--binov-green-600);
       }
     }
   }
@@ -214,7 +224,7 @@
   gap: 14px;
   width: min(480px, calc(100vw - 32px));
   padding: 24px;
-  border-radius: 16px;
+  border-radius: 10px;
   background: #fff;
   box-shadow: 0 30px 60px -20px rgb(15 31 56 / 45%);
   transform: translate(-50%, -50%);
@@ -226,7 +236,7 @@
 
   p {
     margin: 0;
-    color: #526178;
+    color: var(--binov-gray-700);
   }
 
   label {
@@ -235,7 +245,7 @@
     gap: 6px;
     font-size: 12px;
     font-weight: 650;
-    color: #475569;
+    color: var(--binov-gray-700);
   }
 }
 
@@ -264,5 +274,5 @@
   display: block;
   margin-top: 4px;
   font-style: italic;
-  color: #64748b;
+  color: var(--binov-gray-600);
 }

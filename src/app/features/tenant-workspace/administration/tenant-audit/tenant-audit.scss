@@ -1,13 +1,13 @@
 .failure td {
-  background: #fffafa;
+  background: var(--binov-gray-25);
 }
 
 .failure-reason {
-  color: #b91c1c;
+  color: var(--binov-red-700);
 }
 
 summary {
-  color: #2a63b3;
+  color: var(--binov-blue-600);
   cursor: pointer;
 }
 
@@ -23,7 +23,7 @@ pre {
   max-height: 260px;
   overflow: auto;
   padding: 10px;
-  background: #f7f9fc;
+  background: var(--binov-gray-25);
   font-size: 11px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;

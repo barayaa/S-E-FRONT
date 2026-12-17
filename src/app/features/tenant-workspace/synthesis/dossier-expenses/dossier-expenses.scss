@@ -33,7 +33,7 @@ tbody tr {
   cursor: pointer;
 
   &:hover td {
-    background: #f8fbff;
+    background: var(--binov-gray-25);
   }
 }
 
@@ -43,5 +43,5 @@ tbody tr {
 }
 
 .act {
-  color: #1846a3;
+  color: var(--binov-blue-800);
 }

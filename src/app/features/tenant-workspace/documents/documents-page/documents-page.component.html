@@ -11,22 +11,6 @@
     }
   </binov-page-header>
 
-  <!-- Périmètre ---------------------------------------------------------------------------- -->
-  <section class="surface picker">
-    <label for="document-scope">Afficher</label>
-    <select id="document-scope" [value]="scope()" (change)="chooseScope($event)">
-      <option value="" [selected]="!scope()">Toute la bibliothèque de l’organisation</option>
-      @for (item of context.projects(); track item.id) {
-        <option [value]="item.id" [selected]="item.id === scope()">
-          {{ item.code }} · {{ item.name }}
-        </option>
-      }
-    </select>
-    @if (!canSensitive()) {
-      <small class="muted">Les documents confidentiels ne vous sont pas affichés.</small>
-    }
-  </section>
-
   @if (error() && !selected()) {
     <p class="notice-box is-error" role="alert">{{ error() }}</p>
   }
@@ -65,33 +49,175 @@
     </button>
   </section>
 
-  <!-- Zone de dépôt ------------------------------------------------------------------------------ -->
-  @if (canCreate()) {
-    <label
-      class="dropzone"
-      [class.over]="dragging()"
-      (dragover)="onDragOver($event)"
-      (dragleave)="onDragLeave($event)"
-      (drop)="onDrop($event)"
-    >
-      <input type="file" multiple [accept]="accept" (change)="onPick($event)" hidden />
-      <span class="drop-icon" aria-hidden="true">⇪</span>
-      <strong>Glissez vos fichiers ici</strong>
-      <span>ou <u>parcourez votre ordinateur</u> · PDF, images, Word, Excel, CSV · 20 Mo max</span>
-    </label>
-  }
+  <!-- Liste : filtres en haut, lignes qui défilent dans le cadre, pagination en bas.
+       On peut déposer des fichiers directement sur la liste. -->
+  <section
+    class="surface surface--flush library"
+    [class.over]="dragging()"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)"
+  >
+    <div class="list-toolbar">
+      <select
+        class="scope"
+        aria-label="Périmètre"
+        [value]="scope()"
+        (change)="chooseScope($event)"
+      >
+        <option value="" [selected]="!scope()">Toute l’organisation</option>
+        @for (item of context.projects(); track item.id) {
+          <option [value]="item.id" [selected]="item.id === scope()">
+            {{ item.code }} · {{ item.name }}
+          </option>
+        }
+      </select>
+      <select
+        aria-label="Filtrer par confidentialité"
+        [value]="confidentialityFilter()"
+        (change)="confidentialityFilter.set($any($event.target).value)"
+      >
+        <option value="">Toute confidentialité</option>
+        @for (code of confidentialityCodes; track code) {
+          <option [value]="code" [selected]="code === confidentialityFilter()">
+            {{ confidentialities[code].label }}
+          </option>
+        }
+      </select>
+      <input
+        nz-input
+        class="search"
+        aria-label="Rechercher un document"
+        placeholder="Rechercher un titre ou un fichier…"
+        [formControl]="search"
+      />
+      @if (filtering()) {
+        <button type="button" class="reset" (click)="resetFilters()">Effacer les filtres</button>
+      }
+      <binov-page-size [pager]="pager" [inline]="true" />
+    </div>
 
-  <!-- File d'envoi ------------------------------------------------------------------------------ -->
-  @if (queue().length) {
-    <section class="surface queue">
-      <header class="surface-head">
-        <div>
-          <span class="surface-tag">Envoi</span>
-          <h2>{{ queue().length }} fichier(s) à classer</h2>
-          <p>Vérifiez les titres, puis choisissez où les ranger.</p>
-        </div>
-      </header>
+    @if (categoryCounts().length) {
+      <div class="chips" role="group" aria-label="Filtrer par catégorie">
+        <button type="button" [class.active]="!categoryFilter()" (click)="categoryFilter.set('')">
+          Tout <span>{{ visible().length }}</span>
+        </button>
+        @for (category of categoryCounts(); track category.name) {
+          <button
+            type="button"
+            [class.active]="categoryFilter() === category.name"
+            (click)="categoryFilter.set(categoryFilter() === category.name ? '' : category.name)"
+          >
+            {{ category.name }} <span>{{ category.count }}</span>
+          </button>
+        }
+      </div>
+    }
 
+    @if (dragging()) {
+      <div class="drop-overlay" aria-hidden="true">Déposez les fichiers pour les ajouter</div>
+    }
+
+    <div class="list-body">
+    @if (rows().length) {
+      <ul class="doc-list">
+        @for (document of pager.items(); track document.id) {
+          <li [attr.data-status]="document.status">
+            <button type="button" class="doc-row" (click)="open(document)">
+              <span class="file-badge" [attr.data-family]="familyOf(document.fileName)">
+                {{ document.fileName.split('.').pop() }}
+              </span>
+              <span class="doc-main">
+                <strong>{{ document.title }}</strong>
+                <small>
+                  {{ document.fileName }} · {{ formatSize(document.sizeBytes) }}
+                  @if ((document.currentVersionNumber ?? 1) > 1) {
+                    · v{{ document.currentVersionNumber }}
+                  }
+                  @if (!scope()) {
+                    · {{ projectName(document.projectId) }}
+                  }
+                </small>
+              </span>
+              <span class="doc-tags">
+                @if (document.category) {
+                  <span class="tag">{{ document.category }}</span>
+                }
+                <span class="conf" [attr.data-conf]="document.confidentiality">
+                  {{ confidentialities[document.confidentiality].label }}
+                </span>
+                @if (document.status !== 'ACTIVE') {
+                  <span class="doc-status" [attr.data-status]="document.status">
+                    {{ statuses[document.status] }}
+                  </span>
+                }
+              </span>
+              <span class="doc-date">{{ document.updatedAt | date: 'dd/MM/yyyy' }}</span>
+            </button>
+            @if (document.status === 'ACTIVE') {
+              <span class="doc-actions">
+                @if (canPreview(document)) {
+                  <button nz-button nzSize="small" (click)="view(document)">Aperçu</button>
+                }
+                <button nz-button nzSize="small" (click)="download(document)">Télécharger</button>
+              </span>
+            }
+          </li>
+        }
+      </ul>
+    } @else if (loading()) {
+      <p class="empty-hint">Chargement de la bibliothèque…</p>
+    } @else if (filtering()) {
+      <div class="empty-hint">
+        <p>Aucun document ne correspond à ces filtres.</p>
+        <button nz-button nzSize="small" (click)="resetFilters()">Effacer les filtres</button>
+      </div>
+    } @else {
+      <div class="empty-state">
+        <span class="empty-icon"><binov-icon name="files" /></span>
+        <h2>Aucun document ici</h2>
+        <p>
+          Déposez les conventions de financement, rapports, comptes rendus et photos : ils seront
+          versionnés et accessibles à toute l’équipe autorisée.
+        </p>
+      </div>
+    }
+    </div>
+
+    <footer class="list-footer">
+      <small class="muted">
+        @if (canCreate()) {
+          Glissez des fichiers sur la liste pour les ajouter.
+        }
+        @if (!canSensitive()) {
+          Les documents confidentiels ne vous sont pas affichés.
+        }
+      </small>
+      <binov-table-pager [pager]="pager" />
+    </footer>
+  </section>
+</div>
+
+<!-- File d'envoi : panneau latéral, la liste reste visible derrière. -->
+@if (queue().length) {
+  <div class="backdrop" (click)="closeQueue()"></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="queue-title">
+    <header class="drawer-head">
+      <div>
+        <h2 id="queue-title">{{ queue().length }} fichier(s) à classer</h2>
+        <small class="muted">Vérifiez les titres, puis choisissez où les ranger.</small>
+      </div>
+      <button
+        type="button"
+        class="close"
+        aria-label="Fermer"
+        [disabled]="uploading()"
+        (click)="closeQueue()"
+      >
+        ×
+      </button>
+    </header>
+    <div class="drawer-body queue">
       <div class="queue-settings">
         <label>
           Projet
@@ -200,113 +326,9 @@
           Envoyer {{ pendingCount() }} fichier(s)
         </button>
       </div>
-    </section>
-  }
-
-  <!-- Liste ----------------------------------------------------------------------------------- -->
-  <section class="surface surface--flush">
-    <div class="list-toolbar">
-      <div class="chips" role="group" aria-label="Filtrer par catégorie">
-        <button type="button" [class.active]="!categoryFilter()" (click)="categoryFilter.set('')">
-          Tout <span>{{ visible().length }}</span>
-        </button>
-        @for (category of categoryCounts(); track category.name) {
-          <button
-            type="button"
-            [class.active]="categoryFilter() === category.name"
-            (click)="categoryFilter.set(categoryFilter() === category.name ? '' : category.name)"
-          >
-            {{ category.name }} <span>{{ category.count }}</span>
-          </button>
-        }
-      </div>
-      <div class="toolbar-right">
-        <select
-          aria-label="Filtrer par confidentialité"
-          [value]="confidentialityFilter()"
-          (change)="confidentialityFilter.set($any($event.target).value)"
-        >
-          <option value="">Toute confidentialité</option>
-          @for (code of confidentialityCodes; track code) {
-            <option [value]="code" [selected]="code === confidentialityFilter()">
-              {{ confidentialities[code].label }}
-            </option>
-          }
-        </select>
-        <input
-          nz-input
-          aria-label="Rechercher un document"
-          placeholder="Rechercher un titre ou un fichier…"
-          [formControl]="search"
-        />
-      </div>
     </div>
-
-    @if (rows().length) {
-      <ul class="doc-list">
-        @for (document of rows(); track document.id) {
-          <li [attr.data-status]="document.status">
-            <button type="button" class="doc-row" (click)="open(document)">
-              <span class="file-badge" [attr.data-family]="familyOf(document.fileName)">
-                {{ document.fileName.split('.').pop() }}
-              </span>
-              <span class="doc-main">
-                <strong>{{ document.title }}</strong>
-                <small>
-                  {{ document.fileName }} · {{ formatSize(document.sizeBytes) }}
-                  @if ((document.currentVersionNumber ?? 1) > 1) {
-                    · v{{ document.currentVersionNumber }}
-                  }
-                  @if (!scope()) {
-                    · {{ projectName(document.projectId) }}
-                  }
-                </small>
-              </span>
-              <span class="doc-tags">
-                @if (document.category) {
-                  <span class="tag">{{ document.category }}</span>
-                }
-                <span class="conf" [attr.data-conf]="document.confidentiality">
-                  {{ confidentialities[document.confidentiality].label }}
-                </span>
-                @if (document.status !== 'ACTIVE') {
-                  <span class="doc-status" [attr.data-status]="document.status">
-                    {{ statuses[document.status] }}
-                  </span>
-                }
-              </span>
-              <span class="doc-date">{{ document.updatedAt | date: 'dd/MM/yyyy' }}</span>
-            </button>
-            @if (document.status === 'ACTIVE') {
-              <span class="doc-actions">
-                @if (canPreview(document)) {
-                  <button nz-button nzSize="small" (click)="view(document)">Aperçu</button>
-                }
-                <button nz-button nzSize="small" (click)="download(document)">Télécharger</button>
-              </span>
-            }
-          </li>
-        }
-      </ul>
-    } @else if (loading()) {
-      <p class="empty-hint">Chargement de la bibliothèque…</p>
-    } @else if (filtering()) {
-      <div class="empty-hint">
-        <p>Aucun document ne correspond à ces filtres.</p>
-        <button nz-button nzSize="small" (click)="resetFilters()">Effacer les filtres</button>
-      </div>
-    } @else {
-      <div class="empty-state">
-        <span class="empty-icon"><binov-icon name="files" /></span>
-        <h2>Aucun document ici</h2>
-        <p>
-          Déposez les conventions de financement, rapports, comptes rendus et photos : ils seront
-          versionnés et accessibles à toute l’équipe autorisée.
-        </p>
-      </div>
-    }
-  </section>
-</div>
+  </aside>
+}
 
 <!-- Fiche document --------------------------------------------------------------------------------- -->
 @if (selected(); as document) {

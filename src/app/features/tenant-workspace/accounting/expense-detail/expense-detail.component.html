@@ -1,17 +1,14 @@
-<div class="page-stack">
-  <a class="back" [routerLink]="base">← Dépenses</a>
-
+<div class="page-stack modal-content">
   @if (expense(); as current) {
-    <binov-page-header
-      [title]="current.reference + ' · ' + current.object"
-      [description]="kinds[current.kind] + ' — ' + statuses[current.status]"
-    >
+    <header class="modal-head">
+      <div>
+        <h2>{{ current.reference }} · {{ current.object }}</h2>
+        <p>{{ kinds[current.kind] }} — {{ statuses[current.status] }}</p>
+      </div>
       @if (canEdit()) {
-        <a nz-button [routerLink]="[base, 'depenses', current.id, 'modifier']"
-          >Modifier la demande</a
-        >
+        <button nz-button (click)="edit()">Modifier la demande</button>
       }
-    </binov-page-header>
+    </header>
 
     @if (error()) {
       <p class="notice-box is-error" role="alert">{{ error() }}</p>

@@ -1,274 +1,175 @@
-<div class="page-stack">
-  <a class="back" [routerLink]="base">← Dépenses</a>
-  <binov-page-header
-    [title]="
-      existing() ? 'Modifier la demande ' + existing()!.reference : 'Nouvelle demande de dépense'
-    "
-    description="Le brouillon se soumet ensuite ; chaque étape est faite par une autre personne, jusqu’à la validation du coordinateur."
-  />
+<div class="modal-content ef">
+  <header class="modal-head">
+    <div>
+      <h2>
+        {{ existing() ? 'Modifier la demande ' + existing()!.reference : 'Nouvelle demande de dépense' }}
+      </h2>
+      <p>Enregistrée en brouillon, puis soumise : le coordinateur approuve, le comptable paie.</p>
+    </div>
+  </header>
 
   @if (error()) {
     <p class="notice-box is-error" role="alert">{{ error() }}</p>
   }
 
-  <form class="ef-layout" [formGroup]="form" (ngSubmit)="save()" novalidate>
-    <div class="ef-main">
-      <!-- 1. Type ------------------------------------------------------------------------- -->
-      <section class="ef-card">
-        <h3><span>1</span> Type de dépense</h3>
-        <div class="ef-kinds" role="radiogroup" aria-label="Type de dépense">
-          @for (item of kindCards; track item.code) {
-            <label class="ef-kind" [class.on]="kind() === item.code" [class.locked]="!!existing()">
-              <input type="radio" formControlName="kind" [value]="item.code" />
-              <strong>{{ item.title }}</strong>
-              <small>{{ item.text }}</small>
-            </label>
-          }
-        </div>
-      </section>
-
-      <!-- 2. Imputation ------------------------------------------------------------------- -->
-      <section class="ef-card">
-        <h3><span>2</span> Sur quel budget</h3>
-        <div class="ef-grid">
-          <label>
-            Projet *
-            <select formControlName="projectId">
-              <option value="">Choisir un projet</option>
-              @for (project of context.projects(); track project.id) {
-                <option [value]="project.id">{{ project.code }} · {{ project.name }}</option>
-              }
-            </select>
-          </label>
-          <label class="ef-span2">
-            Ligne budgétaire *
-            <select formControlName="budgetLineId">
-              <option value="">Choisir une ligne</option>
-              @for (line of lines(); track line.budgetLineId) {
-                <option [value]="line.budgetLineId">
-                  {{ line.code }} · {{ line.label }} — reste {{ amount(line.available) }}
-                </option>
-              }
-            </select>
-          </label>
-          <label class="ef-full">
-            Activité financée{{ kind() === 'PETTY' ? ' (facultatif)' : ' *' }}
-            <select formControlName="activityId">
-              <option value="">
-                {{ kind() === 'PETTY' ? 'Aucune : frais de fonctionnement' : 'Choisir l’activité' }}
-              </option>
-              @for (activity of activities(); track activity.id) {
-                <option [value]="activity.id">
-                  {{ activity.code ? activity.code + ' · ' : '' }}{{ activity.name }}
-                </option>
-              }
-            </select>
-            <small>
-              {{
-                kind() === 'PETTY'
-                  ? 'Carburant, photocopies… peuvent rester sur la seule ligne budgétaire.'
-                  : 'Permet de connaître le coût réel de chaque activité.'
-              }}
-            </small>
-          </label>
-        </div>
-      </section>
-
-      <!-- 3. La dépense ------------------------------------------------------------------- -->
-      <section class="ef-card">
-        <h3><span>3</span> {{ kind() === 'ADVANCE' ? 'La mission' : 'Ce qui est acheté' }}</h3>
-        <div class="ef-grid">
-          <label class="ef-span2">
-            Objet *
-            <input
-              nz-input
-              formControlName="object"
-              [placeholder]="
-                kind() === 'ADVANCE'
-                  ? 'Ex. Mission de supervision des CSI de Madarounfa, 3 jours'
-                  : 'Ex. 400 cartons d’ATPE (Plumpy’Nut)'
-              "
-            />
-          </label>
-          <label>
-            Montant estimé *
-            <span class="ef-money">
-              <input
-                nz-input
-                type="number"
-                min="1"
-                formControlName="estimatedAmount"
-                placeholder="0"
-              />
-              <em>{{ selectedLine()?.currency ?? 'XOF' }}</em>
-            </span>
-            @if (kind() === 'PETTY' && settings(); as rules) {
-              <small>Plafond : {{ amount(rules.pettyExpenseCeiling) }}</small>
-            }
-          </label>
-          <label class="ef-full">
-            Pourquoi cette dépense
-            <textarea
-              nz-input
-              rows="2"
-              formControlName="justification"
-              placeholder="Le besoin, en une ou deux phrases. Ex. rupture d’ATPE prévue dans 3 CSI fin janvier."
-            ></textarea>
-          </label>
-        </div>
-      </section>
-
-      <!-- 4. Fournisseur et devis (achat) ------------------------------------------------- -->
-      @if (kind() === 'PURCHASE_ORDER') {
-        <section class="ef-card">
-          <h3><span>4</span> Fournisseur et devis</h3>
-
-          @if (selectedSupplier(); as chosen) {
-            <div class="ef-supplier chosen">
-              <span class="ef-avatar">{{ initials(chosen.name) }}</span>
-              <div>
-                <strong>{{ chosen.name }}</strong>
-                <small>{{ supplierLine(chosen) }}</small>
-              </div>
-              <button type="button" class="text-link" (click)="chooseSupplier('')">Changer</button>
-            </div>
-          } @else {
-            <div class="ef-search">
-              <input
-                nz-input
-                type="search"
-                placeholder="Rechercher un fournisseur (nom, NIF, téléphone)"
-                [value]="supplierQuery()"
-                (input)="supplierQuery.set($any($event.target).value)"
-              />
-            </div>
-            <ul class="ef-suppliers">
-              @for (supplier of filteredSuppliers(); track supplier.id) {
-                <li>
-                  <button type="button" class="ef-supplier" (click)="chooseSupplier(supplier.id)">
-                    <span class="ef-avatar">{{ initials(supplier.name) }}</span>
-                    <div>
-                      <strong>{{ supplier.name }}</strong>
-                      <small>{{ supplierLine(supplier) }}</small>
-                    </div>
-                    <span class="ef-pick">Choisir</span>
-                  </button>
-                </li>
-              } @empty {
-                <li class="ef-none">Aucun fournisseur ne correspond.</li>
-              }
-            </ul>
-
-            @if (canAddSupplier()) {
-              @if (addingSupplier()) {
-                <div class="ef-new-supplier">
-                  <input nz-input placeholder="Nom *" #name />
-                  <input nz-input placeholder="NIF" #nif />
-                  <input nz-input placeholder="Téléphone" #phone />
-                  <input nz-input placeholder="Adresse" #address />
-                  <div>
-                    <button nz-button type="button" (click)="addingSupplier.set(false)">
-                      Annuler
-                    </button>
-                    <button
-                      nz-button
-                      nzType="primary"
-                      type="button"
-                      (click)="createSupplier(name.value, nif.value, phone.value, address.value)"
-                    >
-                      Ajouter et choisir
-                    </button>
-                  </div>
-                </div>
-              } @else {
-                <button type="button" class="ef-add" (click)="addingSupplier.set(true)">
-                  + Nouveau fournisseur
-                </button>
-              }
-            } @else {
-              <p class="ef-help">Fournisseur absent ? Le comptable peut l’ajouter.</p>
-            }
-          }
-
-          @if (projectId()) {
-            <div class="ef-quotes">
-              <binov-evidence-field
-                label="Devis du fournisseur *"
-                relatedType="EXPENSE_QUOTE"
-                [projectId]="projectId()"
-                [(ids)]="quotes"
-              />
-            </div>
-          }
-        </section>
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <!-- Type : sélecteur segmenté sur une ligne (explication au survol) -->
+    <div class="ef-kinds" role="radiogroup" aria-label="Type de dépense">
+      @for (item of kindCards; track item.code) {
+        <label
+          class="ef-kind"
+          [class.on]="kind() === item.code"
+          [class.locked]="!!existing()"
+          [title]="item.text"
+        >
+          <input type="radio" formControlName="kind" [value]="item.code" />
+          {{ item.title }}
+        </label>
       }
-
-      <div class="ef-actions">
-        <a nz-button [routerLink]="base">Annuler</a>
-        <button nz-button nzType="primary" type="submit" [nzLoading]="saving()">
-          Enregistrer le brouillon
-        </button>
-      </div>
     </div>
 
-    <!-- Récapitulatif ----------------------------------------------------------------------- -->
-    <aside class="ef-summary" aria-label="Récapitulatif">
-      <span class="ef-eyebrow">Récapitulatif</span>
-      <strong class="ef-sum-title">{{ values().object || 'Nouvelle demande' }}</strong>
-      <span class="ef-sum-kind">{{ kindTitle() }}</span>
+    <!-- Grille de 4 colonnes : chaque champ occupe 1, 2 ou 4 cases -->
+    <div class="ef-grid">
+      <label class="span-2">
+        Projet *
+        <select formControlName="projectId">
+          <option value="">Choisir un projet</option>
+          @for (project of context.projects(); track project.id) {
+            <option [value]="project.id">{{ project.code }} · {{ project.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="span-2">
+        Ligne budgétaire *
+        <select formControlName="budgetLineId">
+          <option value="">Choisir une ligne</option>
+          @for (line of lines(); track line.budgetLineId) {
+            <option [value]="line.budgetLineId">
+              {{ line.code }} · {{ line.label }} — reste {{ amount(line.available) }}
+            </option>
+          }
+        </select>
+      </label>
 
-      <div class="ef-sum-amount">
-        <small>Montant demandé</small>
-        <b>{{ amount(values().estimatedAmount ?? 0) }}</b>
-        <span>{{ selectedLine()?.currency ?? 'XOF' }}</span>
-      </div>
+      <label class="span-2">
+        Activité financée{{ kind() === 'PETTY' ? '' : ' *' }}
+        <select formControlName="activityId">
+          <option value="">
+            {{ kind() === 'PETTY' ? 'Aucune (frais de fonctionnement)' : 'Choisir l’activité' }}
+          </option>
+          @for (activity of activities(); track activity.id) {
+            <option [value]="activity.id">
+              {{ activity.code ? activity.code + ' · ' : '' }}{{ activity.name }}
+            </option>
+          }
+        </select>
+      </label>
+      <label class="span-2">
+        Montant estimé *
+        <span class="ef-money">
+          <input nz-input type="number" min="1" formControlName="estimatedAmount" placeholder="0" />
+          <em>{{ selectedLine()?.currency ?? 'XOF' }}</em>
+        </span>
+      </label>
 
-      @if (selectedLine(); as line) {
-        <div class="ef-budget">
-          <div class="ef-budget-head">
-            <span>{{ line.code }} · {{ line.label }}</span>
-            <b>{{ amount(line.budget) }}</b>
-          </div>
-          <div class="ef-bar" [class.over]="afterRequest()! < 0">
-            <i class="used" [style.width.%]="share(line.budget - line.available)"></i>
-            <i class="this" [style.width.%]="share(values().estimatedAmount ?? 0)"></i>
-          </div>
-          <dl>
-            <div>
-              <dt><i class="used"></i>Déjà engagé ou payé</dt>
-              <dd>{{ amount(line.budget - line.available) }}</dd>
-            </div>
-            <div>
-              <dt><i class="this"></i>Cette demande</dt>
-              <dd>{{ amount(values().estimatedAmount ?? 0) }}</dd>
-            </div>
-            <div class="ef-after" [class.neg]="afterRequest()! < 0">
-              <dt>Reste après</dt>
-              <dd>{{ amount(afterRequest() ?? 0) }}</dd>
-            </div>
-          </dl>
+      <label class="span-4">
+        {{ kind() === 'ADVANCE' ? 'Mission *' : 'Objet *' }}
+        <input
+          nz-input
+          formControlName="object"
+          [placeholder]="
+            kind() === 'ADVANCE'
+              ? 'Ex. Mission de supervision des CSI de Madarounfa, 3 jours'
+              : 'Ex. 400 cartons d’ATPE (Plumpy’Nut)'
+          "
+        />
+      </label>
+
+      @if (kind() === 'PURCHASE_ORDER') {
+        <label class="span-2">
+          <span class="ef-label-row">
+            Fournisseur *
+            @if (canAddSupplier() && !addingSupplier()) {
+              <button type="button" class="ef-add" (click)="addingSupplier.set(true)">
+                + Nouveau
+              </button>
+            }
+          </span>
+          <select formControlName="supplierId">
+            <option value="">Choisir un fournisseur</option>
+            @for (supplier of sortedSuppliers(); track supplier.id) {
+              <option [value]="supplier.id">
+                {{ supplier.name }}{{ supplier.taxId ? ' — NIF ' + supplier.taxId : '' }}
+              </option>
+            }
+          </select>
+        </label>
+        <div class="span-2">
+          @if (projectId()) {
+            <binov-evidence-field
+              label="Devis du fournisseur *"
+              relatedType="EXPENSE_QUOTE"
+              [projectId]="projectId()"
+              [(ids)]="quotes"
+            />
+          } @else {
+            <span class="ef-hint">Choisissez le projet pour joindre le devis.</span>
+          }
         </div>
-      } @else {
-        <p class="ef-help">Choisissez la ligne budgétaire pour voir ce qu’il reste.</p>
-      }
 
-      @for (message of warnings(); track message) {
-        <p class="ef-warn">{{ message }}</p>
-      }
-
-      <ul class="ef-check">
-        <li [class.ok]="!!values().budgetLineId">Ligne budgétaire</li>
-        <li [class.ok]="kind() === 'PETTY' || !!values().activityId">Activité</li>
-        <li [class.ok]="!!values().object && !!values().estimatedAmount">Objet et montant</li>
-        @if (kind() === 'PURCHASE_ORDER') {
-          <li [class.ok]="!!values().supplierId">Fournisseur</li>
-          <li [class.ok]="quotes().length > 0">Devis joint</li>
+        @if (addingSupplier()) {
+          <div class="span-4 ef-new-supplier">
+            <input nz-input placeholder="Nom *" #name />
+            <input nz-input placeholder="NIF" #nif />
+            <input nz-input placeholder="Téléphone" #phone />
+            <input nz-input placeholder="Adresse" #address />
+            <button nz-button type="button" (click)="addingSupplier.set(false)">Annuler</button>
+            <button
+              nz-button
+              nzType="primary"
+              type="button"
+              (click)="createSupplier(name.value, nif.value, phone.value, address.value)"
+            >
+              Ajouter
+            </button>
+          </div>
         }
-      </ul>
-      <p class="ef-next">
-        Après l’enregistrement : <b>Soumettre</b>, puis le coordinateur approuve et le comptable
-        {{ kind() === 'ADVANCE' ? 'décaisse' : 'paie' }}.
-      </p>
-    </aside>
+      }
+
+      <label class="span-4">
+        Pourquoi cette dépense
+        <textarea
+          nz-input
+          rows="2"
+          formControlName="justification"
+          placeholder="Le besoin, en une ou deux phrases. Ex. rupture d’ATPE prévue dans 3 CSI fin janvier."
+        ></textarea>
+      </label>
+    </div>
+
+    <!-- Pied : disponible de la ligne et avertissements à gauche, boutons à droite -->
+    <footer class="ef-footer">
+      <div class="ef-info">
+        @if (selectedLine(); as line) {
+          <span class="ef-available" [class.neg]="afterRequest()! < 0">
+            Ligne {{ line.code }} : disponible <b>{{ amount(line.available) }}</b> → reste après
+            <b>{{ amount(afterRequest() ?? 0) }} {{ line.currency }}</b>
+          </span>
+        }
+        @if (kind() === 'PETTY' && settings(); as rules) {
+          <span class="ef-hint">Plafond petite dépense : {{ amount(rules.pettyExpenseCeiling) }}</span>
+        }
+        @if (!canAddSupplier() && kind() === 'PURCHASE_ORDER') {
+          <span class="ef-hint">Fournisseur absent ? Le comptable peut l’ajouter.</span>
+        }
+        @for (message of warnings(); track message) {
+          <span class="ef-warn">{{ message }}</span>
+        }
+      </div>
+      <button nz-button type="button" (click)="cancelled.emit()">Annuler</button>
+      <button nz-button nzType="primary" type="submit" [nzLoading]="saving()">
+        Enregistrer le brouillon
+      </button>
+    </footer>
   </form>
 </div>

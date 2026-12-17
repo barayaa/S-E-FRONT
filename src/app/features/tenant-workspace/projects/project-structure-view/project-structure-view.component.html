@@ -1,3 +1,20 @@
+<div class="toolbar">
+  <div class="levels" role="group" aria-label="Niveau affiché">
+    <span>Afficher</span>
+    @for (level of displayLevels; track level.value) {
+      <button
+        type="button"
+        [class.active]="activeLevel() === level.value"
+        [attr.aria-pressed]="activeLevel() === level.value"
+        (click)="showLevel(level.value)"
+      >
+        {{ level.label }}
+      </button>
+    }
+  </div>
+  <span class="unit">Montants en {{ currency() }}</span>
+</div>
+
 <div class="scroll">
   <table>
     <caption class="sr">
@@ -5,41 +22,67 @@
     </caption>
     <thead>
       <tr>
-        <th scope="col">Code</th>
-        <th scope="col">Intitulé</th>
+        <th scope="col">Élément</th>
         <th scope="col">Responsable</th>
         <th scope="col" class="num">Budget alloué</th>
-        <th scope="col" class="num">Alloué aux sous-éléments</th>
-        <th scope="col" class="num">Reste</th>
+        <th scope="col" class="num">Réparti en dessous</th>
         @if (withExecution()) {
-          <th scope="col" class="num">Budget des activités</th>
-          <th scope="col">Dépenses déclarées</th>
+          <th scope="col" class="num">Budget activités</th>
+          <th scope="col" class="spent-col">Dépenses déclarées</th>
         }
       </tr>
     </thead>
     <tbody>
-      @for (row of rows(); track row.node.id) {
-        <tr [class.top]="row.depth === 0">
-          <td class="code" [style.padding-left.px]="12 + row.depth * 22">{{ row.node.code }}</td>
-          <td>
-            <strong>{{ row.node.title }}</strong
-            ><small>{{ levels[row.node.level] }}</small>
+      @for (row of visibleRows(); track row.node.id) {
+        <tr [attr.data-level]="row.node.level">
+          <td class="element" [style.padding-left.px]="10 + row.depth * 22">
+            @if (row.hasChildren) {
+              <button
+                type="button"
+                class="twisty"
+                [class.closed]="collapsed().has(row.node.id)"
+                [attr.aria-expanded]="!collapsed().has(row.node.id)"
+                [attr.aria-label]="
+                  (collapsed().has(row.node.id) ? 'Déplier ' : 'Replier ') + row.node.title
+                "
+                (click)="toggle(row.node.id)"
+              >
+                ▾
+              </button>
+            } @else {
+              <span class="twisty-space"></span>
+            }
+            <span class="code" [title]="levels[row.node.level]">{{ row.node.code }}</span>
+            <span class="title">{{ row.node.title }}</span>
           </td>
-          <td>{{ person(row.node.responsibleId) || 'Non défini' }}</td>
-          <td class="num">{{ money(row.node.budget) }}</td>
+          <td class="person">{{ person(row.node.responsibleId) || '—' }}</td>
+          <td class="num">{{ amount(row.node.budget) }}</td>
           <td class="num">
-            {{ row.node.level === 'subcomponent' ? 'Sans objet' : money(row.children) }}
-          </td>
-          <td class="num" [class.over]="row.rest < 0">
-            {{ row.node.level === 'subcomponent' ? 'Sans objet' : money(row.rest) }}
+            @if (row.node.level === 'subcomponent') {
+              <span class="muted">—</span>
+            } @else {
+              {{ amount(row.children) }}
+              @if (row.rest !== 0) {
+                <em class="rest" [class.over]="row.rest < 0">
+                  {{ row.rest > 0 ? 'reste' : 'dépasse de' }}
+                  {{ amount(row.rest > 0 ? row.rest : -row.rest) }}
+                </em>
+              }
+            }
           </td>
           @if (withExecution()) {
-            <td class="num">{{ money(row.planned) }}</td>
-            <td [class.over]="row.over">
-              <span class="spent">{{ money(row.spent) }}</span
-              ><span class="bar" role="img" [attr.aria-label]="row.ratio + ' % du budget consommé'"
-                ><i [style.width.%]="row.ratio"></i
-              ></span>
+            <td class="num">{{ amount(row.planned) }}</td>
+            <td class="spent-col" [class.over]="row.over">
+              <span class="spent">
+                <span
+                  class="bar"
+                  role="img"
+                  [attr.aria-label]="row.ratio + ' % du budget consommé'"
+                >
+                  <i [style.width.%]="row.ratio"></i>
+                </span>
+                <span class="value">{{ amount(row.spent) }}</span>
+              </span>
             </td>
           }
         </tr>
@@ -47,11 +90,16 @@
     </tbody>
     <tfoot>
       <tr>
-        <th scope="row" colspan="3">Total du projet</th>
-        <td class="num">{{ money(budget()) }}</td>
-        <td class="num">{{ money(allocated()) }}</td>
+        <th scope="row" colspan="2">Total du projet</th>
+        <td class="num">{{ amount(budget()) }}</td>
         <td class="num" [class.over]="budget() < allocated()">
-          {{ money(budget() - allocated()) }}
+          {{ amount(allocated()) }}
+          @if (budget() !== allocated()) {
+            <em class="rest">
+              {{ budget() > allocated() ? 'reste' : 'dépasse de' }}
+              {{ amount(budget() > allocated() ? budget() - allocated() : allocated() - budget()) }}
+            </em>
+          }
         </td>
         @if (withExecution()) {
           <td colspan="2"></td>
@@ -60,6 +108,7 @@
     </tfoot>
   </table>
 </div>
+
 @if (withExecution() && foreign() > 0) {
   <p class="note">
     {{ foreign() }} activité(s) rattachée(s) à la structure sont libellées dans une autre devise que

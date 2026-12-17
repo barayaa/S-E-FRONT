@@ -14,134 +14,179 @@
   <p class="notice" role="status">{{ success() }}</p>
 }
 
+<!-- Hauteur fixe : chaque colonne défile seule, la page ne défile pas. -->
 <div class="roles-layout">
-  <nav class="role-directory" aria-label="Rôles de l’organisation">
-    @for (item of roles(); track item.id) {
-      <button [class.selected]="role()?.id === item.id" (click)="select(item)">
-        <strong>{{ item.name }}</strong>
-        <small>{{ item.system ? 'Rôle système' : 'Rôle personnalisé' }} · {{ item.code }}</small>
-      </button>
-    }
-  </nav>
+  <!-- Colonne 1 : annuaire des rôles -------------------------------------------- -->
+  <aside class="column role-directory">
+    <div class="column-head">
+      <input
+        nz-input
+        type="search"
+        placeholder="Rechercher un rôle"
+        aria-label="Rechercher un rôle"
+        [value]="roleQuery()"
+        (input)="roleQuery.set($any($event.target).value)"
+      />
+    </div>
+    <nav class="column-body" aria-label="Rôles de l’organisation">
+      @for (section of directory(); track section.label) {
+        <h3>{{ section.label }} <span>{{ section.roles.length }}</span></h3>
+        @for (item of section.roles; track item.id) {
+          <button
+            type="button"
+            class="list-item"
+            [class.selected]="!editMode() && role()?.id === item.id"
+            (click)="select(item)"
+          >
+            <strong>{{ item.name }}</strong>
+            <small>{{ item.code }}</small>
+          </button>
+        }
+      } @empty {
+        <p class="column-empty">Aucun rôle trouvé.</p>
+      }
+    </nav>
+  </aside>
 
-  <section class="panel">
-    @if (editMode(); as mode) {
-      <!-- Création, duplication ou modification -------------------------------- -->
-      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
-        <div class="section-heading">
-          <h2>
-            {{
-              mode === 'edit'
-                ? 'Modifier le rôle'
-                : mode === 'duplicate'
-                  ? 'Dupliquer le rôle'
-                  : 'Nouveau rôle'
-            }}
-          </h2>
-          <p>{{ selected().size }} permission(s) sélectionnée(s).</p>
-        </div>
-        <div class="field-grid">
+  <!-- Colonnes 2 et 3 : rôle courant ------------------------------------------- -->
+  <section class="column role-panel">
+    @if (editMode() || role()) {
+      <!-- En-tête : formulaire compact ou résumé du rôle -->
+      @if (editMode(); as mode) {
+        <form class="role-head edit-head" [formGroup]="form" (ngSubmit)="save()" novalidate>
+          <div class="field">
+            <label for="role-name">Nom *</label>
+            <input nz-input id="role-name" formControlName="name" placeholder="Ex. Responsable de zone" />
+          </div>
           <div class="field">
             <label for="role-code">Code *</label>
             <input nz-input id="role-code" formControlName="code" placeholder="Ex. RESP_ZONE" />
           </div>
-          <div class="field">
-            <label for="role-name">Nom *</label>
-            <input nz-input id="role-name" formControlName="name" />
+          <div class="field wide">
+            <label for="role-description">Description</label>
+            <input
+              nz-input
+              id="role-description"
+              formControlName="description"
+              placeholder="À quoi sert ce rôle ?"
+            />
+          </div>
+        </form>
+      } @else if (role(); as item) {
+        <div class="role-head view-head">
+          <div>
+            <h2>
+              {{ item.name }}
+              <span class="badge">{{ item.system ? 'Système' : 'Personnalisé' }}</span>
+            </h2>
+            <p>
+              {{ item.code }} · {{ item.description || 'Pas de description.' }}
+              @if (item.system) {
+                · <em>protégé : dupliquez-le pour l’adapter</em>
+              }
+            </p>
+          </div>
+          @if (canManage()) {
+            <div class="row-actions">
+              <button nz-button (click)="startDuplicate(item)">Dupliquer</button>
+              @if (!item.system) {
+                <button nz-button nzType="primary" (click)="startEdit(item)">Modifier</button>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <div class="permission-split">
+        <!-- Colonne 2 : domaines -->
+        <div class="domains">
+          <div class="column-head">
+            <input
+              nz-input
+              type="search"
+              placeholder="Filtrer les permissions"
+              aria-label="Filtrer les permissions"
+              [value]="permissionQuery()"
+              (input)="permissionQuery.set($any($event.target).value)"
+            />
+          </div>
+          <div class="column-body">
+            @for (group of visibleCatalog(); track group.resource) {
+              @let count = groupCount(group, shown());
+              <button
+                type="button"
+                class="list-item domain"
+                [class.selected]="activeGroup()?.resource === group.resource"
+                [class.muted]="!count"
+                (click)="activeResource.set(group.resource)"
+              >
+                <span>{{ resource(group) }}</span>
+                <span class="count" [class.full]="count === group.permissions.length" [class.active]="count > 0">
+                  {{ count }}/{{ group.permissions.length }}
+                </span>
+              </button>
+            } @empty {
+              <p class="column-empty">
+                {{ catalog().length ? 'Aucune permission ne correspond.' : 'Catalogue indisponible.' }}
+              </p>
+            }
           </div>
         </div>
-        <div class="field">
-          <label for="role-description">Description</label>
-          <textarea
-            nz-input
-            id="role-description"
-            formControlName="description"
-            rows="2"
-          ></textarea>
-        </div>
 
-        @for (group of catalog(); track group.resource) {
-          <fieldset class="permission-group">
-            <legend>
-              {{ resource(group) }}
-              <button type="button" class="text-action" (click)="toggleGroup(group)">
-                {{
-                  groupCount(group, selected()) === group.permissions.length
-                    ? 'Tout retirer'
-                    : 'Tout accorder'
-                }}
-              </button>
-            </legend>
-            <div class="check-list">
+        <!-- Colonne 3 : permissions du domaine choisi -->
+        <div class="permissions">
+          @if (activeGroup(); as group) {
+            @let count = groupCount(group, shown());
+            <div class="column-head permissions-head">
+              <h3>{{ resource(group) }}</h3>
+              <span class="count" [class.active]="count > 0">{{ count }} / {{ group.permissions.length }}</span>
+              @if (editMode()) {
+                <button type="button" class="text-action" (click)="toggleGroup(group)">
+                  {{ count === group.permissions.length ? 'Tout retirer' : 'Tout accorder' }}
+                </button>
+              }
+            </div>
+            <div class="column-body permission-grid">
               @for (permission of group.permissions; track permission.code) {
-                <label>
+                <label
+                  [class.checked]="shown().has(permission.code)"
+                  [class.readonly]="!editMode()"
+                  [title]="permission.code"
+                >
                   <input
                     type="checkbox"
-                    [checked]="selected().has(permission.code)"
+                    [checked]="shown().has(permission.code)"
+                    [disabled]="!editMode()"
                     (change)="toggle(permission.code)"
                   />
-                  <span>
-                    {{ permission.description || permission.action }}
-                    <small>{{ permission.code }}</small>
-                  </span>
+                  <span>{{ label(permission) }}</span>
                 </label>
               }
             </div>
-          </fieldset>
-        }
+          }
+        </div>
+      </div>
 
-        @if (form.touched && form.invalid) {
-          <p class="error">Vérifiez le code (lettres, chiffres, _) et le nom.</p>
-        }
-        <div class="form-actions">
+      <!-- Barre d'actions : toujours visible en bas du panneau. -->
+      @if (editMode()) {
+        <div class="action-bar">
+          @if (form.touched && form.invalid) {
+            <p class="invalid">Vérifiez le nom et le code (lettres, chiffres, _).</p>
+          } @else {
+            <p>
+              <strong>{{ selected().size }}</strong> / {{ permissionTotal() }} permissions
+              <button type="button" class="text-action" (click)="setAll(true)">Tout cocher</button>
+              <button type="button" class="text-action" (click)="setAll(false)">Tout décocher</button>
+            </p>
+          }
           <button nz-button type="button" (click)="cancel()">Annuler</button>
-          <button nz-button nzType="primary" type="submit" [nzLoading]="busy()">
-            Enregistrer le rôle
+          <button nz-button nzType="primary" type="button" [nzLoading]="busy()" (click)="save()">
+            Enregistrer
           </button>
         </div>
-      </form>
-    } @else if (role(); as item) {
-      <!-- Consultation ------------------------------------------------------------ -->
-      <div class="section-heading">
-        <h2>{{ item.name }}</h2>
-        <p>{{ item.description || 'Pas de description.' }}</p>
-      </div>
-      @if (canManage()) {
-        <div class="row-actions role-actions">
-          <button nz-button (click)="startDuplicate(item)">Dupliquer</button>
-          @if (!item.system) {
-            <button nz-button (click)="startEdit(item)">Modifier</button>
-          }
-        </div>
       }
-      @if (item.system) {
-        <p class="hint">Rôle système protégé : dupliquez-le pour l’adapter.</p>
-      }
-
-      <table class="permission-matrix">
-        <thead>
-          <tr>
-            <th>Domaine</th>
-            <th>Permissions accordées</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (group of catalog(); track group.resource) {
-            @if (groupCount(group, item.permissions)) {
-              <tr>
-                <td>{{ resource(group) }}</td>
-                <td>{{ groupCount(group, item.permissions) }} / {{ group.permissions.length }}</td>
-              </tr>
-            }
-          } @empty {
-            <tr>
-              <td colspan="2" class="empty">Catalogue de permissions indisponible.</td>
-            </tr>
-          }
-        </tbody>
-      </table>
     } @else {
-      <p class="empty">Choisissez un rôle ou créez une nouvelle responsabilité.</p>
+      <p class="empty">Choisissez un rôle à gauche ou créez une nouvelle responsabilité.</p>
     }
   </section>
 </div>

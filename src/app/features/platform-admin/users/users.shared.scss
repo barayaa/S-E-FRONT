@@ -3,7 +3,7 @@
 }
 .panel {
   background: #fff;
-  border: 1px solid #dde3ec;
+  border: 1px solid var(--binov-gray-200);
   border-radius: 6px;
 }
 .back-link {
@@ -21,7 +21,7 @@
   gap: 6px;
   align-items: center;
   font-size: 12px;
-  color: #1f5fd6;
+  color: var(--binov-blue-600);
   border: 0;
   padding: 0;
   background: none;
@@ -33,7 +33,7 @@
   flex-wrap: wrap;
   gap: 12px;
   padding: 18px 20px;
-  border-bottom: 1px solid #dde3ec;
+  border-bottom: 1px solid var(--binov-gray-200);
   > div {
     flex: 1;
     min-width: 160px;
@@ -45,7 +45,7 @@
   label {
     display: block;
     font-size: 12px;
-    color: #33465f;
+    color: var(--binov-gray-800);
     font-weight: 500;
     margin-bottom: 6px;
   }
@@ -56,10 +56,10 @@
   }
 }
 select {
-  border: 1px solid #dde3ec;
+  border: 1px solid var(--binov-gray-200);
   border-radius: 6px;
   background: #fff;
-  color: #33465f;
+  color: var(--binov-gray-800);
   padding: 0 9px;
   font: inherit;
   font-size: 13px;
@@ -73,24 +73,24 @@ table {
   text-align: left;
 }
 th {
-  background: #f7f9fc;
-  color: #33465f;
+  background: var(--binov-gray-25);
+  color: var(--binov-gray-800);
   font-size: 12px;
   font-weight: 600;
   padding: 11px 18px;
-  border-bottom: 1px solid #dde3ec;
+  border-bottom: 1px solid var(--binov-gray-200);
   white-space: nowrap;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   font-size: 11px;
   font-weight: 600;
-  color: #5a6a80;
+  color: var(--binov-gray-600);
 }
 td {
   padding: 14px 18px;
-  border-bottom: 1px solid #edf0f5;
+  border-bottom: 1px solid var(--binov-gray-100);
   font-size: 13px;
-  color: #12284a;
+  color: var(--binov-institutional);
   vertical-align: top;
   strong {
     font-weight: 600;
@@ -99,7 +99,7 @@ td {
 small {
   display: block;
   font-size: 12px;
-  color: #5a6a80;
+  color: var(--binov-gray-600);
   margin-top: 4px;
 }
 .table-footer {
@@ -109,7 +109,7 @@ small {
   gap: 16px;
   padding: 14px 20px;
   > span {
-    color: #5a6a80;
+    color: var(--binov-gray-600);
     font-size: 12px;
   }
 }
@@ -120,19 +120,19 @@ small {
   margin-bottom: 18px;
   border: 1px solid;
   &.error {
-    color: #a4201f;
-    background: #fceaea;
-    border-color: #f0c6c5;
+    color: var(--binov-red-700);
+    background: var(--binov-red-50);
+    border-color: var(--binov-gray-300);
   }
   &.success {
-    color: #0f6b4d;
-    background: #e6f4ee;
-    border-color: #bfe0d1;
+    color: var(--binov-green-800);
+    background: var(--binov-gray-100);
+    border-color: var(--binov-gray-300);
   }
   &.info {
-    color: #12284a;
-    background: #f3f6fb;
-    border-color: #dde3ec;
+    color: var(--binov-institutional);
+    background: var(--binov-gray-50);
+    border-color: var(--binov-gray-200);
   }
 }
 .field {
@@ -141,7 +141,7 @@ small {
     display: block;
     font-size: 13px;
     font-weight: 500;
-    color: #12284a;
+    color: var(--binov-institutional);
     margin-bottom: 6px;
   }
   input,
@@ -149,7 +149,7 @@ small {
     width: 100%;
   }
   small.error {
-    color: #a4201f;
+    color: var(--binov-red-700);
   }
 }
 .form-actions {
@@ -159,18 +159,18 @@ small {
   flex-wrap: wrap;
   gap: 10px;
   padding-top: 18px;
-  border-top: 1px solid #dde3ec;
+  border-top: 1px solid var(--binov-gray-200);
 }
 .section {
   padding: 22px 24px;
   h2 {
     font-size: 16px;
     font-weight: 600;
-    color: #12284a;
+    color: var(--binov-institutional);
   }
   > p {
     font-size: 13px;
-    color: #5a6a80;
+    color: var(--binov-gray-600);
     margin: 6px 0 16px;
     line-height: 1.6;
   }
@@ -179,7 +179,7 @@ small {
   list-style: none;
   margin: 0;
   padding: 0 0 0 14px;
-  border-left: 1px solid #dde3ec;
+  border-left: 1px solid var(--binov-gray-200);
   li {
     position: relative;
     padding: 0 0 18px 14px;
@@ -194,22 +194,22 @@ small {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: #1f5fd6;
+      background: var(--binov-blue-600);
     }
     h3 {
       font-size: 13px;
       font-weight: 600;
-      color: #12284a;
+      color: var(--binov-institutional);
     }
     p {
       font-size: 12px;
-      color: #5a6a80;
+      color: var(--binov-gray-600);
       margin-top: 4px;
       line-height: 1.6;
     }
     time {
       font-size: 12px;
-      color: #5a6a80;
+      color: var(--binov-gray-600);
     }
   }
 }
@@ -224,14 +224,14 @@ small {
     gap: 10px;
     align-items: flex-start;
     font-size: 13px;
-    color: #12284a;
+    color: var(--binov-institutional);
   }
   small {
     margin: 2px 0 0;
   }
 }
 .muted {
-  color: #5a6a80;
+  color: var(--binov-gray-600);
   font-size: 12px;
 }
 @media (max-width: 650px) {

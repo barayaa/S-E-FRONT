@@ -31,7 +31,7 @@
     border: 1px solid var(--binov-border);
     border-radius: 8px;
     background: var(--binov-surface);
-    font-size: 13.5px;
+    font-size: 13px;
     color: var(--binov-text);
     transition:
       border-color 0.15s,
@@ -71,15 +71,15 @@
 
   &:has(input:checked) {
     border-color: var(--binov-primary);
-    background: #eef4ff;
-    color: #1846a3;
+    background: var(--binov-blue-50);
+    color: var(--binov-blue-800);
   }
 }
 
 .ledger-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13.5px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 
   th,
@@ -96,7 +96,7 @@
     z-index: 1;
     padding-top: 10px;
     padding-bottom: 10px;
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 700;
     color: var(--binov-text-secondary);
     text-transform: uppercase;
@@ -115,9 +115,9 @@
 
   .code {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 12.5px;
+    font-size: 12px;
     white-space: nowrap;
-    color: #334155;
+    color: var(--binov-gray-800);
   }
 
   tfoot td {
@@ -129,11 +129,11 @@
   tr.class-head td {
     padding-top: 14px;
     padding-bottom: 8px;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.02em;
     color: var(--binov-primary);
-    background: #f8fafd;
+    background: var(--binov-gray-25);
   }
 
   tr.clickable {
@@ -142,7 +142,7 @@
 
     &:hover,
     &:focus-visible {
-      background: #f5f8ff;
+      background: var(--binov-gray-25);
       outline: none;
     }
   }
@@ -162,7 +162,7 @@
 
 .empty {
   padding: 28px 16px;
-  font-size: 13.5px;
+  font-size: 13px;
   text-align: center;
   color: var(--binov-text-secondary);
 }
@@ -170,7 +170,7 @@
 // Introduction de l'onglet : une ligne discrète sous la barre d'onglets.
 .view-intro {
   margin: -10px 0 -6px 4px;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--binov-text-secondary);
 }
 
@@ -187,24 +187,24 @@
     column-gap: 10px;
     padding: 9px 14px;
     border: 1px solid var(--binov-border);
-    border-left: 4px solid #cbd5e1;
+    border-left: 4px solid var(--binov-gray-300);
     border-radius: 10px;
     background: var(--binov-surface);
 
     &.blue {
-      border-left-color: #1f5fd6;
+      border-left-color: var(--binov-blue-600);
     }
 
     &.green {
-      border-left-color: #16a34a;
+      border-left-color: var(--binov-green-600);
     }
 
     &.amber {
-      border-left-color: #d97706;
+      border-left-color: var(--binov-amber-600);
     }
 
     &.red {
-      border-left-color: #dc2626;
+      border-left-color: var(--binov-red-600);
     }
 
     &.violet {
@@ -228,7 +228,7 @@
 
     small {
       margin-left: 4px;
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 600;
       color: var(--binov-text-secondary);
     }
@@ -236,7 +236,7 @@
 
   em {
     overflow: hidden;
-    font-size: 11.5px;
+    font-size: 12px;
     font-style: normal;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -283,14 +283,14 @@
 
   h3 {
     margin: 0;
-    font-size: 15.5px;
+    font-size: 15px;
     font-weight: 650;
     color: var(--binov-text);
   }
 
   p {
     margin: 3px 0 0;
-    font-size: 12.5px;
+    font-size: 12px;
     color: var(--binov-text-secondary);
   }
 }
@@ -340,13 +340,13 @@
   height: 8px;
   overflow: hidden;
   border-radius: 999px;
-  background: #e8eef7;
+  background: var(--binov-blue-100);
 
   > span {
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: linear-gradient(90deg, #1f5fd6, #3b82f6);
+    background: linear-gradient(90deg, var(--binov-blue-600), var(--binov-blue-600));
     transition: width 0.3s ease;
   }
 
@@ -369,8 +369,8 @@
     gap: 6px;
     padding: 16px 18px;
     border: 1px solid var(--binov-border);
-    border-radius: 12px;
-    background: #f8fafd;
+    border-radius: 10px;
+    background: var(--binov-gray-25);
 
     span {
       font-size: 12px;
@@ -395,11 +395,11 @@
     }
 
     &.is-accent {
-      border-color: #c9d8f3;
-      background: #eef4ff;
+      border-color: var(--binov-gray-200);
+      background: var(--binov-blue-50);
 
       strong {
-        color: #1f5fd6;
+        color: var(--binov-blue-600);
       }
     }
   }
@@ -413,7 +413,7 @@
   .funds-progress-label {
     display: flex;
     justify-content: space-between;
-    font-size: 12.5px;
+    font-size: 12px;
     color: var(--binov-text-secondary);
 
     strong {
@@ -429,13 +429,170 @@
     font-size: 13px;
 
     &.is-ok {
-      background: #ecfdf3;
-      color: #166534;
+      background: var(--binov-green-50);
+      color: var(--binov-green-800);
     }
 
     &.is-gap {
-      background: #fef2f2;
-      color: #b91c1c;
+      background: var(--binov-red-50);
+      color: var(--binov-red-700);
     }
+  }
+}
+
+// Cadre de liste commun aux onglets du module ---------------------------------------------
+// Filtres en haut, lignes qui défilent dans le cadre, pagination en bas : la page ne
+// défile pas. 400px ≈ barre du haut + titre + onglets + phrase d'aide de l'onglet.
+.list-frame {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 400px);
+  min-height: 380px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.frame-toolbar {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--binov-gray-100);
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--binov-gray-600);
+  }
+
+  select,
+  input {
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--binov-gray-200);
+    border-radius: var(--binov-radius-md);
+    background: #fff;
+    font-size: 13px;
+  }
+
+  select {
+    max-width: 220px;
+  }
+
+  binov-page-size {
+    margin-left: auto;
+  }
+}
+
+.frame-stats {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: 8px;
+}
+
+.stat-pill {
+  padding: 4px 10px;
+  border: 1px solid var(--binov-gray-200);
+  border-radius: 999px;
+  background: var(--binov-gray-25);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--binov-gray-700);
+
+  &.warn {
+    border-color: var(--binov-amber-200);
+    background: var(--binov-amber-50);
+    color: var(--binov-amber-800);
+  }
+
+  &.active {
+    border-color: var(--binov-blue-600);
+    background: var(--binov-blue-50);
+    color: var(--binov-blue-800);
+  }
+}
+
+.stat-pill.ok {
+  border-color: var(--binov-green-200);
+  background: var(--binov-green-50);
+  color: var(--binov-green-800);
+}
+
+// Balance : en-tête à deux lignes collé en haut, total collé en bas du cadre.
+.balance-table {
+  thead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  thead th {
+    position: static;
+  }
+
+  tfoot td {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    border-top: 2px solid var(--binov-gray-200);
+    background: var(--binov-gray-25);
+    font-weight: 700;
+  }
+}
+
+button.stat-pill {
+  cursor: pointer;
+}
+
+.frame-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.frame-footer {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--binov-gray-100);
+
+  small {
+    font-size: 12px;
+  }
+}
+
+// Chiffres d'information alignés à droite de la barre (non cliquables).
+.frame-figures {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--binov-gray-600);
+
+  b {
+    color: var(--binov-gray-900);
+  }
+}
+
+// Deux barres empilées : la seconde sans double séparation visuelle.
+.frame-toolbar + .frame-toolbar {
+  padding-top: 8px;
+}
+
+@media (max-width: 800px) {
+  .list-frame {
+    height: auto;
   }
 }

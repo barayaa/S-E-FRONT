@@ -3,8 +3,8 @@
 }
 
 .muted {
-  font-size: 11.5px;
-  color: #64748b;
+  font-size: 12px;
+  color: var(--binov-gray-600);
 }
 
 .nowrap {
@@ -21,9 +21,9 @@
   padding: 12px 16px;
 
   label {
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 650;
-    color: #475569;
+    color: var(--binov-gray-700);
   }
 
   select {
@@ -31,7 +31,7 @@
     max-width: 520px;
     height: 36px;
     padding: 0 10px;
-    border: 1px solid #d9dee7;
+    border: 1px solid var(--binov-gray-200);
     border-radius: 6px;
     background: #fff;
   }
@@ -48,33 +48,33 @@
     position: absolute;
     inset: 0 0 auto;
     height: 3px;
-    background: #94a3b8;
+    background: var(--binov-gray-400);
   }
 
   &.accent-green::before {
-    background: #16a34a;
+    background: var(--binov-green-600);
   }
 
   &.accent-amber::before {
-    background: #e08a0b;
+    background: var(--binov-amber-600);
   }
 
   &.accent-red::before {
-    background: #dc2626;
+    background: var(--binov-red-600);
   }
 
   &.accent-red strong {
-    color: #b91c1c;
+    color: var(--binov-red-700);
   }
 }
 
 .rate-card {
   &::before {
-    background: #1f5fd6;
+    background: var(--binov-blue-600);
   }
 
   strong {
-    color: #1f5fd6;
+    color: var(--binov-blue-600);
   }
 
   .progress {
@@ -86,8 +86,8 @@
 
 // Pastille de la composante filtrée et étiquette de composante d'une activité.
 .component-chip {
-  border-color: #1f5fd6 !important;
-  background: #1f5fd6 !important;
+  border-color: var(--binov-blue-600) !important;
+  background: var(--binov-blue-600) !important;
   color: #fff !important;
 
   span {
@@ -97,8 +97,8 @@
 }
 
 .tag.component {
-  background: #eef4ff;
-  color: #1846a3;
+  background: var(--binov-blue-50);
+  color: var(--binov-blue-800);
   font-weight: 700;
 }
 
@@ -110,12 +110,12 @@
   .count {
     padding: 1px 8px;
     border-radius: 999px;
-    background: #dde4ee;
+    background: var(--binov-gray-200);
     font-size: 11px;
-    color: #475569;
+    color: var(--binov-gray-700);
 
     &.hot {
-      background: #e08a0b;
+      background: var(--binov-amber-600);
       color: #fff;
     }
   }
@@ -136,7 +136,7 @@
   flex-wrap: wrap;
   gap: 12px;
   padding: 14px 18px;
-  border-bottom: 1px solid #eef2f7;
+  border-bottom: 1px solid var(--binov-gray-50);
 
   input {
     flex: 0 1 280px;
@@ -153,25 +153,25 @@
     align-items: center;
     gap: 6px;
     padding: 5px 12px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--binov-gray-200);
     border-radius: 999px;
     background: #fff;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 600;
-    color: #526178;
+    color: var(--binov-gray-700);
 
     span {
       font-size: 11px;
-      color: #94a3b8;
+      color: var(--binov-gray-400);
     }
 
     &.active {
-      border-color: #1f5fd6;
-      background: #eff6ff;
-      color: #1f5fd6;
+      border-color: var(--binov-blue-600);
+      background: var(--binov-blue-50);
+      color: var(--binov-blue-600);
 
       span {
-        color: #1f5fd6;
+        color: var(--binov-blue-600);
       }
     }
   }
@@ -189,19 +189,19 @@
 
   th {
     padding: 11px 18px;
-    background: #f8fafc;
-    border-bottom: 1px solid #e6ebf2;
+    background: var(--binov-gray-25);
+    border-bottom: 1px solid var(--binov-gray-100);
     text-align: left;
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 650;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: #64748b;
+    color: var(--binov-gray-600);
   }
 
   td {
     padding: 13px 18px;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--binov-gray-50);
     vertical-align: middle;
   }
 
@@ -209,7 +209,7 @@
     border-left: 3px solid transparent;
 
     &:hover {
-      background: #fafcff;
+      background: var(--binov-gray-25);
     }
 
     &:last-child td {
@@ -217,15 +217,15 @@
     }
 
     &[data-band='late'] {
-      border-left-color: #dc2626;
+      border-left-color: var(--binov-red-600);
     }
 
     &[data-band='blocked'] {
-      border-left-color: #e08a0b;
+      border-left-color: var(--binov-amber-600);
     }
 
     &[data-band='done'] {
-      border-left-color: #16a34a;
+      border-left-color: var(--binov-green-600);
     }
   }
 
@@ -235,8 +235,8 @@
     small {
       display: block;
       margin-top: 4px;
-      font-size: 11.5px;
-      color: #64748b;
+      font-size: 12px;
+      color: var(--binov-gray-600);
     }
   }
 
@@ -247,29 +247,29 @@
 }
 
 [data-band='late'] .progress i {
-  background: #dc2626;
+  background: var(--binov-red-600);
 }
 
 [data-band='blocked'] .progress i {
-  background: #e08a0b;
+  background: var(--binov-amber-600);
 }
 
 [data-band='done'] .progress i {
-  background: #16a34a;
+  background: var(--binov-green-600);
 }
 
 .activity-link {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  color: #0f1f38;
+  color: var(--binov-gray-900);
 
   strong {
     font-weight: 600;
   }
 
   &:hover strong {
-    color: #1f5fd6;
+    color: var(--binov-blue-600);
   }
 }
 
@@ -282,19 +282,19 @@
 .tag {
   padding: 1px 8px;
   border-radius: 999px;
-  background: #f1f5f9;
+  background: var(--binov-gray-50);
   font-size: 11px;
   font-weight: 600;
-  color: #475569;
+  color: var(--binov-gray-700);
 
   &.late {
-    background: #fee2e2;
-    color: #991b1b;
+    background: var(--binov-red-100);
+    color: var(--binov-red-800);
   }
 
   &.blocked {
-    background: #fef3c7;
-    color: #92400e;
+    background: var(--binov-amber-100);
+    color: var(--binov-amber-800);
   }
 
   &.corrective {
@@ -316,7 +316,7 @@
     justify-content: space-between;
     gap: 12px;
     padding: 12px 0;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--binov-gray-50);
 
     &:last-child {
       border-bottom: 0;
@@ -325,13 +325,13 @@
 
   strong {
     display: block;
-    font-size: 13.5px;
-    color: #0f1f38;
+    font-size: 13px;
+    color: var(--binov-gray-900);
   }
 
   small {
     font-size: 12px;
-    color: #64748b;
+    color: var(--binov-gray-600);
   }
 }
 
@@ -346,7 +346,7 @@
   text-align: center;
 
   p {
-    color: #64748b;
+    color: var(--binov-gray-600);
   }
 }
 
@@ -355,9 +355,9 @@
   place-items: center;
   width: 52px;
   height: 52px;
-  border-radius: 14px;
-  background: #e8f0fe;
-  color: #1f5fd6;
+  border-radius: 10px;
+  background: var(--binov-blue-100);
+  color: var(--binov-blue-600);
   font-size: 24px;
 }
 

@@ -7,6 +7,7 @@ import {
   computed,
   effect,
   inject,
+  input,
   signal,
   untracked,
 } from '@angular/core';
@@ -53,6 +54,9 @@ export class ExpensesListComponent {
   private readonly router = inject(Router);
 
   readonly amount = amount;
+
+  /** Change quand une dépense est modifiée dans la modale : la liste se recharge. */
+  readonly version = input(0);
   readonly kinds = Object.entries(EXPENSE_KINDS) as [ExpenseKind, string][];
   readonly statuses = CURRENT_STATUSES.map(
     (code) => [code, EXPENSE_STATUSES[code]] as [ExpenseStatus, string],
@@ -104,6 +108,7 @@ export class ExpensesListComponent {
 
   constructor() {
     effect(() => {
+      this.version();
       const filter = {
         projectId: this.projectId(),
         kind: this.kind(),
@@ -114,6 +119,14 @@ export class ExpensesListComponent {
       untracked(() => this.load(filter));
     });
 
+    // Chiffres des pastilles, recalculés aussi après chaque action dans la modale.
+    effect(() => {
+      this.version();
+      untracked(() => this.loadStats());
+    });
+  }
+
+  private loadStats(): void {
     this.api.list({ projectId: '', kind: '', status: '', toDo: false, overdue: false }).subscribe({
       next: (items) => this.all.set(items),
       error: () => this.all.set([]),
@@ -157,6 +170,9 @@ export class ExpensesListComponent {
   }
 
   open(expense: Expense): void {
-    void this.router.navigate(['/tenant-workspace/modules/M11/depenses', expense.id]);
+    void this.router.navigate([], {
+      queryParams: { depense: expense.id },
+      queryParamsHandling: 'merge',
+    });
   }
 }

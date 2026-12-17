@@ -33,10 +33,10 @@ nav a {
 }
 nav binov-icon {
   font-size: 11px;
-  color: #a9b3c0;
+  color: var(--binov-gray-400);
 }
 nav span {
-  color: #3c4f69;
+  color: var(--binov-gray-700);
   white-space: nowrap;
 }
 .notification-button {
@@ -49,14 +49,14 @@ nav span {
   top: 7px;
   width: 5px;
   height: 5px;
-  background: #1f5fd6;
+  background: var(--binov-blue-600);
   border: 1px solid white;
   border-radius: 50%;
 }
 .divider {
   height: 25px;
   width: 1px;
-  background: #e9edf3;
+  background: var(--binov-gray-100);
 }
 .profile {
   border: 0;
@@ -65,16 +65,16 @@ nav span {
   align-items: center;
   gap: 10px;
   padding: 3px 0;
-  color: #71819a;
+  color: var(--binov-gray-600);
 }
 .avatar {
   display: grid;
   place-items: center;
   width: 34px;
   height: 34px;
-  background: #eef2f8;
-  color: #455d7e;
-  border: 1px solid #e5eaf1;
+  background: var(--binov-gray-50);
+  color: var(--binov-gray-700);
+  border: 1px solid var(--binov-gray-100);
   border-radius: 50%;
   font-size: 12px;
   font-weight: 600;
@@ -85,7 +85,7 @@ nav span {
 }
 .profile-text strong {
   display: block;
-  color: #34485f;
+  color: var(--binov-gray-800);
   font-size: 12px;
   font-weight: 600;
 }
@@ -104,7 +104,7 @@ nav span {
   width: 340px;
   max-width: calc(100vw - 24px);
   background: white;
-  border: 1px solid #e5eaf1;
+  border: 1px solid var(--binov-gray-100);
   border-radius: 8px;
   box-shadow: 0 10px 30px #142b4d18;
   padding: 8px;
@@ -119,32 +119,32 @@ nav span {
 }
 .notification-title > span {
   font-size: 11px;
-  color: #5a6a80;
+  color: var(--binov-gray-600);
   font-weight: 400;
 }
 .notification-panel > a {
   display: flex;
   gap: 12px;
   padding: 13px 12px;
-  color: #34485f;
-  border-radius: 5px;
+  color: var(--binov-gray-800);
+  border-radius: 4px;
 }
 .notification-panel > a:hover {
-  background: #f8fafc;
+  background: var(--binov-gray-25);
 }
 .notification-icon {
   display: grid;
   place-items: center;
-  background: #fff6e8;
-  color: #9c701d;
+  background: var(--binov-amber-50);
+  color: var(--binov-amber-700);
   width: 32px;
   height: 32px;
   border-radius: 6px;
   flex-shrink: 0;
 }
 .notification-icon.danger {
-  background: #fff0f0;
-  color: #c54343;
+  background: var(--binov-red-50);
+  color: var(--binov-red-600);
 }
 .notification-panel strong {
   font-size: 11px;
@@ -157,7 +157,7 @@ nav span {
 }
 .notification-panel .notification-foot {
   padding: 12px;
-  border-top: 1px solid #edf1f6;
+  border-top: 1px solid var(--binov-gray-100);
   font-size: 11px;
 }
 @media (max-width: 900px) {

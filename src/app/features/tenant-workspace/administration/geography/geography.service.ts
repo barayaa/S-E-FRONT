@@ -2,14 +2,14 @@ import { Injectable, inject } from '@angular/core';
 import { map, type Observable } from 'rxjs';
 import { ApiClient } from '../../../../core/services/api-client';
 
-export type GeoLevel = 'region' | 'department' | 'commune' | 'village';
+export type GeoLevel = 'country' | 'region' | 'department' | 'commune' | 'village';
 
 export interface GeoItem {
   readonly id: string;
   readonly code: string;
   readonly name: string;
   readonly active: boolean;
-  /** Identifiant du niveau supérieur (vide pour une région). */
+  /** Identifiant du niveau supérieur (vide pour un pays). */
   readonly parentId: string;
 }
 
@@ -27,11 +27,18 @@ interface LevelConfig {
   readonly child: GeoLevel | null;
 }
 
-/** Hiérarchie géographique du backend : région > département > commune > village. */
+/** Hiérarchie géographique du backend : pays > région > département > commune > village. */
 export const GEO_LEVELS: Record<GeoLevel, LevelConfig> = {
+  country: {
+    path: 'countries',
+    parentKey: null,
+    label: 'pays',
+    plural: 'Pays',
+    child: 'region',
+  },
   region: {
     path: 'regions',
-    parentKey: null,
+    parentKey: 'countryId',
     label: 'région',
     plural: 'Régions',
     child: 'department',

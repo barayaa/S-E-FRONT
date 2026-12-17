@@ -40,6 +40,7 @@ import type { BudgetLineExecution } from '../../accounting/expenses-api.model';
 import { ExpensesApiService } from '../../accounting/expenses-api.service';
 
 type IndicatorSort = 'weakest' | 'strongest' | 'code';
+type Section = 'overview' | 'budget' | 'indicators';
 
 /**
  * Analyse consolidée sur un ou plusieurs projets : chiffres clés, répartitions au choix,
@@ -98,6 +99,17 @@ export class AnalysisComponent {
   readonly loading = signal(false);
   readonly error = signal('');
   readonly exporting = signal(false);
+
+  /** Onglet du panneau de détail. */
+  readonly section = signal<Section>('overview');
+  /** Onglet réellement affiché : revient à la vue d'ensemble si l'onglet choisi n'existe plus
+   * (budget d'un seul projet, indicateurs soumis à permission). */
+  readonly currentSection = computed<Section>(() => {
+    const section = this.section();
+    if (section === 'budget' && !this.execution().length) return 'overview';
+    if (section === 'indicators' && !this.canIndicators()) return 'overview';
+    return section;
+  });
 
   readonly canTrend = computed(() => this.session.has('dashboard:trend:read'));
   readonly canIndicators = computed(() => this.session.has('dashboard:indicator:read'));

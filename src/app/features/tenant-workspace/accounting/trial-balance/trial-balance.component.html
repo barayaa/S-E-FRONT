@@ -1,70 +1,54 @@
-<section class="surface filters" aria-label="Période de la balance">
-  <label>
-    Du
-    <input type="date" [value]="from()" (change)="set('from', $event)" />
-  </label>
-  <label>
-    Au
-    <input type="date" [value]="to()" (change)="set('to', $event)" />
-  </label>
-  <label>
-    Projet
-    <select (change)="set('projectId', $event)">
+@if (error()) {
+  <p class="notice-box is-error" role="alert">{{ error() }}</p>
+}
+
+<!-- Un seul cadre : période et chiffres clés en haut, balance qui défile, total toujours visible. -->
+<section class="surface list-frame">
+  <header class="frame-toolbar" aria-label="Période de la balance">
+    <label>
+      Du
+      <input type="date" [value]="from()" (change)="set('from', $event)" />
+    </label>
+    <label>
+      Au
+      <input type="date" [value]="to()" (change)="set('to', $event)" />
+    </label>
+    <select aria-label="Projet" (change)="set('projectId', $event)">
       <option value="">Toute l’organisation</option>
       @for (project of context.projects(); track project.id) {
         <option [value]="project.id">{{ project.code }} · {{ project.name }}</option>
       }
     </select>
-  </label>
-</section>
 
-@if (error()) {
-  <p class="notice-box is-error" role="alert">{{ error() }}</p>
-}
+    @if (highlights(); as h) {
+      <span class="frame-figures">
+        <span title="Banques et caisses (classe 5)">
+          Trésorerie <b>{{ amount(h.cash) || '0' }} {{ h.currency }}</b>
+        </span>
+        <span title="Reçus des bailleurs, pas encore affectés aux projets">
+          Fonds à affecter <b>{{ amount(h.donorFunds) || '0' }} {{ h.currency }}</b>
+        </span>
+        <span title="Dépenses comptabilisées (classe 6)">
+          Charges <b>{{ amount(h.charges) || '0' }} {{ h.currency }}</b>
+        </span>
+        <span
+          class="stat-pill"
+          [class.ok]="h.balanced"
+          [class.warn]="!h.balanced"
+          [title]="h.balanced ? 'Total des débits = total des crédits' : ''"
+        >
+          {{ h.balanced ? 'Équilibrée' : 'Écart de ' + amount(h.gap) + ' ' + h.currency }}
+        </span>
+      </span>
+    }
+  </header>
 
-@if (highlights(); as h) {
-  <div class="kpis">
-    <div class="blue">
-      <span>Trésorerie disponible</span>
-      <strong
-        >{{ amount(h.cash) || '0' }}<small>{{ h.currency }}</small></strong
-      >
-      <em>Banques et caisses (classe 5)</em>
-    </div>
-    <div class="violet">
-      <span>Fonds bailleurs à affecter</span>
-      <strong
-        >{{ amount(h.donorFunds) || '0' }}<small>{{ h.currency }}</small></strong
-      >
-      <em>Reçus, pas encore affectés aux projets</em>
-    </div>
-    <div class="amber">
-      <span>Charges</span>
-      <strong
-        >{{ amount(h.charges) || '0' }}<small>{{ h.currency }}</small></strong
-      >
-      <em>Dépenses comptabilisées (classe 6)</em>
-    </div>
-    <div [class.green]="h.balanced" [class.red]="!h.balanced">
-      <span>Équilibre</span>
-      <strong>{{ h.balanced ? 'Équilibrée' : 'Déséquilibrée' }}</strong>
-      <em>
-        {{
-          h.balanced
-            ? 'Total des débits = total des crédits'
-            : 'Écart de ' + amount(h.gap) + ' ' + h.currency
-        }}
-      </em>
-    </div>
-  </div>
-}
-
+  <div class="frame-body">
 @if (loading()) {
   <p class="empty">Calcul de la balance…</p>
 } @else {
   @for (section of sections(); track section.total.currency) {
-    <section class="surface surface--flush">
-      <table class="ledger-table">
+      <table class="ledger-table balance-table">
         <thead>
           <tr>
             <th rowspan="2">Compte</th>
@@ -120,8 +104,9 @@
           </tr>
         </tfoot>
       </table>
-    </section>
   } @empty {
     <p class="empty">Aucune écriture validée sur cette période.</p>
   }
 }
+  </div>
+</section>

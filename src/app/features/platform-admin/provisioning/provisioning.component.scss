@@ -26,11 +26,11 @@
 }
 select {
   width: 100%;
-  border: 1px solid #dce3ed;
+  border: 1px solid var(--binov-gray-200);
   border-radius: 6px;
   padding: 8px 10px;
   background: white;
-  color: #405671;
+  color: var(--binov-gray-700);
   font: inherit;
   font-size: 13px;
 }
@@ -39,30 +39,30 @@ select {
   place-items: center;
   width: 40px;
   height: 40px;
-  border: 1px solid #e3eaf4;
-  background: #f4f7fc;
-  color: #6786af;
+  border: 1px solid var(--binov-gray-100);
+  background: var(--binov-gray-50);
+  color: var(--binov-gray-600);
   border-radius: 6px;
   font-size: 21px;
   &.failed {
-    color: #b56560;
-    background: #fff6f4;
-    border-color: #f2e2df;
+    color: var(--binov-red-600);
+    background: var(--binov-gray-25);
+    border-color: var(--binov-gray-200);
   }
 }
 .progress-track {
   height: 5px;
-  background: #edf1f6;
-  border-radius: 5px;
+  background: var(--binov-gray-100);
+  border-radius: 4px;
   overflow: hidden;
   > span {
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: #7b9dce;
+    background: var(--binov-blue-600);
     transition: width 0.2s;
     &.failed {
-      background: #c48b81;
+      background: var(--binov-red-600);
     }
   }
 }
@@ -70,7 +70,7 @@ select {
   margin: 0 0 20px;
   label {
     display: block;
-    color: #49607c;
+    color: var(--binov-gray-700);
     font-size: 13px;
     font-weight: 500;
     margin-bottom: 8px;
@@ -82,13 +82,13 @@ select {
   small {
     display: block;
     margin-top: 8px;
-    color: #8593a5;
+    color: var(--binov-gray-400);
     font-size: 11px;
   }
 }
 .field-error,
 .blockers {
-  color: #a14b48;
+  color: var(--binov-red-700);
   font-size: 12px;
   line-height: 1.9;
   margin: 18px 0;
@@ -101,12 +101,12 @@ select {
   justify-content: flex-end;
   align-items: center;
   gap: 12px;
-  border-top: 1px solid #edf0f5;
+  border-top: 1px solid var(--binov-gray-100);
   padding-top: 20px;
   flex-wrap: wrap;
   > span {
     font-size: 12px;
-    color: #71859e;
+    color: var(--binov-gray-600);
     margin-right: auto;
   }
 }

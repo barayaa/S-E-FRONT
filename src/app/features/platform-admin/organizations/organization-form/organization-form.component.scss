@@ -25,12 +25,12 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    color: #68788e;
+    color: var(--binov-gray-600);
   }
   li > span {
     display: grid;
     place-items: center;
-    border: 1px solid #e1e7ef;
+    border: 1px solid var(--binov-gray-200);
     border-radius: 50%;
     flex-shrink: 0;
     width: 30px;
@@ -47,10 +47,10 @@
     margin-top: 3px;
   }
   .current {
-    color: #1a4da8;
+    color: var(--binov-blue-600);
     > span {
-      background: #edf3ff;
-      border-color: #cbdcfa;
+      background: var(--binov-blue-50);
+      border-color: var(--binov-blue-200);
     }
   }
 }
@@ -79,8 +79,8 @@
   }
 }
 .section-number {
-  color: #5877a1;
-  background: #eff4fb;
+  color: var(--binov-gray-600);
+  background: var(--binov-blue-50);
   border-radius: 6px;
   font-size: 11px;
   padding: 5px 7px;
@@ -101,11 +101,11 @@
 .field label {
   display: block;
   font-size: 12px;
-  color: #33465f;
+  color: var(--binov-gray-800);
   font-weight: 550;
   margin-bottom: 8px;
   span {
-    color: #b42327;
+    color: var(--binov-red-700);
   }
 }
 input,
@@ -115,16 +115,16 @@ select {
 }
 select {
   background: white;
-  border: 1px solid #d9d9d9;
+  border: 1px solid var(--binov-gray-300);
   border-radius: 6px;
   padding: 0 11px;
 }
 [aria-invalid='true'] {
-  border-color: #b42327;
+  border-color: var(--binov-red-700);
 }
 .field-error,
 .validation-summary {
-  color: #b42327;
+  color: var(--binov-red-700);
   font-size: 11px;
   margin-top: 7px;
 }
@@ -166,7 +166,7 @@ select {
     margin-block: 22px;
   }
   .pending-note {
-    color: #1a4da8;
+    color: var(--binov-blue-600);
   }
   .small-note {
     font-size: 11px;
@@ -176,12 +176,12 @@ select {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #456aa0;
+  color: var(--binov-blue-600);
 }
 .save-error,
 .notice {
-  background: #fff0f0;
-  color: #b42327;
+  background: var(--binov-red-50);
+  color: var(--binov-red-700);
   border-radius: 6px;
   padding: 14px;
   margin-top: 20px;

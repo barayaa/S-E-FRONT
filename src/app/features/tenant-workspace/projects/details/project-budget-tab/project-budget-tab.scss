@@ -6,20 +6,20 @@
 
   div {
     padding: 12px 14px;
-    border: 1px solid #e3e8f0;
+    border: 1px solid var(--binov-gray-100);
     border-radius: 8px;
-    background: #f8fafc;
+    background: var(--binov-gray-25);
   }
 
   span {
     display: block;
     font-size: 12px;
-    color: #64748b;
+    color: var(--binov-gray-600);
   }
 
   strong {
     font-size: 16px;
-    color: #0f1f38;
+    color: var(--binov-gray-900);
     font-variant-numeric: tabular-nums;
   }
 
@@ -27,8 +27,8 @@
     display: block;
     height: 6px;
     margin-top: 8px;
-    border-radius: 3px;
-    background: #e2e8f0;
+    border-radius: 4px;
+    background: var(--binov-gray-200);
     overflow: hidden;
   }
 
@@ -49,14 +49,14 @@
     text-align: left;
     font-size: 12px;
     font-weight: 600;
-    color: #64748b;
+    color: var(--binov-gray-600);
     padding: 8px 10px;
-    border-bottom: 1px solid #e3e8f0;
+    border-bottom: 1px solid var(--binov-gray-100);
   }
 
   td {
     padding: 10px;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--binov-gray-50);
   }
 
   .amount {

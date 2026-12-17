@@ -3,19 +3,19 @@
 }
 ::ng-deep .project-quick-create-modal .ant-modal-content {
   padding: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   overflow: hidden;
 }
 ::ng-deep .project-quick-create-modal .ant-modal-header {
   margin: 0;
   padding: 22px 30px;
-  border-bottom: 1px solid #e6ecf4;
-  background: #fbfcfe;
+  border-bottom: 1px solid var(--binov-gray-100);
+  background: var(--binov-gray-25);
 }
 ::ng-deep .project-quick-create-modal .ant-modal-title {
   font-size: 20px;
   font-weight: 600;
-  color: #12284a;
+  color: var(--binov-institutional);
   letter-spacing: -0.01em;
 }
 ::ng-deep .project-quick-create-modal .ant-modal-body {
@@ -26,7 +26,7 @@
 ::ng-deep .project-quick-create-modal .ant-modal-footer {
   margin: 0;
   padding: 0;
-  border-top: 1px solid #e6ecf4;
+  border-top: 1px solid var(--binov-gray-100);
 }
 .fields {
   display: grid;
@@ -41,7 +41,7 @@
   gap: 7px;
   font-size: 13px;
   font-weight: 550;
-  color: #33465f;
+  color: var(--binov-gray-800);
   min-width: 0;
 }
 .fields > label.wide {
@@ -60,27 +60,27 @@ select {
 }
 input,
 textarea {
-  border-radius: 7px;
+  border-radius: 6px;
   padding: 9px 12px;
-  border-color: #d8e1ed;
-  background: #fbfcfe;
+  border-color: var(--binov-gray-200);
+  background: var(--binov-gray-25);
   font-size: 14px;
 }
 input:focus,
 textarea:focus {
   background: #fff;
-  box-shadow: 0 0 0 3px #eaf1fc;
+  box-shadow: 0 0 0 3px var(--binov-blue-100);
 }
 textarea {
   resize: vertical;
 }
 select {
   padding: 9px 12px;
-  background: #fbfcfe;
-  border: 1px solid #d8e1ed;
-  border-radius: 7px;
+  background: var(--binov-gray-25);
+  border: 1px solid var(--binov-gray-200);
+  border-radius: 6px;
   width: 100%;
-  color: #33465f;
+  color: var(--binov-gray-800);
   min-height: 40px;
 }
 nz-select {
@@ -88,17 +88,17 @@ nz-select {
 }
 small {
   font-size: 11px;
-  color: #6a7a90;
+  color: var(--binov-gray-600);
   font-weight: 400;
   line-height: 1.5;
 }
 .error-text {
-  color: #b42327;
+  color: var(--binov-red-700);
   font-size: 11px;
   font-weight: 400;
 }
 [aria-invalid='true'] {
-  border-color: #c75158;
+  border-color: var(--binov-red-600);
 }
 .input-group {
   display: grid;
@@ -115,10 +115,10 @@ small {
   grid-column: 1/-1;
   margin: 0;
   padding: 16px 18px;
-  background: #f6f9fd;
+  background: var(--binov-gray-25);
   border-radius: 8px;
-  color: #64748b;
-  font-size: 12.5px;
+  color: var(--binov-gray-600);
+  font-size: 12px;
   line-height: 1.6;
 }
 .milestone {
@@ -138,7 +138,7 @@ small {
 }
 .review-grid section {
   padding: 0 0 20px;
-  border-bottom: 1px solid #e8edf4;
+  border-bottom: 1px solid var(--binov-gray-100);
   min-width: 0;
 }
 .review-title {
@@ -150,7 +150,7 @@ small {
 .review-title h3 {
   font-size: 13px;
   margin: 0;
-  color: #5a6a80;
+  color: var(--binov-gray-600);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -158,16 +158,16 @@ small {
   font-size: 18px;
   line-height: 1.5;
   margin: 12px 0 3px;
-  color: #183153;
+  color: var(--binov-gray-900);
 }
 .reference {
   font-size: 11px;
-  color: #71849c;
+  color: var(--binov-gray-600);
 }
 .objective {
   font-size: 13px;
   line-height: 1.7;
-  color: #5d7190;
+  color: var(--binov-gray-600);
   white-space: pre-wrap;
 }
 .review-grid dl > div {
@@ -175,10 +175,10 @@ small {
   grid-template-columns: 120px minmax(0, 1fr);
   gap: 14px;
   margin: 12px 0;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .review-grid dt {
-  color: #71849c;
+  color: var(--binov-gray-600);
 }
 .review-grid dd {
   margin: 0;
@@ -190,11 +190,11 @@ small {
   justify-content: space-between;
   gap: 20px;
   padding: 12px 0;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .review-milestone strong {
   font-weight: 500;
-  color: #677e9a;
+  color: var(--binov-gray-600);
 }
 .modal-footer {
   display: flex;
@@ -202,7 +202,7 @@ small {
   align-items: center;
   gap: 16px;
   padding: 16px 32px;
-  background: #fbfcfe;
+  background: var(--binov-gray-25);
 }
 .modal-footer > div {
   display: flex;
@@ -216,7 +216,7 @@ small {
     position: static;
     padding: 14px 16px;
     border-right: 0;
-    border-bottom: 1px solid #e6ecf4;
+    border-bottom: 1px solid var(--binov-gray-100);
   }
   .steps {
     display: flex;
@@ -261,11 +261,11 @@ small {
   gap: 10px;
   margin: 16px 32px 0;
   padding: 10px 14px;
-  border: 1px solid #bfdbfe;
+  border: 1px solid var(--binov-blue-200);
   border-radius: 10px;
-  background: #eff6ff;
+  background: var(--binov-blue-50);
   font-size: 13px;
-  color: #1e40af;
+  color: var(--binov-blue-600);
 
   button {
     padding: 0;
@@ -273,7 +273,7 @@ small {
     background: none;
     font: inherit;
     font-weight: 600;
-    color: #b91c1c;
+    color: var(--binov-red-700);
     cursor: pointer;
   }
 }

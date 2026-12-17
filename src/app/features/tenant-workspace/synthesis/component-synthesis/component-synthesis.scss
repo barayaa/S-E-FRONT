@@ -26,7 +26,7 @@ h3 {
 
   > span {
     margin-left: 4px;
-    color: #94a3b8;
+    color: var(--binov-gray-400);
   }
 }
 
@@ -62,10 +62,10 @@ h3 {
   margin-left: auto;
   padding: 4px 12px;
   border-radius: 999px;
-  background: #fef2f2;
+  background: var(--binov-red-50);
   font-size: 12px;
   font-weight: 600;
-  color: #b91c1c;
+  color: var(--binov-red-700);
 }
 
 .axis,
@@ -81,7 +81,7 @@ h3 {
   grid-template-columns: repeat(6, minmax(0, 1fr));
   margin: 12px 0 0;
   padding-top: 14px;
-  border-top: 1px solid #eef2f7;
+  border-top: 1px solid var(--binov-gray-50);
 
   > div {
     display: grid;
@@ -94,7 +94,7 @@ h3 {
     }
 
     & + div {
-      border-left: 1px solid #eef2f7;
+      border-left: 1px solid var(--binov-gray-50);
     }
   }
 
@@ -127,8 +127,8 @@ h3 {
   gap: 4px;
   overflow-x: auto;
   padding: 6px;
-  border: 1px solid #e5eaf2;
-  border-radius: 12px;
+  border: 1px solid var(--binov-gray-100);
+  border-radius: 10px;
   background: #fff;
 
   button {
@@ -147,26 +147,26 @@ h3 {
     cursor: pointer;
 
     &:hover {
-      background: #f1f5f9;
+      background: var(--binov-gray-50);
       color: $ink;
     }
 
     &.active {
-      background: #eef4ff;
-      color: #1846a3;
+      background: var(--binov-blue-50);
+      color: var(--binov-blue-800);
     }
   }
 
   span {
     padding: 0 7px;
     border-radius: 999px;
-    background: #e2e8f0;
-    font-size: 11.5px;
-    color: #475569;
+    background: var(--binov-gray-200);
+    font-size: 12px;
+    color: var(--binov-gray-700);
   }
 
   .active span {
-    background: #1f5fd6;
+    background: var(--binov-blue-600);
     color: #fff;
   }
 }
@@ -187,12 +187,12 @@ h3 {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: 12px;
   color: $ink;
 
   b {
     margin-right: 4px;
-    color: #1846a3;
+    color: var(--binov-blue-800);
   }
 }
 
@@ -219,7 +219,7 @@ h3 {
   }
 
   .budget {
-    background: #dbe4f3;
+    background: var(--binov-blue-100);
   }
 
   .spent {
@@ -235,7 +235,7 @@ h3 {
   text-align: right;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
-  color: #526178;
+  color: var(--binov-gray-700);
 }
 
 .bars {
@@ -248,7 +248,7 @@ h3 {
   justify-items: end;
 
   em {
-    font-size: 11.5px;
+    font-size: 12px;
     font-style: normal;
     font-weight: 700;
   }
@@ -269,7 +269,7 @@ button.pair {
   cursor: pointer;
 
   &:hover {
-    background: #f8fbff;
+    background: var(--binov-gray-25);
   }
 
   small {
@@ -291,16 +291,16 @@ button.pair {
     width: 100%;
     padding: 8px 12px;
     border: 0;
-    border-left: 3px solid #94a3b8;
+    border-left: 3px solid var(--binov-gray-400);
     border-radius: 6px;
-    background: #f8fafc;
+    background: var(--binov-gray-25);
     font: inherit;
     text-align: left;
     cursor: pointer;
   }
 
   b {
-    font-size: 12.5px;
+    font-size: 12px;
     color: $ink;
   }
 
@@ -311,12 +311,12 @@ button.pair {
 
   .bad button {
     border-left-color: $over;
-    background: #fef6f6;
+    background: var(--binov-gray-25);
   }
 
   .warn button {
-    border-left-color: #f59e0b;
-    background: #fffaf0;
+    border-left-color: var(--binov-amber-500);
+    background: var(--binov-amber-50);
   }
 }
 

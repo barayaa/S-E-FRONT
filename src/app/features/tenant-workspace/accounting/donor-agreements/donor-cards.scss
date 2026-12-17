@@ -15,7 +15,7 @@
   font: inherit;
   font-size: 13px;
   font-weight: 600;
-  color: #1f5fd6;
+  color: var(--binov-blue-600);
   cursor: pointer;
 }
 
@@ -53,22 +53,22 @@
     border-bottom: 2px solid transparent;
     background: none;
     font: inherit;
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 600;
     color: var(--binov-text-secondary);
     cursor: pointer;
 
     &.active {
-      border-bottom-color: #1f5fd6;
-      color: #1f5fd6;
+      border-bottom-color: var(--binov-blue-600);
+      color: var(--binov-blue-600);
     }
 
     span {
       margin-left: 6px;
       padding: 1px 7px;
       border-radius: 999px;
-      background: #eef2f7;
-      font-size: 11.5px;
+      background: var(--binov-gray-50);
+      font-size: 12px;
     }
   }
 }
@@ -77,11 +77,11 @@
   display: inline-block;
   padding: 2px 8px;
   border-radius: 6px;
-  background: #eef4ff;
+  background: var(--binov-blue-50);
   font-family: ui-monospace, 'SF Mono', Menlo, monospace;
   font-size: 12px;
   font-weight: 600;
-  color: #1f5fd6;
+  color: var(--binov-blue-600);
 }
 
 .agreement-figures {
@@ -94,7 +94,7 @@
     gap: 4px;
     padding: 12px 14px;
     border-radius: 10px;
-    background: #f8fafd;
+    background: var(--binov-gray-25);
   }
 
   div > span {
@@ -145,7 +145,7 @@
   }
 
   b {
-    font-size: 13.5px;
+    font-size: 13px;
   }
 
   span {
@@ -163,31 +163,31 @@
   }
 
   .is-received {
-    border-left-color: #16a34a;
+    border-left-color: var(--binov-green-600);
 
     em {
-      color: #15803d;
+      color: var(--binov-green-700);
     }
   }
 
   .is-requested {
-    border-left-color: #1f5fd6;
+    border-left-color: var(--binov-blue-600);
 
     em {
-      color: #1f5fd6;
+      color: var(--binov-blue-600);
     }
   }
 
   .is-late {
-    border-left-color: #dc2626;
+    border-left-color: var(--binov-red-600);
 
     em {
-      color: #b91c1c;
+      color: var(--binov-red-700);
     }
   }
 
   .is-pending {
-    border-left-color: #94a3b8;
+    border-left-color: var(--binov-gray-400);
 
     em {
       color: var(--binov-text-secondary);

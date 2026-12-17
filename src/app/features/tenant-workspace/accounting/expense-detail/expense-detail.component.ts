@@ -1,16 +1,24 @@
 import { DateBoundsDirective } from '../../../../shared/directives/date-bounds.directive';
 import { localToday } from '../../../../shared/utils/local-date';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { ApiError } from '../../../../core/models/api-response';
 import { AuthSessionService } from '../../../../core/services/auth-session.service';
 import { TenantWorkspaceContext } from '../../../../core/services/tenant-workspace-context';
-import { PageHeaderComponent } from '../../../../shared/components/page-header/page-header.component';
 import { DisplayDatePipe } from '../../../../shared/pipes/display-date.pipe';
 import { TenantAdministrationStore } from '../../administration/tenant-administration.store';
 import { EvidenceFieldComponent } from '../../documents/evidence-field/evidence-field.component';
@@ -65,10 +73,8 @@ type Line = FormGroup<{
     DateBoundsDirective,
     NgTemplateOutlet,
     ReactiveFormsModule,
-    RouterLink,
     NzButtonModule,
     NzInputModule,
-    PageHeaderComponent,
     DisplayDatePipe,
     EvidenceFieldComponent,
     EvidenceListComponent,
@@ -83,20 +89,19 @@ export class ExpenseDetailComponent {
   private readonly api = inject(ExpensesApiService);
   private readonly accounting = inject(AccountingApiService);
   private readonly financeOps = inject(FinanceOpsApiService);
-  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
   readonly amount = amount;
-  readonly base = BASE;
   readonly kinds = EXPENSE_KINDS;
   readonly statuses = EXPENSE_STATUSES;
   readonly labels = ACTION_LABELS;
   readonly methods = Object.entries(PAYMENT_METHODS);
 
-  private readonly params = toSignal(this.route.paramMap, {
-    initialValue: this.route.snapshot.paramMap,
-  });
-  readonly id = computed(() => this.params().get('id') ?? '');
+  /** Dépense affichée ; la page Finances l'ouvre dans une modale (`?depense=<id>`). */
+  readonly expenseId = input.required<string>();
+  readonly id = computed(() => this.expenseId());
+  /** Une action du circuit a été faite : la liste derrière la modale se recharge. */
+  readonly changed = output<void>();
 
   readonly expense = signal<Expense | null>(null);
   readonly events = signal<readonly ExpenseEvent[]>([]);
@@ -210,7 +215,15 @@ export class ExpenseDetailComponent {
   });
 
   constructor() {
-    this.load();
+    effect(() => {
+      this.id();
+      untracked(() => this.load());
+    });
+  }
+
+  /** Passe la modale en mode modification du brouillon. */
+  edit(): void {
+    void this.router.navigate([], { queryParams: { modifier: 1 }, queryParamsHandling: 'merge' });
   }
 
   /** Comptes compatibles : caisse pour les espèces, banque sinon ; même devise. */
@@ -341,6 +354,7 @@ export class ExpenseDetailComponent {
           `${ACTION_LABELS[action]} : fait. État : ${EXPENSE_STATUSES[updated.status]}.`,
         );
         this.show(updated);
+        this.changed.emit();
         this.api.events(updated.id).subscribe((events) => this.events.set(events));
       },
       error: (error: unknown) => {
@@ -438,7 +452,7 @@ export class ExpenseDetailComponent {
   }
 
   openEntry(entry: Entry): void {
-    void this.router.navigate([BASE, 'ecritures', entry.id]);
+    void this.router.navigate([BASE], { queryParams: { vue: 'ecritures', ecriture: entry.id } });
   }
 }
 

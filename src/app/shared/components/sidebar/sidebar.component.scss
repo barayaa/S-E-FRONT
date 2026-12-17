@@ -2,12 +2,12 @@
   position: fixed;
   inset: 0 auto 0 0;
   width: 260px;
-  background: #0f2342;
-  color: #c9d4e5;
+  background: var(--binov-gray-900);
+  color: var(--binov-gray-300);
   z-index: 40;
   transition: width 0.18s ease;
   --brand-ink: #fff;
-  --brand-muted: #8fa3c2;
+  --brand-muted: var(--binov-gray-400);
 }
 aside {
   height: 100%;
@@ -43,7 +43,7 @@ aside {
   color: #fff;
   width: 30px;
   height: 30px;
-  border-radius: 5px;
+  border-radius: 4px;
 }
 .workspace-label strong {
   display: block;
@@ -54,20 +54,20 @@ aside {
 .workspace-label div > span {
   display: block;
   font-size: 12px;
-  color: #8fa3c2;
+  color: var(--binov-gray-400);
   margin-top: 2px;
 }
 .workspace-label > binov-icon {
   margin-left: auto;
   font-size: 12px;
-  color: #8fa3c2;
+  color: var(--binov-gray-400);
 }
 nav {
   padding: 0 12px 12px;
   overflow-y: auto;
   flex: 1;
   scrollbar-width: thin;
-  scrollbar-color: #2c4468 transparent;
+  scrollbar-color: var(--binov-gray-800) transparent;
 }
 .nav-group {
   margin-bottom: 20px;
@@ -77,7 +77,7 @@ nav {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
-  color: #8fa3c2;
+  color: var(--binov-gray-400);
   padding: 0 12px;
   margin: 0 0 6px;
 }
@@ -87,8 +87,8 @@ nav {
   gap: 12px;
   min-height: 40px;
   padding: 8px 12px;
-  color: #d5deec;
-  font-size: 13.5px;
+  color: var(--binov-gray-200);
+  font-size: 13px;
   line-height: 1.35;
   border-radius: 6px;
   position: relative;
@@ -104,7 +104,7 @@ nav {
 }
 .nav-group a > binov-icon {
   font-size: 17px;
-  color: #8fa3c2;
+  color: var(--binov-gray-400);
   flex-shrink: 0;
 }
 .nav-group a:hover {
@@ -127,10 +127,10 @@ nav {
   bottom: 8px;
   width: 3px;
   border-radius: 0 3px 3px 0;
-  background: #6ea0f5;
+  background: var(--binov-blue-600);
 }
 .nav-group a.active > binov-icon {
-  color: #9dc0ff;
+  color: var(--binov-blue-200);
 }
 .nav-group a i {
   display: none;
@@ -144,10 +144,10 @@ nav {
   display: flex;
   gap: 12px;
   align-items: center;
-  color: #8fa3c2;
+  color: var(--binov-gray-400);
   background: none;
   border: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   padding: 6px 0;
   white-space: nowrap;
 }

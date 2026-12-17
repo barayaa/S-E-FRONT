@@ -23,7 +23,7 @@
   label {
     display: block;
     font-size: 11px;
-    color: #6d7c90;
+    color: var(--binov-gray-600);
     margin-bottom: 7px;
   }
 }
@@ -35,10 +35,10 @@ textarea {
 select {
   height: 38px;
   padding: 0 10px;
-  border: 1px solid #dce3ed;
+  border: 1px solid var(--binov-gray-200);
   border-radius: 6px;
   background: white;
-  color: #3b526e;
+  color: var(--binov-gray-700);
   font: inherit;
   font-size: 13px;
 }
@@ -52,7 +52,7 @@ table {
 }
 th {
   font-size: 11px;
-  color: #8190a3;
+  color: var(--binov-gray-400);
   font-weight: 550;
   padding: 12px;
   border-bottom: 1px solid var(--binov-border);
@@ -61,22 +61,22 @@ th {
   letter-spacing: 0.05em;
   font-size: 11px;
   font-weight: 600;
-  color: #5a6a80;
+  color: var(--binov-gray-600);
 }
 td {
   padding: 17px 12px;
-  border-bottom: 1px solid #edf0f5;
+  border-bottom: 1px solid var(--binov-gray-100);
   font-size: 13px;
-  color: #4b607b;
+  color: var(--binov-gray-700);
   vertical-align: middle;
 }
 td strong {
-  color: #304a6b;
+  color: var(--binov-gray-800);
   font-weight: 550;
 }
 td small {
   display: block;
-  color: #8491a3;
+  color: var(--binov-gray-400);
   margin-top: 5px;
   font-size: 11px;
 }
@@ -88,13 +88,13 @@ td small {
 .text-action {
   border: 0;
   background: none;
-  color: #2863be;
+  color: var(--binov-blue-600);
   font-size: 12px;
   padding: 0;
   cursor: pointer;
 }
 .text-action.danger {
-  color: #b53e41;
+  color: var(--binov-red-600);
 }
 .text-action:disabled {
   opacity: 0.45;
@@ -109,12 +109,12 @@ td small {
   line-height: 1.8;
 }
 .notice {
-  color: #28664d;
-  background: #edf6f0;
+  color: var(--binov-green-700);
+  background: var(--binov-gray-100);
 }
 .error {
-  color: #a0393b;
-  background: #fff3f2;
+  color: var(--binov-red-700);
+  background: var(--binov-red-50);
 }
 .editor {
   max-width: 900px;
@@ -129,32 +129,32 @@ td small {
   label {
     display: block;
     font-size: 13px;
-    color: #425873;
+    color: var(--binov-gray-700);
     font-weight: 500;
     margin-bottom: 8px;
   }
   small {
     display: block;
-    color: #8391a4;
+    color: var(--binov-gray-400);
     font-size: 11px;
     margin-top: 7px;
     line-height: 1.7;
   }
   .invalid {
-    color: #ad3e40;
+    color: var(--binov-red-700);
   }
 }
 .section-heading {
   padding: 0 0 20px;
   margin-bottom: 24px;
-  border-bottom: 1px solid #edf0f5;
+  border-bottom: 1px solid var(--binov-gray-100);
   h2 {
     font-size: 17px;
     font-weight: 600;
   }
   p {
     margin-top: 7px;
-    color: #7b8b9e;
+    color: var(--binov-gray-400);
     font-size: 12px;
     line-height: 1.8;
   }
@@ -172,11 +172,11 @@ td small {
   }
   input {
     width: auto;
-    accent-color: #1f5fd6;
+    accent-color: var(--binov-blue-600);
   }
   small {
     display: block;
-    color: #8291a5;
+    color: var(--binov-gray-400);
     font-size: 11px;
   }
 }
@@ -186,7 +186,7 @@ td small {
   flex-wrap: wrap;
   gap: 12px;
   padding-top: 22px;
-  border-top: 1px solid #edf0f5;
+  border-top: 1px solid var(--binov-gray-100);
 }
 .back-link {
   display: inline-flex;
@@ -196,7 +196,7 @@ td small {
 }
 .empty {
   padding: 45px 20px;
-  color: #8a98aa;
+  color: var(--binov-gray-400);
   text-align: center;
   font-size: 13px;
 }
@@ -213,15 +213,15 @@ td small {
   }
   dl div {
     padding: 12px 0;
-    border-bottom: 1px solid #edf0f5;
+    border-bottom: 1px solid var(--binov-gray-100);
   }
   dt {
-    color: #8592a5;
+    color: var(--binov-gray-400);
     font-size: 11px;
     margin-bottom: 6px;
   }
   dd {
-    color: #3b526e;
+    color: var(--binov-gray-700);
     font-size: 13px;
     margin: 0;
   }
@@ -230,7 +230,7 @@ td small {
   padding: 0;
   list-style: none;
   li {
-    border-left: 2px solid #e4eaf3;
+    border-left: 2px solid var(--binov-gray-100);
     padding: 0 0 24px 18px;
   }
   strong {
@@ -241,7 +241,7 @@ td small {
   time {
     display: block;
     font-size: 11px;
-    color: #8090a5;
+    color: var(--binov-gray-400);
     margin: 6px 0;
   }
 }
@@ -251,7 +251,7 @@ td small {
   align-items: center;
   margin-top: 22px;
   gap: 14px;
-  color: #7a8b9f;
+  color: var(--binov-gray-400);
   font-size: 12px;
 }
 @media (max-width: 700px) {

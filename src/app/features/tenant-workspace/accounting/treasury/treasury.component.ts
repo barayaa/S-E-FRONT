@@ -8,6 +8,8 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import type { Observable } from 'rxjs';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
+import { NzModalModule } from 'ng-zorro-antd/modal';
+import { NzDrawerModule } from 'ng-zorro-antd/drawer';
 import { ApiError } from '../../../../core/models/api-response';
 import { AuthSessionService } from '../../../../core/services/auth-session.service';
 import { TenantWorkspaceContext } from '../../../../core/services/tenant-workspace-context';
@@ -26,6 +28,9 @@ import type {
 } from '../finance-ops-api.model';
 import { FinanceOpsApiService } from '../finance-ops-api.service';
 
+/** Formulaire ouvert en modale. */
+type Modal = 'account' | 'transfer' | 'count' | 'reconciliation' | null;
+
 type Status = 'PENDING' | 'DRAFT' | 'VALIDATED' | 'REJECTED';
 
 const STATUS: Record<Status, { readonly label: string; readonly tone: StatusTone }> = {
@@ -35,12 +40,27 @@ const STATUS: Record<Status, { readonly label: string; readonly tone: StatusTone
   REJECTED: { label: 'Rejeté', tone: 'danger' },
 };
 
+/** Recherche sans accents ni majuscules. */
+function normalize(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+function sum(accounts: readonly TreasuryAccount[]): number {
+  return accounts.reduce((total, item) => total + item.balance, 0);
+}
+
 function today(): string {
   return localToday();
 }
 
 /**
- * Trésorerie (M11, lot 3). Chaque banque ou caisse a son sous-compte et son journal. Le
+ * Trésorerie (M11, lot 3) : une liste en cadre (comptes ou virements internes). Le détail
+ * d'un compte (arrêtés d'une caisse, rapprochements d'une banque) s'ouvre dans un panneau
+ * latéral ; les saisies se font dans des modales. Chaque banque ou caisse a son sous-compte et son journal. Le
  * comptable prépare (virement, comptage, rapprochement), une autre personne valide : le
  * serveur fournit les actions permises (`availableActions`).
  */
@@ -55,16 +75,24 @@ function today(): string {
     ReactiveFormsModule,
     NzButtonModule,
     NzInputModule,
+    NzModalModule,
+    NzDrawerModule,
     DisplayDatePipe,
     StatusBadgeComponent,
   ],
   templateUrl: './treasury.component.html',
-  styleUrls: ['../../workspace-common.scss', '../accounting.scss', '../expenses.scss'],
+  styleUrls: [
+    '../../workspace-common.scss',
+    '../accounting.scss',
+    '../expenses.scss',
+    './treasury.component.scss',
+  ],
 })
 export class TreasuryComponent {
-  readonly transferPager = paginate(() => this.transfers());
+  readonly transferPager = paginate(() => this.shownTransfers());
   readonly reconciliationPager = paginate(() => this.reconciliations());
   readonly countPager = paginate(() => this.counts());
+  readonly accountPager = paginate(() => this.shownAccounts());
   readonly context = inject(TenantWorkspaceContext);
   private readonly api = inject(FinanceOpsApiService);
   private readonly session = inject(AuthSessionService);
@@ -87,7 +115,48 @@ export class TreasuryComponent {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly success = signal('');
-  readonly showAccountForm = signal(false);
+  readonly modal = signal<Modal>(null);
+  /** Liste affichée dans le cadre. */
+  readonly view = signal<'accounts' | 'transfers'>('accounts');
+  /** Panneau latéral d'historique ouvert (le compte reste choisi pour les modales). */
+  readonly drawerOpen = signal(false);
+
+  // Filtres de la liste -----------------------------------------------------------------------
+  readonly query = signal('');
+  readonly typeFilter = signal<'' | 'BANK' | 'CASH'>('');
+  readonly transferFilter = signal<'PENDING' | ''>('');
+
+  readonly shownAccounts = computed(() => {
+    const words = normalize(this.query());
+    const type = this.typeFilter();
+    return this.accounts().filter(
+      (item) =>
+        (!type || item.type === type) &&
+        (!words ||
+          normalize(
+            `${item.label} ${item.accountNumber} ${item.journalCode} ${item.bankName ?? ''} ${this.projectName(item.projectId)}`,
+          ).includes(words)),
+    );
+  });
+
+  readonly shownTransfers = computed(() => {
+    const words = normalize(this.query());
+    const status = this.transferFilter();
+    return this.transfers().filter(
+      (item) =>
+        (!status || item.status === status) &&
+        (!words ||
+          normalize(`${item.fromLabel} ${item.toLabel} ${item.label ?? ''}`).includes(words)),
+    );
+  });
+
+  /** Soldes par type, pour la barre de chiffres. */
+  readonly bankBalance = computed(() => sum(this.accounts().filter((a) => a.type === 'BANK')));
+  readonly cashBalance = computed(() => sum(this.accounts().filter((a) => a.type === 'CASH')));
+  readonly totalBalance = computed(() => sum(this.accounts()));
+  readonly pendingTransfers = computed(
+    () => this.transfers().filter((item) => item.status === 'PENDING').length,
+  );
 
   readonly selected = computed(
     () => this.accounts().find((item) => item.id === this.selectedId()) ?? null,
@@ -172,13 +241,52 @@ export class TreasuryComponent {
     };
     this.run(this.api.createTreasuryAccount(input), `« ${input.label} » est créé.`, () => {
       this.accountForm.reset({ type: 'BANK', currency: 'XOF' });
-      this.showAccountForm.set(false);
+      this.modal.set(null);
       this.load();
     });
   }
 
+  /** Ouvre une modale de saisie ; l'erreur précédente ne doit pas s'y afficher. */
+  open(modal: Modal): void {
+    this.error.set('');
+    this.success.set('');
+    if (modal === 'reconciliation') {
+      this.statementForm.reset({ statementDate: today(), statementBalance: null });
+      this.candidates.set([]);
+      this.matched.set(new Set());
+      this.preview.set(null);
+    }
+    this.modal.set(modal);
+  }
+
+  closeDetail(): void {
+    this.drawerOpen.set(false);
+  }
+
+  /** Ligne cliquée : historique du compte dans le panneau latéral. */
   select(account: TreasuryAccount): void {
-    this.selectedId.set(this.selectedId() === account.id ? null : account.id);
+    this.choose(account);
+    this.drawerOpen.set(true);
+  }
+
+  /** Action rapide d'une ligne : la saisie s'ouvre directement, sans le panneau. */
+  quick(account: TreasuryAccount, action: 'count' | 'reconciliation' | 'transfer'): void {
+    if (action === 'transfer') {
+      this.transferForm.reset({ fromAccountId: account.id, transferDate: today() });
+      this.open('transfer');
+      return;
+    }
+    this.choose(account);
+    this.open(action);
+  }
+
+  showView(view: 'accounts' | 'transfers'): void {
+    this.view.set(view);
+    this.query.set('');
+  }
+
+  private choose(account: TreasuryAccount): void {
+    this.selectedId.set(account.id);
     this.counts.set([]);
     this.reconciliations.set([]);
     this.candidates.set([]);
@@ -212,6 +320,7 @@ export class TreasuryComponent {
     const input = { ...value, amount: value.amount ?? 0, label: value.label.trim() };
     this.run(this.api.requestTransfer(input), 'Virement préparé : il attend la validation.', () => {
       this.transferForm.reset({ transferDate: today() });
+      this.modal.set(null);
       this.load();
     });
   }
@@ -242,14 +351,16 @@ export class TreasuryComponent {
     );
     this.run(request, 'Comptage enregistré : il attend la validation.', () => {
       this.countForm.reset({ countedAt: today(), comment: '' });
+      this.modal.set(null);
       this.loadDetail(account);
     });
   }
 
   validateCount(account: TreasuryAccount, count: CashCount): void {
-    this.run(this.api.validateCashCount(count.id), 'Arrêté validé.', () =>
-      this.loadDetail(account),
-    );
+    this.run(this.api.validateCashCount(count.id), 'Arrêté validé.', () => {
+      this.loadDetail(account);
+      this.load();
+    });
   }
 
   // Rapprochement ---------------------------------------------------------------------------
@@ -304,14 +415,16 @@ export class TreasuryComponent {
     this.run(request, 'Rapprochement préparé : il attend la validation.', () => {
       this.candidates.set([]);
       this.preview.set(null);
+      this.modal.set(null);
       this.loadDetail(account);
     });
   }
 
   validateReconciliation(account: TreasuryAccount, item: Reconciliation): void {
-    this.run(this.api.validateReconciliation(item.id), 'Rapprochement validé.', () =>
-      this.loadDetail(account),
-    );
+    this.run(this.api.validateReconciliation(item.id), 'Rapprochement validé.', () => {
+      this.loadDetail(account);
+      this.load();
+    });
   }
 
   // Outils ----------------------------------------------------------------------------------

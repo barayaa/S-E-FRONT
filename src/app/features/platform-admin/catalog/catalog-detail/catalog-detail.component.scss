@@ -22,31 +22,31 @@
   place-items: center;
   width: 46px;
   height: 46px;
-  color: #4b73ac;
-  background: #eff4fb;
-  border: 1px solid #e1eaf7;
+  color: var(--binov-blue-600);
+  background: var(--binov-blue-50);
+  border: 1px solid var(--binov-blue-100);
   border-radius: 6px;
   font-size: 24px;
   &.complementary {
     color: #776396;
-    background: #f4f1f8;
-    border-color: #ebe5f2;
+    background: var(--binov-gray-50);
+    border-color: var(--binov-gray-100);
   }
 }
 .code {
-  color: #334c6f;
+  color: var(--binov-gray-700);
   font-weight: 650;
   font-size: 15px;
 }
 .category {
   padding: 3px 8px;
-  background: #f0f3f7;
-  color: #5f6f85;
+  background: var(--binov-gray-50);
+  color: var(--binov-gray-600);
   border-radius: 4px;
   font-size: 11px;
 }
 .id {
-  color: #5a6a80;
+  color: var(--binov-gray-600);
   font-size: 11px;
   margin-left: auto;
 }
@@ -54,21 +54,21 @@
   display: flex;
   overflow-x: auto;
   gap: 28px;
-  border-bottom: 1px solid #dce3ed;
+  border-bottom: 1px solid var(--binov-gray-200);
   margin-bottom: 30px;
   button {
     background: none;
     border: 0;
     border-bottom: 2px solid transparent;
-    color: #5f6f85;
+    color: var(--binov-gray-600);
     white-space: nowrap;
     padding: 14px 0;
     font-size: 12px;
     font-weight: 550;
   }
   .selected {
-    color: #1a4da8;
-    border-bottom-color: #1f5fd6;
+    color: var(--binov-blue-600);
+    border-bottom-color: var(--binov-blue-600);
   }
 }
 h2 {
@@ -94,19 +94,19 @@ h3 {
   }
   .lead {
     font-size: 14px;
-    color: #526783;
+    color: var(--binov-gray-600);
     line-height: 1.95;
     margin-top: 16px;
   }
 }
 .section-eyebrow {
   text-transform: uppercase;
-  color: #5a6a80;
+  color: var(--binov-gray-600);
   letter-spacing: 1.2px;
   font-size: 11px;
 }
 .objective {
-  border-left: 2px solid #ccdaef;
+  border-left: 2px solid var(--binov-gray-200);
   padding: 4px 0 4px 20px;
   margin: 28px 0;
   p {
@@ -125,10 +125,10 @@ h3 {
     display: flex;
     align-items: center;
     gap: 14px;
-    border-bottom: 1px solid #e7edf5;
+    border-bottom: 1px solid var(--binov-gray-100);
     padding: 16px 0;
     font-size: 13px;
-    color: #334c6f;
+    color: var(--binov-gray-700);
     overflow-wrap: anywhere;
   }
   span {
@@ -137,8 +137,8 @@ h3 {
     width: 32px;
     height: 32px;
     border-radius: 6px;
-    color: #6c85a6;
-    background: #f0f4fa;
+    color: var(--binov-gray-600);
+    background: var(--binov-gray-50);
     flex-shrink: 0;
   }
 }
@@ -164,7 +164,7 @@ h3 {
     margin-top: 20px;
   }
   dt {
-    color: #556579;
+    color: var(--binov-gray-600);
     font-size: 11px;
   }
   dd {
@@ -179,7 +179,7 @@ h3 {
   border: 0;
   padding: 0;
   background: none;
-  color: #1a4da8;
+  color: var(--binov-blue-600);
   font-size: 11px;
   text-align: left;
   line-height: 1.8;
@@ -207,16 +207,16 @@ h3 {
   margin: 28px 26px;
   padding: 0;
   li {
-    border-top: 2px solid #e3e9f1;
+    border-top: 2px solid var(--binov-gray-100);
     padding-top: 16px;
-    color: #5a6a80;
+    color: var(--binov-gray-600);
   }
   li > span {
     display: grid;
     place-items: center;
     width: 26px;
     height: 26px;
-    border: 1px solid #dce3ed;
+    border: 1px solid var(--binov-gray-200);
     border-radius: 50%;
     font-size: 11px;
     margin-bottom: 10px;
@@ -231,24 +231,24 @@ h3 {
     font-size: 11px;
   }
   .current {
-    border-color: #3972e3;
-    color: #1a4da8;
+    border-color: var(--binov-blue-600);
+    color: var(--binov-blue-600);
     > span {
-      border-color: #a7c1ec;
-      background: #edf3ff;
+      border-color: var(--binov-blue-200);
+      background: var(--binov-blue-50);
     }
   }
 }
 .availability-facts {
   margin: 0 26px;
   padding: 22px 0;
-  border-block: 1px solid #e3e9f1;
+  border-block: 1px solid var(--binov-gray-100);
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 20px;
   dt {
     font-size: 11px;
-    color: #556579;
+    color: var(--binov-gray-600);
   }
   dd {
     font-size: 12px;
@@ -267,7 +267,7 @@ h3 {
     align-items: flex-start;
     gap: 9px;
     font-size: 12px;
-    color: #556579;
+    color: var(--binov-gray-600);
     margin-top: 12px;
     binov-icon {
       margin-top: 2px;
@@ -275,7 +275,7 @@ h3 {
   }
   p {
     font-size: 11px;
-    color: #5a6a80;
+    color: var(--binov-gray-600);
     margin-bottom: 18px;
   }
   button {
@@ -300,29 +300,29 @@ h3 {
   flex-direction: column;
   gap: 5px;
   padding: 14px 18px;
-  background: #fbfcfe;
-  border: 1px solid #dce3ed;
-  border-radius: 7px;
+  background: var(--binov-gray-25);
+  border: 1px solid var(--binov-gray-200);
+  border-radius: 6px;
   min-width: 120px;
   max-width: 340px;
   strong {
     font-size: 13px;
-    color: #334c6f;
+    color: var(--binov-gray-700);
   }
   span {
     font-size: 12px;
   }
   small {
-    color: #556579;
+    color: var(--binov-gray-600);
     font-size: 11px;
   }
   &.current-node {
-    background: #eff4fb;
-    border-color: #ccdaef;
+    background: var(--binov-blue-50);
+    border-color: var(--binov-gray-200);
   }
 }
 .edge-label {
-  color: #6c85a6;
+  color: var(--binov-gray-600);
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -336,8 +336,8 @@ h3 {
 }
 .proposed {
   font-size: 11px;
-  color: #94620b;
-  background: #fff7e8;
+  color: var(--binov-amber-800);
+  background: var(--binov-amber-50);
   padding: 3px 8px;
   border-radius: 4px;
 }
@@ -346,7 +346,7 @@ h3 {
   color: var(--binov-text-secondary);
   > binov-icon {
     font-size: 26px;
-    color: #8ba0bc;
+    color: var(--binov-gray-400);
     margin-bottom: 14px;
   }
   h3 {
@@ -362,11 +362,11 @@ h3 {
 .dependent-modules,
 .indirect-paths {
   padding: 22px 26px;
-  border-top: 1px solid #e7edf5;
+  border-top: 1px solid var(--binov-gray-100);
   p,
   li {
     font-size: 12px;
-    color: #556579;
+    color: var(--binov-gray-600);
   }
 }
 .reference-links {
@@ -376,13 +376,13 @@ h3 {
   margin-top: 16px;
   a {
     padding: 9px 12px;
-    border: 1px solid #dde6f2;
-    border-radius: 5px;
+    border: 1px solid var(--binov-gray-200);
+    border-radius: 4px;
     font-size: 12px;
   }
   small {
     display: block;
-    color: #94620b;
+    color: var(--binov-amber-800);
     font-size: 11px;
     margin-top: 5px;
   }
@@ -399,7 +399,7 @@ h3 {
   margin: 12px 0 0;
   li {
     padding: 20px 26px;
-    border-top: 1px solid #edf0f5;
+    border-top: 1px solid var(--binov-gray-100);
   }
   a {
     font-size: 12px;
@@ -408,20 +408,20 @@ h3 {
   a span {
     margin-right: 8px;
     font-size: 11px;
-    color: #5a6a80;
+    color: var(--binov-gray-600);
   }
   p {
     font-size: 12px;
-    color: #556579;
+    color: var(--binov-gray-600);
     margin: 8px 0;
     line-height: 1.8;
   }
   small {
     font-size: 11px;
-    color: #94620b;
+    color: var(--binov-amber-800);
   }
   .muted {
-    color: #5a6a80;
+    color: var(--binov-gray-600);
     font-size: 12px;
   }
 }
@@ -431,11 +431,11 @@ h3 {
   gap: 14px;
   padding: 22px;
   margin-top: 24px;
-  background: #eff4fb;
-  border-radius: 7px;
-  color: #5877a1;
+  background: var(--binov-blue-50);
+  border-radius: 6px;
+  color: var(--binov-gray-600);
   p {
-    color: #526783;
+    color: var(--binov-gray-600);
     font-size: 12px;
     line-height: 1.9;
     margin-top: 7px;
@@ -448,18 +448,18 @@ h3 {
   margin: 26px;
   dt {
     font-size: 12px;
-    color: #334c6f;
+    color: var(--binov-gray-700);
   }
   dd {
     font-size: 12px;
-    color: #556579;
+    color: var(--binov-gray-600);
     margin: 7px 0 20px;
   }
 }
 .timeline {
   list-style: none;
   padding: 0 0 0 20px;
-  border-left: 1px solid #dce3ed;
+  border-left: 1px solid var(--binov-gray-200);
   margin: 28px 42px;
   li {
     position: relative;
@@ -474,7 +474,7 @@ h3 {
       top: 5px;
       width: 9px;
       height: 9px;
-      border: 2px solid #9bb5dc;
+      border: 2px solid var(--binov-blue-600);
       background: white;
       border-radius: 50%;
     }
@@ -486,11 +486,11 @@ h3 {
   time {
     display: block;
     margin-top: 5px;
-    color: #5a6a80;
+    color: var(--binov-gray-600);
     font-size: 11px;
   }
   p {
-    color: #556579;
+    color: var(--binov-gray-600);
     font-size: 12px;
     margin-top: 8px;
     line-height: 1.8;
@@ -504,8 +504,8 @@ h3 {
   gap: 8px;
   align-items: center;
   padding: 14px 18px;
-  background: #edf8f2;
-  color: #10704f;
+  background: var(--binov-gray-50);
+  color: var(--binov-green-800);
   font-size: 12px;
   border-radius: 6px;
   margin-bottom: 20px;

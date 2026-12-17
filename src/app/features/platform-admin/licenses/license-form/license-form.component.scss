@@ -19,7 +19,7 @@
 }
 .form-section {
   padding: 26px;
-  border-bottom: 1px solid #edf0f5;
+  border-bottom: 1px solid var(--binov-gray-100);
 }
 .section-heading {
   display: flex;
@@ -27,8 +27,8 @@
   gap: 12px;
   margin-bottom: 24px;
   > span {
-    background: #eff4fb;
-    color: #5877a1;
+    background: var(--binov-blue-50);
+    color: var(--binov-gray-600);
     padding: 5px 7px;
     border-radius: 6px;
     font-size: 11px;
@@ -38,7 +38,7 @@
     font-weight: 650;
   }
   p {
-    color: #556579;
+    color: var(--binov-gray-600);
     font-size: 12px;
     margin-top: 5px;
     line-height: 1.8;
@@ -47,7 +47,7 @@
 .field {
   label {
     display: block;
-    color: #33465f;
+    color: var(--binov-gray-800);
     font-weight: 550;
     font-size: 12px;
     margin-bottom: 8px;
@@ -62,20 +62,20 @@
     min-height: 40px;
   }
   select {
-    border: 1px solid #d9d9d9;
+    border: 1px solid var(--binov-gray-300);
     border-radius: 6px;
     padding: 0 11px;
-    color: #33465f;
+    color: var(--binov-gray-800);
     background: white;
   }
   select:disabled {
-    background: #f5f7fa;
-    color: #556579;
+    background: var(--binov-gray-50);
+    color: var(--binov-gray-600);
   }
   small {
     display: block;
     font-size: 11px;
-    color: #5a6a80;
+    color: var(--binov-gray-600);
     line-height: 1.8;
     margin-top: 7px;
   }
@@ -95,19 +95,19 @@
   gap: 8px;
   align-items: center;
   font-size: 12px;
-  color: #456aa0;
+  color: var(--binov-blue-600);
   margin-top: 15px;
 }
 .small-note,
 .dependency-tools p {
-  color: #5a6a80;
+  color: var(--binov-gray-600);
   font-size: 11px;
   line-height: 1.8;
   margin-top: 10px;
 }
 .base-modules {
-  border: 1px solid #dce6f4;
-  border-radius: 7px;
+  border: 1px solid var(--binov-blue-100);
+  border-radius: 6px;
   overflow: hidden;
   margin-bottom: 24px;
   > div {
@@ -115,26 +115,26 @@
     gap: 10px;
     align-items: center;
     padding: 14px;
-    background: #f8faff;
+    background: var(--binov-gray-25);
     font-size: 12px;
-    border-bottom: 1px solid #e5ecf7;
+    border-bottom: 1px solid var(--binov-blue-100);
     &:last-child {
       border: 0;
     }
   }
   binov-icon {
-    color: #6982a4;
+    color: var(--binov-gray-600);
   }
   span {
     flex: 1;
   }
   strong {
-    color: #456aa0;
+    color: var(--binov-blue-600);
     font-size: 11px;
     margin-right: 6px;
   }
   small {
-    color: #5877a1;
+    color: var(--binov-gray-600);
     font-size: 11px;
   }
 }
@@ -151,32 +151,32 @@ h3 {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  border: 1px solid #e3e9f1;
-  border-radius: 7px;
+  border: 1px solid var(--binov-gray-100);
+  border-radius: 6px;
   padding: 15px;
   cursor: pointer;
   &.selected {
-    background: #f5f8fe;
-    border-color: #a7c1ec;
+    background: var(--binov-gray-25);
+    border-color: var(--binov-blue-200);
   }
   > input {
     margin-top: 4px;
-    accent-color: #1f5fd6;
+    accent-color: var(--binov-blue-600);
   }
   strong {
     font-size: 12px;
     font-weight: 550;
-    color: #33465f;
+    color: var(--binov-gray-800);
   }
   small {
     display: block;
-    color: #5a6a80;
+    color: var(--binov-gray-600);
     font-size: 11px;
     line-height: 1.8;
     margin-top: 4px;
   }
   .option-icon {
-    color: #7a6d96;
+    color: var(--binov-gray-600);
     font-size: 18px;
     margin-top: 2px;
   }
@@ -193,20 +193,20 @@ h3 {
   justify-content: flex-end;
   gap: 12px;
   padding: 22px 26px;
-  background: #fcfdff;
+  background: var(--binov-gray-25);
 }
 .configuration-summary {
   position: sticky;
   top: 24px;
   font-size: 12px;
   line-height: 1.85;
-  color: #556579;
+  color: var(--binov-gray-600);
   padding-top: 5px;
   .eyebrow {
     text-transform: uppercase;
     font-size: 11px;
     letter-spacing: 1px;
-    color: #5a6a80;
+    color: var(--binov-gray-600);
   }
   h2 {
     font-size: 17px;
@@ -215,7 +215,7 @@ h3 {
   }
   dl {
     margin: 22px 0;
-    border-bottom: 1px solid #dce3ed;
+    border-bottom: 1px solid var(--binov-gray-200);
     padding-bottom: 22px;
   }
   dl > div {
@@ -223,12 +223,12 @@ h3 {
   }
   dt {
     font-size: 11px;
-    color: #5a6a80;
+    color: var(--binov-gray-600);
   }
   dd {
     margin: 5px 0 0;
     font-size: 12px;
-    color: #33465f;
+    color: var(--binov-gray-800);
     overflow-wrap: anywhere;
   }
   .local-note {
@@ -239,9 +239,9 @@ h3 {
 .eligibility-note {
   margin-top: 24px;
   padding: 16px;
-  background: #fff7e8;
+  background: var(--binov-amber-50);
   border-radius: 6px;
-  color: #94620b;
+  color: var(--binov-amber-800);
   > binov-icon {
     margin-right: 7px;
   }
@@ -266,12 +266,12 @@ h3 {
   }
 }
 .eligible-note {
-  color: #10704f;
+  color: var(--binov-green-800);
   margin-top: 22px;
 }
 .validation-box {
-  background: #fff0f0;
-  color: #b42327;
+  background: var(--binov-red-50);
+  color: var(--binov-red-700);
   padding: 18px;
   margin: 20px 26px;
   font-size: 12px;
@@ -283,7 +283,7 @@ h3 {
 }
 .field-error,
 .save-error {
-  color: #b42327;
+  color: var(--binov-red-700);
   font-size: 11px;
   margin-top: 8px;
 }

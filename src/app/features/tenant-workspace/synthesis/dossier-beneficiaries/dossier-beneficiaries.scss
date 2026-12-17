@@ -41,7 +41,7 @@
   }
 
   .men {
-    color: #1d4ed8;
+    color: var(--binov-blue-600);
   }
 }
 
@@ -52,7 +52,7 @@
   height: 10px;
   overflow: hidden;
   border-radius: 999px;
-  background: #93b4f5;
+  background: var(--binov-blue-200);
 
   b {
     display: block;
@@ -93,7 +93,7 @@ h4 {
   em {
     font-style: normal;
     font-weight: 700;
-    color: #1846a3;
+    color: var(--binov-blue-800);
   }
 }
 
@@ -102,7 +102,7 @@ h4 {
   height: 8px;
   overflow: hidden;
   border-radius: 999px;
-  background: #eaeff6;
+  background: var(--binov-gray-100);
 
   b {
     display: block;
@@ -111,7 +111,7 @@ h4 {
   }
 
   &.vul b {
-    background: #f59e0b;
+    background: var(--binov-amber-500);
   }
 }
 

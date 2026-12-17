@@ -36,7 +36,7 @@
   flex-wrap: wrap;
   align-items: flex-end;
   padding: 18px 24px;
-  background: #fbfcfe;
+  background: var(--binov-gray-25);
   border-block: 1px solid var(--binov-border);
   > div {
     flex: 1;
@@ -50,7 +50,7 @@
     display: block;
     font-size: 11px;
     font-weight: 600;
-    color: #52647c;
+    color: var(--binov-gray-600);
     margin-bottom: 7px;
   }
   input,
@@ -59,10 +59,10 @@
     height: 38px;
   }
   select {
-    border: 1px solid #dce3ed;
+    border: 1px solid var(--binov-gray-200);
     border-radius: 6px;
     padding: 0 10px;
-    color: #33465f;
+    color: var(--binov-gray-800);
     background: white;
   }
 }
@@ -87,18 +87,18 @@ th {
   font-size: 11px;
   letter-spacing: 0.4px;
   text-transform: uppercase;
-  color: #556579;
+  color: var(--binov-gray-600);
   font-weight: 600;
-  background: #fbfcfe;
+  background: var(--binov-gray-25);
   padding: 13px 16px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   font-size: 11px;
   font-weight: 600;
-  color: #5a6a80;
+  color: var(--binov-gray-600);
 }
 td {
-  border-top: 1px solid #edf0f5;
+  border-top: 1px solid var(--binov-gray-100);
   padding: 18px 16px;
   font-size: 13px;
   vertical-align: middle;
@@ -108,7 +108,7 @@ td:first-child {
   padding-left: 24px;
 }
 tr:hover td {
-  background: #fafcff;
+  background: var(--binov-gray-25);
 }
 .organization-name {
   display: flex;
@@ -139,9 +139,9 @@ small {
   width: 35px;
   height: 35px;
   flex-shrink: 0;
-  background: #eef3fb;
-  color: #456aa0;
-  border: 1px solid #e3eaf5;
+  background: var(--binov-blue-50);
+  color: var(--binov-blue-600);
+  border: 1px solid var(--binov-blue-100);
   border-radius: 8px;
   font-size: 11px;
   font-weight: 650;

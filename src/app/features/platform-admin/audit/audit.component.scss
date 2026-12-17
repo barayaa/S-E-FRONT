@@ -18,11 +18,11 @@
   padding: 0;
   font: inherit;
   font-weight: 600;
-  color: #33465f;
+  color: var(--binov-gray-800);
   cursor: pointer;
 }
 tr.current td {
-  background: #f3f6fb;
+  background: var(--binov-gray-50);
 }
 .detail {
   position: sticky;
@@ -40,11 +40,11 @@ tr.current td {
       grid-template-columns: 90px 1fr;
       gap: 10px;
       padding: 9px 0;
-      border-top: 1px solid #edf0f5;
+      border-top: 1px solid var(--binov-gray-100);
     }
     dt {
       font-size: 12px;
-      color: #5a6a80;
+      color: var(--binov-gray-600);
     }
     dd {
       margin: 0;
@@ -66,13 +66,13 @@ tr.current td {
       font-weight: 400;
     }
     thead th {
-      background: #f7f9fc;
+      background: var(--binov-gray-25);
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.05em;
       font-size: 11px;
       font-weight: 600;
-      color: #5a6a80;
+      color: var(--binov-gray-600);
     }
     tbody th {
       font-weight: 500;
@@ -80,7 +80,7 @@ tr.current td {
       letter-spacing: 0.05em;
       font-size: 11px;
       font-weight: 600;
-      color: #5a6a80;
+      color: var(--binov-gray-600);
     }
   }
 }

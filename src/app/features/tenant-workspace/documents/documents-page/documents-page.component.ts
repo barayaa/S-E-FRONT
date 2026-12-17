@@ -1,3 +1,6 @@
+import { paginate } from '../../../../shared/table/paginate';
+import { PageSizeComponent } from '../../../../shared/table/page-size/page-size.component';
+import { TablePagerComponent } from '../../../../shared/table/table-pager/table-pager.component';
 import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -60,6 +63,8 @@ type Action = 'archive' | 'delete' | null;
     NzInputModule,
     IconComponent,
     PageHeaderComponent,
+    PageSizeComponent,
+    TablePagerComponent,
   ],
   templateUrl: './documents-page.component.html',
   styleUrl: './documents-page.scss',
@@ -144,6 +149,9 @@ export class DocumentsPageComponent {
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   });
 
+  /** Pagination locale de la liste filtrée. */
+  readonly pager = paginate(() => this.rows());
+
   readonly summary = computed(() => {
     const documents = this.documents();
     const active = documents.filter((item) => item.status === 'ACTIVE');
@@ -223,6 +231,9 @@ export class DocumentsPageComponent {
 
   onDragLeave(event: DragEvent): void {
     event.preventDefault();
+    // Survoler un élément enfant de la liste déclenche aussi « dragleave » : on l'ignore.
+    const next = event.relatedTarget as Node | null;
+    if (next && (event.currentTarget as Node).contains(next)) return;
     this.dragging.set(false);
   }
 

@@ -2,8 +2,8 @@
 // Classes globales, utilisables dans tous les composants.
 
 :root {
-  --binov-card-radius: 14px;
-  --binov-card-border: #e6ebf2;
+  --binov-card-radius: 10px;
+  --binov-card-border: var(--binov-gray-100);
   --binov-card-shadow: 0 1px 2px rgb(15 31 56 / 4%), 0 14px 30px -20px rgb(15 31 56 / 30%);
   --binov-card-shadow-hover: 0 2px 4px rgb(15 31 56 / 6%), 0 22px 40px -22px rgb(15 31 56 / 40%);
 }
@@ -32,7 +32,7 @@
 
   &:hover {
     transform: translateY(-2px);
-    border-color: #c9d8f3;
+    border-color: var(--binov-gray-200);
     box-shadow: var(--binov-card-shadow-hover);
   }
 }
@@ -48,26 +48,26 @@
   h2,
   h3 {
     margin: 0;
-    font-size: 15.5px;
+    font-size: 15px;
     font-weight: 650;
-    color: #0f1f38;
+    color: var(--binov-gray-900);
   }
 
   p {
     margin: 3px 0 0;
-    font-size: 12.5px;
-    color: #64748b;
+    font-size: 12px;
+    color: var(--binov-gray-600);
   }
 }
 
 .surface-tag {
   display: block;
   margin-bottom: 4px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #1f5fd6;
+  color: var(--binov-blue-600);
 }
 
 // Mises en page ------------------------------------------------------------------
@@ -101,7 +101,7 @@
   span {
     font-size: 12px;
     font-weight: 600;
-    color: #64748b;
+    color: var(--binov-gray-600);
   }
 
   strong {
@@ -109,12 +109,12 @@
     font-weight: 700;
     letter-spacing: -0.02em;
     line-height: 1.1;
-    color: #0f1f38;
+    color: var(--binov-gray-900);
   }
 
   small {
-    font-size: 11.5px;
-    color: #64748b;
+    font-size: 12px;
+    color: var(--binov-gray-600);
   }
 }
 
@@ -126,21 +126,21 @@
   font-size: 13px;
 
   &.is-error {
-    background: #fef2f2;
-    border: 1px solid #fecaca;
-    color: #991b1b;
+    background: var(--binov-red-50);
+    border: 1px solid var(--binov-red-200);
+    color: var(--binov-red-800);
   }
 
   &.is-success {
-    background: #f0fdf4;
-    border: 1px solid #bbf7d0;
-    color: #166534;
+    background: var(--binov-green-50);
+    border: 1px solid var(--binov-green-200);
+    color: var(--binov-green-800);
   }
 
   &.is-info {
-    background: #eff6ff;
-    border: 1px solid #bfdbfe;
-    color: #1e40af;
+    background: var(--binov-blue-50);
+    border: 1px solid var(--binov-blue-200);
+    color: var(--binov-blue-600);
   }
 }
 
@@ -148,7 +148,7 @@
   padding: 28px 12px;
   text-align: center;
   font-size: 13px;
-  color: #64748b;
+  color: var(--binov-gray-600);
 }
 
 // Onglets en pilule ------------------------------------------------------------------
@@ -158,8 +158,8 @@
   flex-wrap: wrap;
   gap: 4px;
   padding: 4px;
-  border-radius: 12px;
-  background: #e9eef5;
+  border-radius: 10px;
+  background: var(--binov-gray-100);
 
   button {
     display: inline-flex;
@@ -167,21 +167,21 @@
     gap: 7px;
     padding: 8px 14px;
     border: 0;
-    border-radius: 9px;
+    border-radius: 8px;
     background: none;
     font: inherit;
     font-size: 13px;
     font-weight: 600;
-    color: #526178;
+    color: var(--binov-gray-700);
     cursor: pointer;
 
     &:hover {
-      color: #0f1f38;
+      color: var(--binov-gray-900);
     }
 
     &.active {
       background: #fff;
-      color: #1f5fd6;
+      color: var(--binov-blue-600);
       box-shadow: 0 1px 3px rgb(15 31 56 / 12%);
     }
   }
@@ -193,20 +193,20 @@
   display: block;
   height: 8px;
   border-radius: 4px;
-  background: #eef2f7;
+  background: var(--binov-gray-50);
   overflow: hidden;
 
   > i {
     display: block;
     height: 100%;
     border-radius: 4px;
-    background: #1f5fd6;
+    background: var(--binov-blue-600);
   }
 }
 
 @media (max-width: 640px) {
   .surface {
     padding: 16px;
-    border-radius: 12px;
+    border-radius: 10px;
   }
 }

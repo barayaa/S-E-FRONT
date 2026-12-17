@@ -12,7 +12,7 @@
   max-width: 420px;
   height: 32px;
   padding: 0 10px;
-  border: 1px solid #d9dee7;
+  border: 1px solid var(--binov-gray-200);
   border-radius: 6px;
   background: #fff;
   font-weight: 600;
@@ -33,7 +33,7 @@ h3 {
 
   > span {
     margin-left: 4px;
-    color: #94a3b8;
+    color: var(--binov-gray-400);
   }
 }
 
@@ -77,15 +77,15 @@ h3 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 0;
   padding: 12px 0;
-  border-block: 1px solid #eef2f7;
+  border-block: 1px solid var(--binov-gray-50);
 
   div + div {
     padding-left: 16px;
-    border-left: 1px solid #eef2f7;
+    border-left: 1px solid var(--binov-gray-50);
   }
 
   dt {
-    font-size: 11.5px;
+    font-size: 12px;
     color: $muted;
   }
 
@@ -104,7 +104,7 @@ h3 {
   align-items: center;
   gap: 8px 10px;
   font-size: 12px;
-  color: #526178;
+  color: var(--binov-gray-700);
 
   strong {
     text-align: right;
@@ -130,13 +130,13 @@ h3 {
   }
 
   li {
-    border-left: 4px solid #f59e0b;
+    border-left: 4px solid var(--binov-amber-500);
     border-radius: 0 8px 8px 0;
-    background: #fffbeb;
+    background: var(--binov-amber-50);
 
     &[data-level='high'] {
       border-left-color: $over;
-      background: #fef2f2;
+      background: var(--binov-red-50);
     }
   }
 
@@ -159,7 +159,7 @@ h3 {
   span {
     flex: 0 0 auto;
     font-size: 12px;
-    color: #526178;
+    color: var(--binov-gray-700);
   }
 }
 
@@ -167,9 +167,9 @@ h3 {
   margin: 0;
   padding: 10px 12px;
   border-radius: 8px;
-  background: #f0fdf4;
+  background: var(--binov-green-50);
   font-size: 13px;
-  color: #15803d;
+  color: var(--binov-green-700);
 }
 
 @media (max-width: 1100px) {

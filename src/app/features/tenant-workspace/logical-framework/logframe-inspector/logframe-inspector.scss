@@ -25,8 +25,8 @@ header {
 
   p {
     margin: 0;
-    font-size: 12.5px;
-    color: #64748b;
+    font-size: 12px;
+    color: var(--binov-gray-600);
   }
 }
 
@@ -42,8 +42,8 @@ header {
   color: #5b21b6;
 
   &[data-level='EFFET'] {
-    background: #e8f0fe;
-    color: #1846a3;
+    background: var(--binov-blue-100);
+    color: var(--binov-blue-800);
   }
 
   &[data-level='PRODUIT'] {
@@ -63,14 +63,14 @@ form:not(.inline) {
     gap: 6px;
     font-size: 12px;
     font-weight: 600;
-    color: #475569;
+    color: var(--binov-gray-700);
   }
 }
 
 .prompt {
   margin: 0;
   font-size: 13px;
-  color: #1f5fd6;
+  color: var(--binov-blue-600);
 }
 
 .actions {
@@ -80,11 +80,11 @@ form:not(.inline) {
 
 section {
   padding-top: 14px;
-  border-top: 1px solid #eef2f7;
+  border-top: 1px solid var(--binov-gray-50);
 
   h3 {
     margin: 0 0 8px;
-    font-size: 13.5px;
+    font-size: 13px;
   }
 }
 
@@ -98,14 +98,14 @@ ul {
     justify-content: space-between;
     gap: 10px;
     padding: 8px 0;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--binov-gray-50);
     font-size: 13px;
   }
 
   small {
     display: block;
     font-size: 11px;
-    color: #64748b;
+    color: var(--binov-gray-600);
   }
 }
 
@@ -121,22 +121,22 @@ ul {
   background: none;
   font: inherit;
   font-size: 12px;
-  color: #b91c1c;
+  color: var(--binov-red-700);
   cursor: pointer;
 }
 
 .empty {
-  font-size: 12.5px;
-  color: #64748b;
+  font-size: 12px;
+  color: var(--binov-gray-600);
 }
 
 .error {
   margin: 0;
   padding: 8px 12px;
   border-radius: 6px;
-  background: #fef2f2;
-  color: #991b1b;
-  font-size: 12.5px;
+  background: var(--binov-red-50);
+  color: var(--binov-red-800);
+  font-size: 12px;
 }
 
 .add-child {
@@ -146,7 +146,7 @@ ul {
 .link-help {
   margin: 0 0 10px;
   font-size: 12px;
-  color: #64748b;
+  color: var(--binov-gray-600);
 }
 
 .activity-filter {
@@ -156,19 +156,19 @@ ul {
 .activity-checklist {
   max-height: 320px;
   overflow-y: auto;
-  border: 1px solid #e3e8f0;
+  border: 1px solid var(--binov-gray-100);
   border-radius: 6px;
 
   li {
     padding: 0;
-    border-bottom: 1px solid #eef2f7;
+    border-bottom: 1px solid var(--binov-gray-50);
 
     &:last-child {
       border-bottom: 0;
     }
 
     &.checked {
-      background: #f0f5ff;
+      background: var(--binov-blue-50);
     }
   }
 
@@ -188,18 +188,18 @@ ul {
 
   .activity-text {
     font-size: 13px;
-    color: #0f1f38;
+    color: var(--binov-gray-900);
 
     strong {
       margin-right: 6px;
-      color: #1f5fd6;
+      color: var(--binov-blue-600);
     }
 
     small {
       display: block;
       margin-top: 2px;
       font-size: 11px;
-      color: #94a3b8;
+      color: var(--binov-gray-400);
     }
   }
 }
@@ -214,12 +214,12 @@ ul {
   span {
     margin-right: auto;
     font-size: 12px;
-    color: #64748b;
+    color: var(--binov-gray-600);
   }
 }
 
 .field-hint {
   font-size: 11px;
   font-weight: 400;
-  color: #b45309;
+  color: var(--binov-amber-700);
 }

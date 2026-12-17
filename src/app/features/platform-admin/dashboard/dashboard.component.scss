@@ -25,23 +25,23 @@
 }
 
 .positive {
-  color: #16805c;
+  color: var(--binov-green-700);
   font-weight: 550;
 }
 
 .attention {
-  color: #a06a12;
+  color: var(--binov-amber-700);
   font-weight: 500;
 }
 
 .failure {
-  color: #ba4b4b;
+  color: var(--binov-red-600);
   font-weight: 500;
 }
 
 .stat-separator {
   padding: 0 5px;
-  color: #bdc6d3;
+  color: var(--binov-gray-300);
 }
 
 .overview-grid {
@@ -53,10 +53,10 @@
 
 .range {
   display: flex;
-  border: 1px solid #e8edf4;
-  border-radius: 5px;
+  border: 1px solid var(--binov-gray-100);
+  border-radius: 4px;
   padding: 3px;
-  background: #fafbfd;
+  background: var(--binov-gray-25);
 }
 
 .range button {
@@ -66,13 +66,13 @@
   padding: 4px 10px;
   font-size: 11px;
   white-space: nowrap;
-  border-radius: 3px;
+  border-radius: 4px;
 }
 
 .range button.selected {
   background: white;
   box-shadow: 0 1px 3px #142b4d12;
-  color: #365681;
+  color: var(--binov-gray-700);
   font-weight: 600;
 }
 
@@ -93,9 +93,9 @@
   display: flex;
   align-items: center;
   gap: 3px;
-  color: #16805c;
+  color: var(--binov-green-700);
   font-size: 11px;
-  background: #eff9f3;
+  background: var(--binov-gray-50);
   border-radius: 4px;
   padding: 3px 6px;
 }
@@ -124,7 +124,7 @@ svg {
 }
 
 .chart-label {
-  fill: #1f5fd6;
+  fill: var(--binov-blue-600);
   font-size: 11px;
   font-weight: 600;
 }
@@ -135,7 +135,7 @@ svg {
   align-items: center;
   margin: 0 24px;
   padding: 14px 0 17px;
-  border-top: 1px solid #eff2f6;
+  border-top: 1px solid var(--binov-gray-50);
   font-size: 11px;
   color: var(--binov-text-secondary);
 }
@@ -144,21 +144,21 @@ svg {
   display: flex;
   gap: 7px;
   align-items: center;
-  color: #6e8097;
+  color: var(--binov-gray-600);
 }
 
 .chart-foot i {
   width: 6px;
   height: 6px;
-  border: 1.5px solid #3972e3;
+  border: 1.5px solid var(--binov-blue-600);
   border-radius: 50%;
 }
 
 .alert-count {
-  background: #fff7e8;
-  color: #a87923;
-  border: 1px solid #f9ebcf;
-  border-radius: 5px;
+  background: var(--binov-amber-50);
+  color: var(--binov-amber-700);
+  border: 1px solid var(--binov-gray-200);
+  border-radius: 4px;
   font-size: 11px;
   font-weight: 600;
   padding: 2px 7px;
@@ -169,12 +169,12 @@ svg {
   gap: 13px;
   margin: 0 24px;
   padding: 21px 0;
-  border-bottom: 1px solid #eef1f5;
+  border-bottom: 1px solid var(--binov-gray-100);
   color: inherit;
 }
 
 .alert-item:hover strong {
-  color: #1f5fd6;
+  color: var(--binov-blue-600);
 }
 
 .alert-symbol {
@@ -182,16 +182,16 @@ svg {
   place-items: center;
   width: 34px;
   height: 34px;
-  border-radius: 7px;
-  background: #fff7e9;
-  color: #b78329;
+  border-radius: 6px;
+  background: var(--binov-amber-50);
+  color: var(--binov-amber-600);
   flex-shrink: 0;
   font-size: 16px;
 }
 
 .alert-symbol.red {
-  background: #fff0ef;
-  color: #c55252;
+  background: var(--binov-red-50);
+  color: var(--binov-red-600);
 }
 
 .alert-item strong {
@@ -211,7 +211,7 @@ svg {
   align-items: center;
   gap: 7px;
   font-size: 11px;
-  color: #5676a5;
+  color: var(--binov-gray-600);
   margin-top: 9px;
   font-weight: 500;
 }
@@ -222,10 +222,10 @@ svg {
   gap: 10px;
   margin: 14px 24px 18px;
   padding: 11px 12px;
-  background: #f8fafd;
-  border: 1px solid #edf1f7;
-  border-radius: 5px;
-  color: #687d99;
+  background: var(--binov-gray-25);
+  border: 1px solid var(--binov-gray-100);
+  border-radius: 4px;
+  color: var(--binov-gray-600);
 }
 
 .module-icon {
@@ -234,7 +234,7 @@ svg {
 
 .module-foot strong {
   display: block;
-  color: #4a5e79;
+  color: var(--binov-gray-700);
   font-size: 11px;
   font-weight: 600;
 }
@@ -270,9 +270,9 @@ table {
 }
 
 thead {
-  background: #fafbfd;
-  border-top: 1px solid #f0f3f7;
-  border-bottom: 1px solid #edf1f6;
+  background: var(--binov-gray-25);
+  border-top: 1px solid var(--binov-gray-50);
+  border-bottom: 1px solid var(--binov-gray-100);
 }
 
 th {
@@ -285,7 +285,7 @@ th {
   letter-spacing: 0.05em;
   font-size: 11px;
   font-weight: 600;
-  color: #5a6a80;
+  color: var(--binov-gray-600);
 }
 
 th:first-child {
@@ -294,7 +294,7 @@ th:first-child {
 
 td {
   padding: 13px 14px;
-  border-bottom: 1px solid #f0f3f7;
+  border-bottom: 1px solid var(--binov-gray-50);
 }
 
 td:first-child {
@@ -311,7 +311,7 @@ tbody tr:last-child td {
 }
 
 tbody tr:hover {
-  background: #fbfcff;
+  background: var(--binov-gray-25);
 }
 
 .org-link {
@@ -319,7 +319,7 @@ tbody tr:hover {
   gap: 11px;
   align-items: center;
   min-width: 0;
-  color: #34485f;
+  color: var(--binov-gray-800);
 }
 
 .org-avatar {
@@ -328,38 +328,38 @@ tbody tr:hover {
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  border-radius: 7px;
+  border-radius: 6px;
   font-size: 11px;
   font-weight: 600;
 }
 
 .org-avatar.blue,
 .event-icon.blue {
-  background: #edf3fc;
-  color: #537dbb;
+  background: var(--binov-blue-50);
+  color: var(--binov-blue-600);
 }
 
 .org-avatar.purple,
 .event-icon.purple {
-  background: #f3f0fa;
+  background: var(--binov-gray-50);
   color: #8d77b2;
 }
 
 .org-avatar.teal,
 .event-icon.green {
-  background: #edf7f4;
-  color: #5b9685;
+  background: var(--binov-gray-100);
+  color: var(--binov-green-600);
 }
 
 .org-avatar.sand,
 .event-icon.amber {
-  background: #fbf5e9;
-  color: #ad9668;
+  background: var(--binov-amber-100);
+  color: var(--binov-amber-500);
 }
 
 .org-avatar.slate {
-  background: #eff2f6;
-  color: #7b8da7;
+  background: var(--binov-gray-50);
+  color: var(--binov-gray-400);
 }
 
 .org-link strong {
@@ -388,13 +388,13 @@ tbody tr:hover {
 
 .row-link {
   display: flex;
-  color: #a1adbd;
+  color: var(--binov-gray-400);
   font-size: 11px;
   padding: 5px;
 }
 
 .table-foot {
-  border-top: 1px solid #edf1f6;
+  border-top: 1px solid var(--binov-gray-100);
   padding: 12px 24px;
   display: flex;
   justify-content: space-between;
@@ -408,7 +408,7 @@ tbody tr:hover {
 }
 
 .activity .panel-head > binov-icon {
-  color: #a1adbd;
+  color: var(--binov-gray-400);
   font-size: 16px;
 }
 
@@ -433,7 +433,7 @@ tbody tr:hover {
   left: 15px;
   width: 1px;
   height: calc(100% - 43px);
-  background: #e9eef5;
+  background: var(--binov-gray-100);
 }
 
 .event-icon {
@@ -490,9 +490,9 @@ tbody tr:hover {
   gap: 8px;
   font-size: 11px;
   font-weight: 550;
-  color: #5275aa;
+  color: var(--binov-blue-600);
   padding: 14px;
-  border-top: 1px solid #edf1f6;
+  border-top: 1px solid var(--binov-gray-100);
 }
 
 @media (min-width: 1500px) {

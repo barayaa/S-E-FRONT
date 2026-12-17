@@ -1,0 +1,260 @@
+// Trésorerie : liste en cadre (styles communs dans accounting.scss), détail en panneau
+// latéral, formulaires en modales.
+
+// Ligne 1 du cadre : onglets à gauche, soldes à droite -----------------------------------
+.tr-top {
+  justify-content: space-between;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.tr-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--binov-radius-lg);
+  background: var(--binov-gray-50);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border: 0;
+    border-radius: var(--binov-radius-md);
+    background: none;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--binov-gray-600);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--binov-gray-900);
+    }
+
+    &.on {
+      background: #fff;
+      color: var(--binov-blue-600);
+      box-shadow: 0 1px 2px rgb(15 31 56 / 12%);
+    }
+  }
+}
+
+.tr-badge {
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--binov-gray-100);
+  font-size: 11px;
+  color: var(--binov-gray-700);
+
+  &.warn {
+    background: var(--binov-amber-100);
+    color: var(--binov-amber-800);
+  }
+}
+
+.tr-figures {
+  display: flex;
+  gap: 4px;
+
+  > span {
+    display: flex;
+    flex-direction: column;
+    padding: 2px 14px;
+    border-left: 1px solid var(--binov-gray-100);
+    text-align: right;
+  }
+
+  small {
+    font-size: 11px;
+    color: var(--binov-gray-400);
+  }
+
+  b {
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    color: var(--binov-gray-900);
+  }
+
+  .total b {
+    font-size: 16px;
+    color: var(--binov-blue-700);
+  }
+}
+
+.tr-search {
+  flex: 0 1 280px;
+}
+
+// Tableau des comptes ---------------------------------------------------------------------
+.tr-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  small {
+    display: block;
+  }
+}
+
+.tr-type {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--binov-radius-md);
+  background: var(--binov-blue-50);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--binov-blue-700);
+
+  &.cash {
+    background: var(--binov-green-50);
+    color: var(--binov-green-800);
+  }
+}
+
+.tr-balance {
+  font-weight: 600;
+
+  small {
+    font-weight: 400;
+    color: var(--binov-gray-400);
+  }
+}
+
+// Actions rapides : liens discrets, mis en valeur au survol de la ligne.
+.tr-row-actions {
+  display: inline-flex;
+  gap: 2px;
+
+  button {
+    padding: 3px 8px;
+    border: 1px solid transparent;
+    border-radius: var(--binov-radius-sm);
+    background: none;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--binov-blue-600);
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--binov-blue-200);
+      background: var(--binov-blue-50);
+    }
+  }
+}
+
+.tr-accounts tbody tr:not(:hover) .tr-row-actions button {
+  color: var(--binov-gray-600);
+}
+
+// Panneau latéral d'un compte ---------------------------------------------------------------
+.tr-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+
+  > span {
+    flex: 1;
+    font-size: 13px;
+    color: var(--binov-gray-700);
+  }
+
+  b {
+    color: var(--binov-gray-900);
+  }
+}
+
+.tr-detail-hint {
+  margin-bottom: 10px;
+  font-size: 12px;
+}
+
+// Formulaires des modales : grille de 2 colonnes (4 pour le rapprochement) ---------------
+.tr-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--binov-gray-700);
+  }
+
+  small {
+    font-weight: 400;
+    color: var(--binov-gray-400);
+  }
+
+  select {
+    height: 34px;
+    padding: 0 8px;
+    border: 1px solid var(--binov-gray-200);
+    border-radius: var(--binov-radius-md);
+    background: #fff;
+    font-size: 13px;
+    font-weight: 400;
+  }
+
+  input[nz-input] {
+    height: 34px;
+    font-weight: 400;
+  }
+}
+
+.tr-form-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.span-2 {
+  grid-column: span 2;
+}
+
+.span-4 {
+  grid-column: 1 / -1;
+}
+
+.tr-inline {
+  display: flex;
+  align-items: flex-end;
+}
+
+.tr-candidates {
+  max-height: 45vh;
+  overflow-y: auto;
+  border: 1px solid var(--binov-gray-100);
+  border-radius: var(--binov-radius-lg);
+}
+
+.tr-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--binov-gray-100);
+
+  small {
+    margin-right: auto;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 800px) {
+  .tr-form,
+  .tr-form-4 {
+    grid-template-columns: 1fr;
+  }
+
+  .span-2 {
+    grid-column: auto;
+  }
+}

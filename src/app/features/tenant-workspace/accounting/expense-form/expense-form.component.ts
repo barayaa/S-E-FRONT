@@ -4,12 +4,14 @@ import {
   computed,
   effect,
   inject,
+  input,
+  output,
   signal,
   untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { map } from 'rxjs';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
@@ -18,7 +20,6 @@ import { TenantWorkspaceContext } from '../../../../core/services/tenant-workspa
 import { ProjectStore } from '../../projects/project.store';
 import type { Activity } from '../../projects/details/project-details.model';
 import { ProjectDetailsService } from '../../projects/details/project-details.service';
-import { PageHeaderComponent } from '../../../../shared/components/page-header/page-header.component';
 import { EvidenceFieldComponent } from '../../documents/evidence-field/evidence-field.component';
 import { amount } from '../accounting-format';
 import {
@@ -32,7 +33,8 @@ import {
 import { ExpensesApiService } from '../expenses-api.service';
 import { AuthSessionService } from '../../../../core/services/auth-session.service';
 
-const BASE = '/tenant-workspace/modules/M11';
+/** Valeur du paramètre `depense` pour une nouvelle demande. */
+export const NEW_EXPENSE = 'nouvelle';
 
 /**
  * Demande de dépense : création, ou modification du brouillon par son auteur. Le disponible
@@ -45,10 +47,8 @@ const BASE = '/tenant-workspace/modules/M11';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule,
-    RouterLink,
     NzButtonModule,
     NzInputModule,
-    PageHeaderComponent,
     EvidenceFieldComponent,
   ],
   templateUrl: './expense-form.component.html',
@@ -57,7 +57,6 @@ const BASE = '/tenant-workspace/modules/M11';
     '../accounting.scss',
     '../expenses.scss',
     './expense-form.scss',
-    './expense-summary.scss',
   ],
 })
 export class ExpenseFormComponent {
@@ -66,17 +65,18 @@ export class ExpenseFormComponent {
   private readonly projects = inject(ProjectDetailsService);
   /** Charge le portefeuille : les listes de projets en dépendent, même en lien direct. */
   private readonly portfolio = inject(ProjectStore);
-  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
   readonly amount = amount;
-  readonly base = BASE;
   readonly kinds = Object.entries(EXPENSE_KINDS) as [ExpenseKind, string][];
 
-  private readonly params = toSignal(this.route.paramMap, {
-    initialValue: this.route.snapshot.paramMap,
-  });
-  readonly id = computed(() => this.params().get('id'));
+  /** Brouillon à modifier, ou NEW_EXPENSE ; la page Finances l'ouvre dans une modale. */
+  readonly expenseId = input.required<string>();
+  readonly id = computed(() => (this.expenseId() === NEW_EXPENSE ? null : this.expenseId()));
+  /** La demande est enregistrée : la liste derrière la modale se recharge. */
+  readonly changed = output<void>();
+  /** Annulation : la page ferme la modale (ou revient à la fiche en modification). */
+  readonly cancelled = output<void>();
 
   readonly existing = signal<Expense | null>(null);
   readonly lines = signal<readonly BudgetLineExecution[]>([]);
@@ -140,34 +140,18 @@ export class ExpenseFormComponent {
       text: 'Argent remis avant, justifié avec les pièces après.',
     },
   ];
-  readonly kindTitle = computed(
-    () => this.kindCards.find((card) => card.code === this.kind())?.title ?? '',
-  );
-
-  // Fournisseur : recherche, choix, ajout rapide (comptable ou réglages finance).
+  // Fournisseur : liste déroulante, ajout rapide (comptable ou réglages finance).
   private readonly session = inject(AuthSessionService);
-  readonly supplierQuery = signal('');
   readonly addingSupplier = signal(false);
   readonly canAddSupplier = computed(
     () => this.session.has('expense:impute') || this.session.has('finance:settings'),
   );
-  readonly selectedSupplier = computed(
-    () => this.suppliers().find((item) => item.id === this.values().supplierId) ?? null,
+  readonly sortedSuppliers = computed(() =>
+    [...this.suppliers()].sort((a, b) => a.name.localeCompare(b.name, 'fr')),
   );
-  readonly filteredSuppliers = computed(() => {
-    const query = this.supplierQuery().trim().toLowerCase();
-    const list = [...this.suppliers()].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-    if (!query) return list.slice(0, 6);
-    return list.filter((item) =>
-      [item.name, item.taxId, item.phone, item.address].some((field) =>
-        (field ?? '').toLowerCase().includes(query),
-      ),
-    );
-  });
 
   chooseSupplier(id: string): void {
     this.form.controls.supplierId.setValue(id);
-    this.supplierQuery.set('');
   }
 
   createSupplier(name: string, taxId: string, phone: string, address: string): void {
@@ -192,33 +176,11 @@ export class ExpenseFormComponent {
       });
   }
 
-  initials(name: string): string {
-    return name
-      .split(/\s+/)
-      .filter((word) => word.length > 2)
-      .slice(0, 2)
-      .map((word) => word[0]!.toUpperCase())
-      .join('');
-  }
-
-  supplierLine(supplier: Supplier): string {
-    return (
-      [supplier.address, supplier.phone, supplier.taxId ? 'NIF ' + supplier.taxId : null]
-        .filter(Boolean)
-        .join(' · ') || 'Coordonnées non renseignées'
-    );
-  }
-
   /** Disponible de la ligne une fois cette demande engagée. */
   readonly afterRequest = computed(() => {
     const line = this.selectedLine();
     return line ? line.available - (this.values().estimatedAmount ?? 0) : null;
   });
-
-  share(value: number): number {
-    const budget = this.selectedLine()?.budget ?? 0;
-    return budget > 0 ? Math.max(0, Math.min(100, (value / budget) * 100)) : 0;
-  }
 
   /** Avertissements affichés avant l'envoi (le serveur décide). */
   readonly warnings = computed(() => {
@@ -255,8 +217,10 @@ export class ExpenseFormComponent {
       untracked(() => this.loadLines(projectId));
     });
 
-    const id = this.id();
-    if (id) this.loadExisting(id);
+    effect(() => {
+      const id = this.id();
+      if (id) untracked(() => this.loadExisting(id));
+    });
   }
 
   private loadLines(projectId: string): void {
@@ -332,8 +296,16 @@ export class ExpenseFormComponent {
     this.saving.set(true);
     this.error.set('');
     request$.subscribe({
-      next: (saved) =>
-        void this.router.navigate([BASE, 'depenses', saved.id], { replaceUrl: true }),
+      // Enregistré : la modale affiche la fiche de la demande, prête à être soumise.
+      next: (saved) => {
+        this.saving.set(false);
+        this.changed.emit();
+        void this.router.navigate([], {
+          queryParams: { depense: saved.id, modifier: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+      },
       error: (error: unknown) => {
         this.saving.set(false);
         this.error.set(ApiError.from(error).message);
