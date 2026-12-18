@@ -59,7 +59,7 @@ const PALETTE: Record<KpiTone, { main: string; soft: string; ink: string }> = {
         </svg>
       }
     </div>
-    <small>{{ caption() }}</small>
+    <small [title]="caption()">{{ caption() }}</small>
   </a>`,
   styles: [
     `
@@ -71,17 +71,15 @@ const PALETTE: Record<KpiTone, { main: string; soft: string; ink: string }> = {
         position: relative;
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 4px;
         height: 100%;
-        padding: 14px 16px 13px;
-        border-radius: 12px;
+        padding: 10px 14px;
+        border-radius: var(--binov-radius-xl);
         background: #fff;
-        border: 1px solid #e3e8f0;
+        border: 1px solid var(--binov-gray-100);
         color: inherit;
         overflow: hidden;
-        box-shadow:
-          0 1px 2px #0f1f380a,
-          0 6px 20px -8px #0f1f381f;
+        box-shadow: 0 1px 2px rgb(15 31 56 / 4%);
         transition:
           transform 0.15s ease,
           box-shadow 0.15s ease,
@@ -91,7 +89,7 @@ const PALETTE: Record<KpiTone, { main: string; soft: string; ink: string }> = {
         content: '';
         position: absolute;
         inset: 0 0 auto;
-        height: 3px;
+        height: 2px;
         background: var(--main);
       }
       .card:not(.static):hover {
@@ -103,25 +101,25 @@ const PALETTE: Record<KpiTone, { main: string; soft: string; ink: string }> = {
       .top {
         display: flex;
         align-items: center;
-        gap: 9px;
+        gap: 7px;
         min-width: 0;
       }
       .icon {
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 30px;
-        height: 30px;
-        border-radius: 8px;
+        width: 22px;
+        height: 22px;
+        border-radius: var(--binov-radius-sm);
         background: var(--soft);
         color: var(--main);
-        font-size: 16px;
+        font-size: 13px;
         flex-shrink: 0;
       }
       .label {
-        font-size: 12.5px;
+        font-size: 12px;
         font-weight: 600;
-        color: #475569;
+        color: var(--binov-gray-600);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -139,8 +137,8 @@ const PALETTE: Record<KpiTone, { main: string; soft: string; ink: string }> = {
         min-width: 0;
       }
       .figure strong {
-        font-size: 26px;
-        font-weight: 750;
+        font-size: 22px;
+        font-weight: 700;
         letter-spacing: -0.02em;
         line-height: 1.05;
         color: var(--ink);
@@ -155,8 +153,8 @@ const PALETTE: Record<KpiTone, { main: string; soft: string; ink: string }> = {
         opacity: 0.75;
       }
       svg {
-        width: 46px;
-        height: 46px;
+        width: 36px;
+        height: 36px;
         flex-shrink: 0;
       }
       .track {
@@ -172,19 +170,17 @@ const PALETTE: Record<KpiTone, { main: string; soft: string; ink: string }> = {
         transition: stroke-dasharray 0.6s ease;
       }
       .marker {
-        stroke: #0f1f38;
+        stroke: var(--binov-gray-900);
         stroke-width: 2;
         stroke-linecap: round;
       }
       small {
-        font-size: 11.5px;
+        font-size: 11px;
         line-height: 1.4;
-        color: #64748b;
+        color: var(--binov-gray-600);
         overflow: hidden;
+        white-space: nowrap;
         text-overflow: ellipsis;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
       }
     `,
   ],

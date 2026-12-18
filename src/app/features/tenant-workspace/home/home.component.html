@@ -1,14 +1,7 @@
-<binov-page-header title="Vue d’ensemble" [description]="context.organization()?.name ?? ''">
-  <button nz-button (click)="reload()"><binov-icon name="refresh" /> Actualiser</button>
-  @if (canCreate()) {
-    <button nz-button nzType="primary" (click)="openCreate()">
-      <binov-icon name="plus" /> Nouveau projet
-    </button>
-  }
-</binov-page-header>
-
-@if (context.organization()) {
-  @if (projects().length) {
+<!-- En-tête sur une ligne : titre, bascule portefeuille / projet, actions. -->
+<header class="home-head">
+  <h1>Vue d’ensemble</h1>
+  @if (context.organization() && projects().length) {
     <nav class="scope-switch" aria-label="Périmètre">
       <button
         type="button"
@@ -21,6 +14,19 @@
         <binov-icon name="folder" /> Projet : {{ current()?.code ?? 'aucun' }}
       </button>
     </nav>
+  }
+  <div class="head-actions">
+    <button nz-button (click)="reload()"><binov-icon name="refresh" /> Actualiser</button>
+    @if (canCreate()) {
+      <button nz-button nzType="primary" (click)="openCreate()">
+        <binov-icon name="plus" /> Nouveau projet
+      </button>
+    }
+  </div>
+</header>
+
+@if (context.organization()) {
+  @if (projects().length) {
     @if (scope() === 'portfolio') {
       <binov-portfolio-overview [projects]="projects()" (opened)="openProject($event)" />
     } @else {

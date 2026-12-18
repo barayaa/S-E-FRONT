@@ -21,7 +21,6 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { ApiError } from '../../../core/models/api-response';
 import { TenantWorkspaceContext } from '../../../core/services/tenant-workspace-context';
 import { IconComponent, type IconName } from '../../../shared/components/icon/icon.component';
-import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { DisplayDatePipe } from '../../../shared/pipes/display-date.pipe';
 import { ProjectQuickCreateComponent } from '../projects/project-quick-create/project-quick-create.component';
@@ -94,7 +93,6 @@ interface TabItem {
     DecimalPipe,
     PortfolioOverviewComponent,
     NzButtonModule,
-    PageHeaderComponent,
     StatusBadgeComponent,
     IconComponent,
     ProjectQuickCreateComponent,

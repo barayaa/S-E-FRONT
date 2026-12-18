@@ -2,8 +2,28 @@
   display: block;
   color: var(--binov-gray-900);
 }
-binov-page-header {
-  margin-bottom: 14px;
+// En-tête compact : titre, bascule de périmètre et actions sur une seule ligne.
+.home-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+
+  h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .scope-switch {
+    margin: 0;
+  }
+}
+.head-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
 }
 .project-bar {
   position: relative;
@@ -12,7 +32,7 @@ binov-page-header {
   gap: 12px 24px;
   flex-wrap: wrap;
   padding: 14px 20px 14px 22px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
   background: #fff;
   border: 1px solid var(--binov-gray-100);
   border-radius: 10px;
@@ -39,14 +59,13 @@ binov-page-header {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
+  width: 34px;
+  height: 34px;
   border-radius: 10px;
   background: var(--binov-blue-600);
   color: #fff;
-  font-size: 20px;
+  font-size: 17px;
   flex-shrink: 0;
-  box-shadow: 0 6px 14px -6px var(--binov-blue-600);
 }
 .titles {
   min-width: 0;
@@ -70,8 +89,8 @@ binov-page-header {
 }
 .project-bar {
   flex-wrap: nowrap;
-  padding-top: 10px;
-  padding-bottom: 10px;
+  padding-top: 8px;
+  padding-bottom: 8px;
 }
 .project-bar .facts {
   flex-direction: row;
@@ -157,14 +176,14 @@ binov-page-header {
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 12px;
-  margin-bottom: 14px;
+  gap: 10px;
+  margin-bottom: 12px;
 }
 .tabs {
   display: flex;
   gap: 4px;
-  padding: 4px;
-  margin-bottom: 12px;
+  padding: 3px;
+  margin-bottom: 10px;
   background: var(--binov-gray-100);
   border-radius: 10px;
   overflow-x: auto;
@@ -174,7 +193,7 @@ binov-page-header {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 8px 14px;
+  padding: 6px 12px;
   border: 0;
   border-radius: 8px;
   background: none;
@@ -325,9 +344,9 @@ binov-page-header {
 
 .scope-switch {
   display: inline-flex;
-  gap: 4px;
+  gap: 2px;
   margin-bottom: 14px;
-  padding: 4px;
+  padding: 3px;
   border-radius: 10px;
   background: var(--binov-gray-50);
 }
@@ -335,7 +354,7 @@ binov-page-header {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 8px 16px;
+  padding: 5px 12px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -354,4 +373,10 @@ binov-page-header {
   border-radius: 10px;
   background: var(--binov-blue-100);
   font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  .home-head {
+    flex-wrap: wrap;
+  }
 }

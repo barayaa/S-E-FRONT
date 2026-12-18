@@ -5,7 +5,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
-  height: clamp(360px, calc(100vh - 455px), 660px);
+  height: clamp(360px, calc(100vh - 330px), 760px);
 }
 .span-2 {
   grid-column: span 2;
